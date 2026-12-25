@@ -72,11 +72,17 @@ body:not(.on) #end{visibility:hidden}#end{background:#fff;color:#111}
 #two b{font-size:22px}#two span{font-size:14px}#bz{background:#b30f28}#bv{background:#0a6b4f}#two .rec{outline:5px solid #fff;outline-offset:-5px;animation:rc 1.1s ease-in-out infinite alternate}@keyframes rc{to{filter:brightness(1.35)}}
 #tf{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}body.ty #two,body.ty #aid{display:none}
 body{transition:background .25s}body.t-vi{background:#0b6148}body.t-zh{background:#5a0f1d}body.t-vi #st,body.t-zh #st{color:#fff;font-size:26px;font-weight:700;line-height:1.3}
-</style></head><body>
-<header><button class="pill" id="os">设置</button><button class="pill" id="end">结束</button><button class="pill" id="oh">记录</button></header>
+/* 首页只留一个球和一个相机，其他都收进“更多” */
+#one{display:none}body.sim #one{display:grid;justify-items:center;padding:0 16px calc(26px + env(safe-area-inset-bottom,0px))}#one button{width:76px;height:76px;border-radius:50%;background:var(--panel);display:grid;place-items:center}#one svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.sim #aid,body.sim #two,body.sim #tf,body.sim #os,body.sim #oh{display:none}body.sim #live{width:min(62vw,34vh,280px);transition:width .3s}body.sim #cap{max-height:36vh}
+/* 说给对方听的越南语：整屏红底大字，吵也看得清 */
+body.sim.say{background:#c8102e}body.sim.say #live{width:92px}body.sim.say #cap{max-height:58vh}body.sim.say #co{font-size:clamp(36px,11vw,60px);line-height:1.22}body.sim.say #cs,body.sim.say #st{color:#ffe1dc}body.sim.say #one button,body.sim.say .pill:not(#end){background:#0003}
+</style></head><body class="sim">
+<header><button class="pill" id="mo">更多</button><button class="pill" id="os">设置</button><button class="pill" id="end">结束</button><button class="pill" id="oh">记录</button></header>
 <main id="stage"><button id="live" class="idle" aria-label="开始或打断对话"><span class="ring"></span><span class="ring"></span><span id="orb"><i></i><i></i><i></i></span></button>
 <div id="roll" hidden aria-live="off"></div><p id="st" role="status"></p><p id="msg" hidden></p>
 <div id="cap"><p id="cs"></p><button id="co" aria-label="放大译文"></button><p id="cny" hidden></p></div></main>
+<div id="one"><button id="cam1" aria-label="拍照翻译"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></button></div>
 <div id="aid"><button id="again" hidden>再念一遍</button><button id="inv">请对方开口</button><button id="sb1" aria-pressed="false">只看字幕</button><button id="tb" aria-pressed="false">同桌聊天</button><button id="ph">常用语</button><button id="cam">拍照翻译</button><button id="fx">汇率</button></div>
 <div id="two"><button id="bz" data-d="zh"><b>我说中文</b><span>点一下开始，再点结束</span></button><button id="bv" data-d="vi"><b>对方说</b><span lang="vi">Mời nói tiếng Việt</span></button></div>
 <form id="tf"><textarea id="tx" lang="zh-CN" enterkeyhint="send" placeholder="也可以打字，或用键盘语音" aria-label="用键盘说或打中文"></textarea><button id="ts" hidden>翻译</button></form>
@@ -112,7 +118,7 @@ body{transition:background .25s}body.t-vi{background:#0b6148}body.t-zh{backgroun
 {
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-const IDLE='谁说话就点谁的按钮\n点圆球：边说边翻',HEAR='正在自动听 · Đang nghe',B='https://generativelanguage.googleapis.com/v1beta/';
+const SIM='点一下，直接说\nChạm vào để nói',ALL='谁说话就点谁的按钮\n点圆球：边说边翻';let IDLE=SIM;const HEAR='正在自动听 · Đang nghe',B='https://generativelanguage.googleapis.com/v1beta/';
 // 试用链接：SERVER 是中转站，密钥只在那边；网址 #t= 后面是邀请码
 const SERVER='https://fanyi-server.vercel.app';{const m=/[?#&]t=([\w-]{8,60})/.exec(location.search+location.hash);if(m)put('fy-inv',m[1])}
 const srv=()=>SERVER&&!get('fy-key','')&&get('fy-inv',''),hasKey=()=>get('fy-key','')||srv();
@@ -180,7 +186,7 @@ async function work(me){if(busy)return;busy=true;
   const p=await voice(out);while(me===run&&seg)await wait(80);if(me!==run)break;
   talking=true;face(to==='vi'?'正在念越南语':'正在念中文','talk');if(p)await play(p);else await phone(out,to);if(me===run)await wait(280);talking=false;reset()}
  busy=false;if(me===run)show()}
-function show(){if(!on){const w=jobs.length||busy||typed;return face(w?'正在翻译':IDLE,w?'think':'idle')};if(talking||holding)return;if(mode==='live'&&!L)return face('谁说话就点谁的按钮','idle');if(mode==='live')return face(L?.ready?(sub?table?'正在听这一桌，只出字幕':'只看字幕，不出声':L.duo?'边说边翻 · Đang nghe\n谷歌 '+(/-4-/.test(L.model)?'4':'3.5')+' 版':HEAR):'正在连接，可以先说',L?.ready?'hear':'think');face(seg?'听到了，说完停一下':busy?'正在翻译，可以接着说':HEAR,'hear')}
+function show(){if(!on){const w=jobs.length||busy||typed;return face(w?'正在翻译':IDLE,w?'think':'idle')};if(talking||holding)return;if(mode==='live'&&!L)return face('谁说话就点谁的按钮','idle');if(mode==='live')return face(L?.ready?(sub?table?'正在听这一桌，只出字幕':'只看字幕，不出声':L.duo?'正在听 · Đang nghe（谷歌 '+(/-4-/.test(L.model)?'4':'3.5')+' 版）\n太吵就按住球，贴近嘴边说':HEAR):'正在连接，可以先说',L?.ready?'hear':'think');face(seg?'听到了，说完停一下':busy?'正在翻译，可以接着说':HEAR,'hear')}
 
 // —— 实时线路：边说边传，说完模型直接开口
 const LIVE=['gemini-live-1','gemini-4-live','gemini-3.8-live'],WS='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=';
@@ -377,6 +383,14 @@ $('live').onclick=()=>{if(didHold){didHold=false;return}if(rec)return recOff();i
 $('end').onclick=()=>{stop();conv=null;$('cs').textContent=$('co').textContent='';$('again').hidden=true;document.body.classList.remove('v')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop('离开页面后已暂停，点圆球继续。')});
 $('co').onclick=()=>{const t=$('co').textContent;if(!t)return;$('big').textContent=$('co').lang==='vi'?card(t):t;$('big').lang=$('co').lang;$('big').style.background=$('co').lang==='vi'?'#c8102e':'#0a6b4f';$('big').hidden=false};$('big').onclick=()=>{$('big').hidden=true};
+
+$('mo').onclick=()=>{const y=document.body.classList.toggle('sim');IDLE=y?SIM:ALL;$('mo').textContent=y?'更多':'收起';if(!on)face(IDLE,'idle')};
+new MutationObserver(()=>document.body.classList.toggle('say',$('co').lang==='vi'&&!!$('co').textContent.trim())).observe($('co'),{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['lang']});
+// 不用瞄准：没开始时，点空白处也能开始
+$('stage').addEventListener('click',e=>{if(!on&&document.body.classList.contains('sim')&&!e.target.closest('button'))start()});
+// 相机一点就拍；看完照片关掉，接着听
+let camBack=false;$('cam1').onclick=()=>{if(!hasKey())return start();camBack=on;if(on)stop();$('f1').click()};
+document.querySelector('[data-x=shot]').addEventListener('click',()=>{if(camBack&&!on){camBack=false;start()}});
 
 face(IDLE,'idle');
 $('vf').onsubmit=async e=>{e.preventDefault();const v=($('vi').value.match(/t=([\w-]{8,60})/)||[,$('vi').value.trim()])[1],old=get('fy-inv','');if(!/^[\w-]{8,60}$/.test(v))return $('vr').textContent='邀请码不对，再检查一下。';$('vr').textContent='正在检查…';put('fy-inv',v);passes=[];try{passes=[await getPass()];$('vr').textContent='';$('set').hidden=true;$('iv').hidden=true;say('可以用了，点“我说中文”开始。')}catch(x){put('fy-inv',old);$('vr').textContent=x.s===401?'邀请码不对，再检查一下。':'没连上，看一下网络再试。'}};
