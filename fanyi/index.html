@@ -59,10 +59,11 @@ body:not(.on) #end{visibility:hidden}#end{background:#fff;color:#111}
 #sb .t{font-size:20px;line-height:1.35;color:var(--ink);opacity:1}#sb .t em{font-style:normal;color:#ffd58a}#shot{height:95%;display:flex;flex-direction:column;overflow:hidden}#sb{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #hr{display:flex;gap:8px;flex:none;margin-bottom:8px}#hr>button{flex:none;height:60px;padding:0 14px;border-radius:14px;background:#25332e;font-weight:600}#hr>#c1{background:#fff;color:#111}#hs{display:flex;gap:8px;overflow-x:auto;flex:1;padding:3px;margin:-3px;-webkit-overflow-scrolling:touch}
 #vw{position:relative;flex:none;height:36vh;border-radius:14px;overflow:hidden;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#pic{position:absolute;left:0;top:0;width:100%;max-width:none;transform-origin:0 0;pointer-events:none}#vw.mv #pic,#vw.mv #vb,#vw.mv #vt{transition:all .32s cubic-bezier(.2,.7,.2,1)}
-#vb{position:absolute;border:3px solid #ffd60a;border-radius:7px;box-shadow:0 0 0 2000px #0006;pointer-events:none}#vt{position:absolute;max-width:92%;background:#ffd60a;color:#111;font-weight:700;font-size:16px;line-height:1.25;padding:3px 9px;border-radius:8px;pointer-events:none}#pz{position:absolute;right:8px;bottom:8px;min-height:44px;padding:0 14px;border-radius:22px;background:#0d1514d9}
+#vs{position:absolute;inset:0;pointer-events:none}#vs i{position:absolute;border:1.5px solid #ffb800;border-radius:5px;background:#ffd60a26}#vw.mv #vs i{transition:all .32s cubic-bezier(.2,.7,.2,1)}
+#vb{position:absolute;border:3px solid #ffd60a;border-radius:7px;box-shadow:0 0 0 2000px #0006;pointer-events:none}#vt{position:absolute;max-width:92%;background:#ffd60a;color:#111;font-weight:700;font-size:16px;line-height:1.25;padding:3px 9px;border-radius:8px;pointer-events:none}
 .ph.on{background:#ffd60a1f;padding:0 10px;border-radius:12px;flex-wrap:wrap}.ph .more{flex-basis:100%;display:flex;gap:8px;align-items:center;padding-bottom:12px}.ph .more p{flex:1;margin:0;font-size:17px;line-height:1.3;color:var(--ink)}.ph .show{flex:none;min-height:46px;padding:0 14px;border-radius:23px;background:#c8102e;font-weight:600}
 #hs button{flex:none;width:60px;height:60px;border-radius:10px;overflow:hidden;background:#25332e}#hs img{width:100%;height:100%;object-fit:cover;display:block}#hs .cur{outline:3px solid #fff}
-#pt{display:flex;gap:6px;align-items:center;flex:none;min-height:46px}#pt p{flex:1;margin:0!important;line-height:1.3}#pt button{flex:none;min-height:44px;padding:0 10px;color:var(--mut)}
+#pt{display:flex;gap:6px;align-items:center;flex:none;min-height:46px}#pt p{flex:1;margin:0!important;line-height:1.3}#pt button{flex:none;min-height:44px;padding:0 7px;color:var(--mut)}
 .row{display:flex;gap:8px;margin-bottom:10px}.row button{flex:1;margin:0;padding:0 10px}#sb h3{margin:18px 0 0;color:#8fe3c2}#sb .free{font-size:20px;line-height:1.45;margin:0 0 10px;color:var(--ink)}
 .fxr{display:block;margin-bottom:12px}.fxr span{display:block;color:var(--mut);font-size:15px;margin-bottom:4px}.fxr input{width:100%;height:60px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font:600 26px -apple-system,sans-serif}#fq{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#fq button{min-height:44px;padding:0 14px;border-radius:22px;background:#25332e}
 #two{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:640px;margin:0 auto;padding:0 16px 6px}
@@ -82,8 +83,8 @@ body{transition:background .25s}body.t-vi{background:#0b6148}body.t-zh{backgroun
 <section class="sheet" id="hist" hidden><div class="top"><h2>对话记录</h2><button data-x="hist">关闭</button></div><div id="hb"><div id="past"></div></div></section>
 <input type="file" id="f1" accept="image/*" capture="environment" hidden><input type="file" id="f2" accept="image/*" hidden>
 <section class="sheet" id="shot" hidden><div class="top"><h2>拍照翻译</h2><button data-x="shot">关闭</button></div><div id="hr"><button id="c1">拍一张</button><button id="c2">相册</button><div id="hs"></div></div>
-<div id="vw" hidden><img id="pic" alt="你拍的照片" draggable="false"><div id="vb" hidden></div><div id="vt" hidden></div><button id="pz">看全图</button></div>
-<div id="pt" hidden><p id="sm" class="src" role="status"></p><button id="pr">再翻一次</button><button id="px">删掉</button></div><div id="sb"><div id="sl"></div></div></section>
+<div id="vw" hidden><img id="pic" alt="你拍的照片" draggable="false"><div id="vs"></div><div id="vb" hidden></div><div id="vt" hidden></div></div>
+<div id="pt" hidden><p id="sm" class="src" role="status"></p><button id="pz">看全图</button><button id="pr">再翻一次</button><button id="px">删掉</button></div><div id="sb"><div id="sl"></div></div></section>
 <section class="sheet" id="phr" hidden><div class="top"><h2>常用语</h2><button data-x="phr">关闭</button></div><p class="src">点中文，出大字给对方看；点“念”，手机念越南语。</p><button class="go" id="ps" hidden>存下刚才那句</button><div id="pl"></div></section>
 <section class="sheet" id="rate" hidden><div class="top"><h2>汇率换算</h2><button data-x="rate">关闭</button></div>
 <label class="fxr"><span>越南盾</span><input id="fv" inputmode="decimal" autocomplete="off" placeholder="50000"></label>
@@ -338,7 +339,7 @@ function price(){const t=$('co').textContent||$('cs').textContent,z=[$('co').tex
 new MutationObserver(price).observe($('co'),{childList:true,characterData:true,subtree:true});new MutationObserver(price).observe($('cs'),{childList:true,characterData:true,subtree:true});
 
 // —— 拍照翻译：拍一张，把上面的字翻成中文
-$('ver').textContent='版本：12 月 25 日 第 23 版';
+$('ver').textContent='版本：12 月 25 日 第 24 版';
 const PR=`你是翻译。用户是中国人，完全看不懂越南语。他会给你一张照片，或一段从照片里抄下来的越南文。把里面的文字全部翻译成简体中文：招牌、菜单、通知、包装、屏幕、小票、手写字都一样。
 规则：
 1. 每行的格式固定是：ymin xmin ymax xmax || 中文译文 || 越南语原文。最前面四个数字是这处原文在照片里的位置，0 到 1000 的整数（上、左、下、右），要紧贴原文；同一道菜的菜名和价格离得远时，只框菜名。中间必须是中文翻译，绝对不能是越南语；最后是照片上的原文，一字不差，带声调和价格。如果给你的是文字而不是照片，开头有四个数字就原样保留，没有就不写。
@@ -383,6 +384,7 @@ for(const k of['f1','f2'])$(k).onchange=e=>{const f=e.target.files[0];e.target.v
 let items=[],sel=-1,fitZ=1,vz=1,vx=0,vy=0;
 const dims=()=>{const W=$('vw').clientWidth,H=$('vw').clientHeight,I=$('pic');return{W,H,iw:W,ih:I.naturalWidth?W*I.naturalHeight/I.naturalWidth:H}};
 function draw2(mv){const{W,H,iw,ih}=dims(),lim=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));vx=lim(vx,W-iw*vz,0);vy=lim(vy,H-ih*vz,0);$('vw').classList.toggle('mv',!!mv);$('pic').style.transform=`translate(${vx}px,${vy}px) scale(${vz})`;
+ const Z=$('vs'),bs=items.filter(q=>q.b);while(Z.children.length>bs.length)Z.lastChild.remove();while(Z.children.length<bs.length)Z.append(el('i'));Z.hidden=sel>=0&&!!items[sel]?.b;bs.forEach(({b},k)=>{Object.assign(Z.children[k].style,{left:vx+b[1]/1000*iw*vz-3+'px',top:vy+b[0]/1000*ih*vz-2+'px',width:(b[3]-b[1])/1000*iw*vz+6+'px',height:(b[2]-b[0])/1000*ih*vz+4+'px'})});
  const x=items[sel],b=x?.b;$('vb').hidden=$('vt').hidden=!b;if(!b)return;const L1=vx+b[1]/1000*iw*vz-5,T1=vy+b[0]/1000*ih*vz-5,w=(b[3]-b[1])/1000*iw*vz+10,h=(b[2]-b[0])/1000*ih*vz+10;Object.assign($('vb').style,{left:L1+'px',top:T1+'px',width:w+'px',height:h+'px'});
  const t=$('vt');t.textContent=x.name+(x.cny?'  '+x.cny:'');const th=t.offsetHeight,tw=t.offsetWidth;t.style.left=Math.max(6,Math.min(W-tw-6,L1))+'px';t.style.top=(T1+h+6+th<H?T1+h+6:Math.max(4,T1-th-6))+'px'}
 const whole=()=>{const B=items.filter(x=>x.b).map(x=>x.b);return B.length?[Math.min(...B.map(b=>b[0])),Math.min(...B.map(b=>b[1])),Math.max(...B.map(b=>b[2])),Math.max(...B.map(b=>b[3]))]:null};
@@ -395,9 +397,9 @@ $('pz').onclick=()=>{const R=[...$('sl').children];R[sel]?.classList.remove('on'
 addEventListener('resize',()=>{if(!$('shot').hidden&&cur)sel>=0&&items[sel]?.b?aim(items[sel].b,.8,.2,Math.max(1.5,fitZ*1.75)):fitAll()});
 {const P=new Map;let went=0,d0=0;const at=e=>{const q=$('vw').getBoundingClientRect();return[e.clientX-q.left,e.clientY-q.top]},V=$('vw');
 V.addEventListener('pointerdown',e=>{if(e.target===$('pz'))return;P.set(e.pointerId,at(e));if(P.size===1)went=0;d0=0;try{V.setPointerCapture(e.pointerId)}catch(x){}});
-V.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=at(e);if(P.size===1){went+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(went>8){vx+=n[0]-o[0];vy+=n[1]-o[1];draw2()}}P.set(e.pointerId,n);if(P.size===2){went=99;const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;if(d0){const z=Math.max(.4,Math.min(9,vz*d/d0)),k=z/vz;vx=cx-(cx-vx)*k;vy=cy-(cy-vy)*k;vz=z;draw2()}d0=d}});
-const up=e=>{if(!P.delete(e.pointerId))return;d0=0;if(e.type==='pointerup'&&went<=8&&!P.size){const[x,y]=at(e),{iw,ih}=dims();let k=-1,m=34;items.forEach((q,i)=>{if(!q.b)return;const l=vx+q.b[1]/1000*iw*vz,r=vx+q.b[3]/1000*iw*vz,t=vy+q.b[0]/1000*ih*vz,b=vy+q.b[2]/1000*ih*vz,d=Math.hypot(Math.max(l-x,0,x-r),Math.max(t-y,0,y-b));if(d<m){m=d;k=i}});if(k>=0)pick(k,true)}};V.addEventListener('pointerup',up);V.addEventListener('pointercancel',up)}
-function blank(){$('sl').textContent='';$('sb').scrollTop=0;items=[];sel=-1;fitZ=1;$('vb').hidden=$('vt').hidden=true;$('pt').hidden=!cur}
+V.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=at(e);if(P.size===1){went+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(went>14){vx+=n[0]-o[0];vy+=n[1]-o[1];draw2()}}P.set(e.pointerId,n);if(P.size===2){went=99;const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;if(d0){const z=Math.max(.4,Math.min(9,vz*d/d0)),k=z/vz;vx=cx-(cx-vx)*k;vy=cy-(cy-vy)*k;vz=z;draw2()}d0=d}});
+const up=e=>{if(!P.delete(e.pointerId))return;d0=0;if(e.type==='pointerup'&&went<=14&&!P.size){const[x,y]=at(e),{iw,ih}=dims();let k=-1,m=44;items.forEach((q,i)=>{if(!q.b)return;const l=vx+q.b[1]/1000*iw*vz,r=vx+q.b[3]/1000*iw*vz,t=vy+q.b[0]/1000*ih*vz,b=vy+q.b[2]/1000*ih*vz,d=Math.hypot(Math.max(l-x,(x-r)*.3,0),Math.max(t-y,0,y-b)*1.2);if(d<m){m=d;k=i}});if(k>=0)pick(k,true)}};V.addEventListener('pointerup',up);V.addEventListener('pointercancel',up)}
+function blank(){$('sl').textContent='';$('sb').scrollTop=0;items=[];sel=-1;fitZ=1;$('vs').textContent='';$('vb').hidden=$('vt').hidden=true;$('pt').hidden=!cur}
 const shrink=(I,m,q)=>{const k=Math.min(1,m/Math.max(I.naturalWidth,I.naturalHeight)),c=el('canvas');c.width=I.naturalWidth*k;c.height=I.naturalHeight*k;c.getContext('2d').drawImage(I,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',q).split(',')[1];c.width=0;return d};
 async function photo(f){$('shot').hidden=false;seeJ?.abort();const me=++shotN,u=URL.createObjectURL(f),I=new Image;I.src=u;cur=null;blank();$('vw').hidden=true;$('pt').hidden=false;$('sm').hidden=false;$('sm').textContent='正在打开照片…';
  try{await I.decode()}catch(e){URL.revokeObjectURL(u);if(me===shotN)$('sm').textContent='这张照片打不开，换一张试试。';return}
@@ -412,7 +414,7 @@ async function show1(x){seeJ?.abort();const me=++shotN,ms=t=>{$('sm').textConten
   const y=[...l.matchAll(/([\d.,，零〇一二两三四五六七八九十百千万半]+)\s*(?:越南)?盾/g)].map(m=>cn(m[1])).filter(v=>v>=500),cny=y.length&&RT?y.map(yuan).join(' / '):'',m=/[（(]([^（）()]{3,})[)）]/.exec(l),sub=m?m[1]:'',head=m?l.replace(m[0],' ').replace(/\s+/g,' ').trim():l,name=head.replace(/[\s，,：:]*[\d.,，零〇一二两三四五六七八九十百千万半]+\s*(?:越南)?盾/g,'').trim()||head;
   const i=items.push({zh:l,vi:v||(raw1(l)?l:''),b,name,cny})-1,row=el('div','ph'),t=el('button','t',head);if(cny)t.append(el('em','',' '+cny));if(sub)t.append(el('span','',sub));t.onclick=()=>pick(i);row.append(t);S.append(row)}
   if(keepSel){const k=items.findIndex(q=>same(q.b,keepSel.b));if(k>=0)pick(k)}};
- const fin=()=>{clearInterval(ck);draw(!0);if(sel<0)fitAll(true);ms(!items.length?'':whole()?'点一项，照片会放大到那里':'这次没定出位置，点一项看越南语')};
+ const fin=()=>{clearInterval(ck);draw(!0);if(sel<0)fitAll(true);ms(!items.length?'':whole()?'点黄框或点中文，都能对上':'这次没定出位置，点一项看越南语')};
  // 菜单只占照片一小块时，裁出来用高清再认一遍，小字和价格更准
  async function closer(J){const w=whole();if(!w||(w[2]-w[0])*(w[3]-w[1])>5e5)return;const b=[Math.max(0,w[0]-25),Math.max(0,w[1]-25),Math.min(1000,w[2]+25),Math.min(1000,w[3]+25)],c=el('canvas'),nw=I.naturalWidth,nh=I.naturalHeight,cw=(b[3]-b[1])/1000*nw,ch=(b[2]-b[0])/1000*nh,k=Math.min(1.6,2000/Math.max(cw,ch));c.width=cw*k;c.height=ch*k;c.getContext('2d').drawImage(I,b[1]/1000*nw,b[0]/1000*nh,cw,ch,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.82).split(',')[1];c.width=0;ms('先看大概，正在放大细看…');
   const old=t,n0=items.filter(q=>HAN.test(q.zh)&&q.b).length;let t2='';try{await see(d,J,q=>{t2+=q},'',false)}catch(e){t2=''}if(me!==shotN)return;t=t2;const L2=lines().filter(l=>l[2]&&HAN.test(l[0]));if(L2.length<n0*.5||L2.length<1){t=old;x.t=t;return fin()}
