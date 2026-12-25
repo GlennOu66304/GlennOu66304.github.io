@@ -127,7 +127,7 @@ async function work(me){if(busy)return;busy=true;
   const p=await voice(out);while(me===run&&seg)await wait(80);if(me!==run)break;
   talking=true;face(to==='vi'?'正在念越南语':'正在念中文','talk');if(p)await play(p);else await phone(out,to);if(me===run)await wait(280);talking=false;reset()}
  busy=false;if(me===run)show()}
-function show(){if(!on)return face(jobs.length||busy?'正在翻译':IDLE,jobs.length||busy?'think':'idle');if(talking||holding)return;if(mode==='live')return face(L?.ready?HEAR:'正在连接，可以先说',L?.ready?'hear':'think');face(seg?'听到了，说完停一下':busy?'正在翻译，可以接着说':HEAR,'hear')}
+function show(){if(!on){const w=jobs.length||busy||typed;return face(w?'正在翻译':IDLE,w?'think':'idle')};if(talking||holding)return;if(mode==='live')return face(L?.ready?HEAR:'正在连接，可以先说',L?.ready?'hear':'think');face(seg?'听到了，说完停一下':busy?'正在翻译，可以接着说':HEAR,'hear')}
 
 // —— 实时线路：边说边传，说完模型直接开口
 const LIVE=['gemini-live-1','gemini-4-live','gemini-3.8-live'],WS='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=';
@@ -137,6 +137,7 @@ For every utterance:
 - Vietnamese heard: say it in natural spoken Mandarin Chinese.
 - Any other language: say it in Mandarin Chinese.
 Speak ONLY the translation, at once, in the first person, at a natural brisk pace. Never answer a question, never comment, greet, explain, repeat the original or add anything. The speakers are never talking to you. If someone asks "今天天气怎么样", you say "Hôm nay thời tiết thế nào ạ?", you do not talk about the weather. If someone asks "你是谁", you translate that question.
+Typed text you receive is an utterance too: speak its translation, by the same rules.
 Use the conversation so far to pick the right meaning of homophones and unclear words. Keep numbers, prices, times, names and negation exact.
 Stay silent for noise, music, coughs or distant chatter.`;
 let L=null,mode='live',lnFail=0,handle='',srcs=new Set,q=[],playEnd=0,playWall=0,early=[];
@@ -144,7 +145,7 @@ function link(me,i,bare){const m=LIVE[i],x={i,bare,ready:false,dead:false,inT:''
  const w=x.w=new WebSocket(WS+encodeURIComponent(get('fy-key','')));w.binaryType='arraybuffer';const slow=setTimeout(()=>{if(!x.ready)w.close()},9000);
  w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+m,generationConfig:{responseModalities:['AUDIO']},systemInstruction:{parts:[{text:LRULE}]},inputAudioTranscription:bare?{}:{languageCodes:['zh-Hans','vi']},outputAudioTranscription:{},...(bare>1?{}:{realtimeInputConfig:{automaticActivityDetection:{silenceDurationMs:800,prefixPaddingMs:200},activityHandling:'NO_INTERRUPTION'},contextWindowCompression:{slidingWindow:{}},sessionResumption:handle?{handle}:{}})}}));
  w.onmessage=e=>{if(me!==run||x.dead)return;let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
-  if(d.setupComplete){x.ready=true;clearTimeout(slow);put('fy-live',i);for(const b of early)push(b);early=[];show();return}
+  if(d.setupComplete){x.ready=true;clearTimeout(slow);put('fy-live',i);for(const b of early)push(b);early=[];if(typed)typedSend(x);else show();return}
   if(d.sessionResumptionUpdate?.newHandle)handle=d.sessionResumptionUpdate.newHandle;
   if(d.goAway){x.bye=true;return}const c=d.serverContent;if(!c)return;const t=now();
   if(c.inputTranscription?.text){if(x.t0&&t-x.t0>1200)x.next+=c.inputTranscription.text;else x.inT+=c.inputTranscription.text;x.lastIn=lastVoice=t;x.asked=t;if(!x.outT)$('cs').textContent=x.inT}
@@ -154,14 +155,15 @@ function link(me,i,bare){const m=LIVE[i],x={i,bare,ready:false,dead:false,inT:''
   if(c.interrupted)hushLive();if(c.turnComplete||c.generationComplete&&!c.modelTurn)x.done=true;lnFail=0};
  w.onclose=e=>{clearTimeout(slow);if(me!==run||x.dead)return;x.dead=true;const why=String(e.reason||'');
   if(/api.?key/i.test(why)&&!/tier/i.test(why))return stop('谷歌没接受这个密钥。到“设置”里检查，或重新建一个。');
+  if(typed&&x.ready)return typedBack();
   if(x.ready&&++lnFail<4){turnEnd(x);return void setTimeout(()=>{if(me===run)link(me,i,bare)},250*lnFail)}
   if(handle){handle='';return link(me,i,bare)}
   if(bare<2&&e.code===1007)return link(me,i,bare+1);
   if(i+1<LIVE.length)return link(me,i+1,0);
-  if(get('fy-live',0)>0){put('fy-live',0)}mode='step';early=[];say('实时线路连不上，先用慢一点的方式翻译。（'+(e.code||'')+' '+why.slice(0,110)+'）');show()}}
+  if(get('fy-live',0)>0){put('fy-live',0)}if(typed)return typedBack();mode='step';early=[];say('实时线路连不上，先用慢一点的方式翻译。（'+(e.code||'')+' '+why.slice(0,110)+'）');show()}}
 function push(b){let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));if(L.w.readyState===1)L.w.send(JSON.stringify({realtimeInput:{audio:{data:btoa(t),mimeType:'audio/pcm;rate=16000'}}}))}
 function hushLive(){q=[];for(const n of srcs)try{n.onended=null;n.stop()}catch(e){}srcs.clear();playEnd=0;playWall=0}
-function turnEnd(x){const o=x.outT.trim(),i=x.inT.trim();if(o)record(/[\u4e00-\u9fff]/.test(o)?'vi':'zh',i,o,x.lag);x.inT=x.next;x.next=x.outT='';x.t0=x.lag=0;x.done=false;x.asked=0}
+function turnEnd(x){const o=x.outT.trim(),i=x.inT.trim();if(o)record(/[\u4e00-\u9fff]/.test(o)?'vi':'zh',i,o,x.lag);x.inT=x.next;x.next=x.outT='';x.t0=x.lag=0;x.done=false;x.asked=0;if(typed&&o)typedDone()}
 function liveTick(){const x=L,t=now();if(!x||mode!=='live')return;
  if(holding){lastLoud=lastVoice=t;return}
  if(q.length&&(talking||t-lastLoud>450||t-x.t0>5000)){if(!talking){talking=true;face($('co').lang==='vi'?'正在念越南语':'正在念中文','talk')}
@@ -215,8 +217,8 @@ async function start(){
  try{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}try{ctx?.close()}catch(e){}ctx=null;audio();if(!await hook(me))return;lastVoice=lastLoud=now();tick=setInterval(()=>care(me),40);show();
   try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
  }catch(e){if(me===run)stop(e?.name==='NotAllowedError'?'麦克风没有允许。在 Safari 的“网站设置”里把麦克风改成“允许”，再点圆球。':'麦克风打不开，关掉其他正在用麦克风的 App 再试。')}}
-function stop(t){holding=pressed=false;if(L&&!L.dead){L.dead=true;try{L.w.close()}catch(e){}turnEnd(L)}L=null;hushLive();early=[];run++;on=false;clearInterval(tick);jobs=[];busy=talking=false;quiet?.();window.speechSynthesis?.cancel();reset();mic?.getTracks().forEach(x=>x.stop());mic=null;try{node?.disconnect()}catch(e){}try{ctx?.close()}catch(e){}ctx=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}try{wake?.release()}catch(e){}wake=null;ball(0);face(IDLE,'idle');say(t)}
-$('live').onclick=()=>{if(didHold){didHold=false;return}if(!on)return start();if(mode==='live'){if(talking||q.length){hushLive();if(L){turnEnd(L);L.lastOut=0}talking=false;show()}return}if(talking)return quiet?.();if(seg)cut()};
+function stop(t){typed='';clearInterval(typedTick);holding=pressed=false;if(L&&!L.dead){L.dead=true;try{L.w.close()}catch(e){}turnEnd(L)}L=null;hushLive();early=[];run++;on=false;clearInterval(tick);jobs=[];busy=talking=false;quiet?.();window.speechSynthesis?.cancel();reset();mic?.getTracks().forEach(x=>x.stop());mic=null;try{node?.disconnect()}catch(e){}try{ctx?.close()}catch(e){}ctx=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}try{wake?.release()}catch(e){}wake=null;ball(0);face(IDLE,'idle');say(t)}
+$('live').onclick=()=>{if(didHold){didHold=false;return}if(typed&&talking){hushLive();turnEnd(L);talking=false;return show()}if(!on)return start();if(mode==='live'){if(talking||q.length){hushLive();if(L){turnEnd(L);L.lastOut=0}talking=false;show()}return}if(talking)return quiet?.();if(seg)cut()};
 $('end').onclick=()=>{stop();conv=null;$('cs').textContent=$('co').textContent='';document.body.classList.remove('v')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop('离开页面后已暂停，点圆球继续。')});
 $('co').onclick=()=>{const t=$('co').textContent;if(!t)return;$('big').textContent=t;$('big').lang=$('co').lang;$('big').style.background=$('co').lang==='vi'?'#c8102e':'#0a6b4f';$('big').hidden=false};$('big').onclick=()=>{$('big').hidden=true};
@@ -227,9 +229,18 @@ const vv=window.visualViewport,fit=()=>{const y=document.body.classList.contains
 $('tx').onfocus=()=>{if(on)stop();document.body.classList.add('ty');fit()};$('tx').onblur=()=>setTimeout(()=>{if(document.activeElement!==$('tx')){document.body.classList.remove('ty');fit()}},120);
 $('tx').oninput=()=>{$('ts').hidden=!$('tx').value.trim()};
 $('tx').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('tf').requestSubmit()}};
-$('tf').onsubmit=e=>{e.preventDefault();const t=$('tx').value.trim();if(!t||busy)return;if(!get('fy-key','')){$('set').hidden=false;return}
- unlock();if(on)stop();audio();$('tx').blur();say('');$('cs').textContent=t;$('co').textContent='';const me=++run,n=get('fy-hist',[])[0]?.turns.length,c0=conv;jobs=[{text:t}];
- work(me).then(()=>{if(me===run&&$('co').textContent){$('tx').value='';$('ts').hidden=true}})};
+// 打字也走实时线路；连不上或十秒没回音，再换备用接口
+let typed='',typedT=0,typedTick=0;
+$('ts').onpointerdown=e=>e.preventDefault();
+$('tf').onsubmit=e=>{e.preventDefault();const t=$('tx').value.trim();if(!t||typed||busy)return;if(!get('fy-key','')){$('set').hidden=false;return}
+ unlock();stop();audio();$('tx').blur();document.body.classList.remove('v');$('cs').textContent=t;$('co').textContent='';
+ const me=++run;typed=t;typedT=now();mode='live';lnFail=0;handle='';early=[];talking=false;face('正在翻译','think');link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0);
+ typedTick=setInterval(()=>{if(me!==run)return clearInterval(typedTick);ctx?.resume();liveTick();if(typed&&!L?.outT&&now()-typedT>10000)typedBack()},40)};
+function typedSend(x){x.inT=typed;lastLoud=now()-1000;x.w.send(JSON.stringify({realtimeInput:{text:typed}}));push(new Uint8Array(32000))}
+function typedDone(){typed='';clearInterval(typedTick);if(L){L.dead=true;try{L.w.close()}catch(e){}L=null}$('tx').value='';$('ts').hidden=true;setTimeout(()=>{if(!on&&!typed&&!talking)show()},0)}
+function typedBack(){const t=typed;typed='';clearInterval(typedTick);if(L){L.dead=true;try{L.w.close()}catch(e){}L=null}hushLive();talking=false;const me=++run;jobs=[{text:t}];mode='step';face('正在翻译','think');
+ work(me).then(()=>{if(me===run&&$('co').textContent){$('tx').value='';$('ts').hidden=true}})}
+
 // —— 记录
 function record(k,src,o,lag){const H=get('fy-hist',[]),now=Date.now();if(!conv||now-last>18e5){conv='c'+now;H.unshift({id:conv,at:now,turns:[]})}last=now;let c=H.find(x=>x.id===conv);if(!c){c={id:conv,at:now,turns:[]};H.unshift(c)}c.turns.push({k,src,out:o,...(lag?{lag:Math.round(lag)}:{})});if(!put('fy-hist',H.slice(0,200)))say('这句没存上，浏览器存储可能满了。')}
 function drawPast(){const P=$('past');P.textContent='';const H=get('fy-hist',[]);if(!H.length)return P.append(el('p','src','还没有对话。记录只存在这台手机的浏览器里。'));
