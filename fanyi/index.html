@@ -56,6 +56,7 @@ body:not(.on) #end{visibility:hidden}#end{background:#fff;color:#111}
 #two button{min-height:92px;border-radius:26px;color:#fff;display:grid;align-content:center;justify-items:center;gap:3px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #two b{font-size:22px}#two span{font-size:14px}#bz{background:#b30f28}#bv{background:#0a6b4f}#two .rec{outline:5px solid #fff;outline-offset:-5px;animation:rc 1.1s ease-in-out infinite alternate}@keyframes rc{to{filter:brightness(1.35)}}
 #tf{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}body.ty #two,body.ty #aid{display:none}
+body{transition:background .25s}body.t-vi{background:#0b6148}body.t-zh{background:#5a0f1d}body.t-vi #st,body.t-zh #st{color:#fff;font-size:26px;font-weight:700;line-height:1.3}
 </style></head><body>
 <header><button class="pill" id="os">设置</button><button class="pill" id="end">结束</button><button class="pill" id="oh">记录</button></header>
 <main id="stage"><button id="live" class="idle" aria-label="开始或打断对话"><span class="ring"></span><span class="ring"></span><span id="orb"><i></i><i></i><i></i></span></button>
@@ -70,7 +71,8 @@ body:not(.on) #end{visibility:hidden}#end{background:#fff;color:#111}
 <h3>谷歌接口密钥</h3><ol><li>打开 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>，用谷歌账号登录。</li><li>新建一个密钥，复制。</li><li>粘贴到下面，保存。</li></ol>
 <form id="kf"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴密钥" aria-label="谷歌接口密钥"><button class="go">保存</button> <button class="go" type="button" id="kd" style="background:#25332e;color:#fff">清除密钥</button></form>
 <p class="src" style="margin-top:12px">密钥只存在这台手机的浏览器里，只发给谷歌。不要截图或发给别人。免费档里，谷歌可以用对话内容改进产品，别说证件号、银行卡这类内容。</p>
-<h3>怎么用</h3><p class="src">最稳的用法：你说话点“我说中文”，对方说话点“对方说”，说完再点一下，它就翻译并念出来。按住说、松手结束也可以。对方不识字、没用过，先点“请对方开口”，手机会用越南语告诉他怎么做。没听清就点“再念一遍”，会放慢。安静的地方可以点圆球，让它自动听、自动分辨两种语言。</p>
+<label class="lab"><input type="checkbox" id="hd">我说完后，自动轮到对方说</label>
+<h3>怎么用</h3><p class="src">第一次先点“请对方开口”，手机会用越南语跟对方说明，然后自动开始听。你说话点“我说中文”，说完再点一下，它念完越南语会“叮”一声，屏幕变绿，对方直接说，停下来就自动翻成中文，不用按。对方想接着说，点“对方说”。对方没听清，点“再念一遍”，念完又会轮到他。安静的地方可以点圆球，让它自动听、自动分辨两种语言。</p>
 <h3>麦克风只问一次</h3><p class="src">在 Safari 里打开这个页面，点地址栏旁的页面菜单 →“网站设置”→“麦克风”→ 选“允许”。平时用 Safari 书签打开。</p></section>
 <button id="big" hidden aria-label="关闭大字"></button>
 <script>
@@ -158,7 +160,7 @@ const past=()=>{const h=(get('fy-hist',[]).find(x=>x.id===conv)?.turns||[]).slic
 let L=null,mode='live',lnFail=0,handle='',srcs=new Set,q=[],playEnd=0,playWall=0,early=[];
 function link(me,i,bare){const m=LIVE[i],x={i,bare,ready:false,dead:false,inT:'',outT:'',t0:0,lag:0,lastIn:0,lastOut:0,done:false,asked:0};L=x;Object.assign(x,{next:'',skip:false});
  const w=x.w=new WebSocket(WS+encodeURIComponent(get('fy-key','')));w.binaryType='arraybuffer';const slow=setTimeout(()=>{if(!x.ready)w.close()},9000);
- w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+m,generationConfig:{responseModalities:['AUDIO']},systemInstruction:{parts:[{text:LRULE+'\n\n'+PLACE+(dir?'\n\n'+DIR[dir]:'')+past()}]},inputAudioTranscription:bare?{}:{languageCodes:['zh-Hans','vi']},outputAudioTranscription:{},...(bare>1?{}:{realtimeInputConfig:{automaticActivityDetection:{silenceDurationMs:800,prefixPaddingMs:200},activityHandling:'NO_INTERRUPTION'},contextWindowCompression:{slidingWindow:{}},...(dir||typed?{}:{sessionResumption:handle?{handle}:{}})})}}));
+ w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+m,generationConfig:{responseModalities:['AUDIO']},systemInstruction:{parts:[{text:LRULE+'\n\n'+PLACE+(dir?'\n\n'+DIR[dir]:'')+past()}]},inputAudioTranscription:bare?{}:{languageCodes:['zh-Hans','vi']},outputAudioTranscription:{},...(bare>1?{}:{realtimeInputConfig:{automaticActivityDetection:{silenceDurationMs:autoEnd?1500:800,prefixPaddingMs:200},activityHandling:'NO_INTERRUPTION'},contextWindowCompression:{slidingWindow:{}},...(dir||typed?{}:{sessionResumption:handle?{handle}:{}})})}}));
  w.onmessage=e=>{if(me!==run||x.dead)return;let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
   if(d.setupComplete){x.ready=true;clearTimeout(slow);put('fy-live',i);for(const b of early)push(b);early=[];if(typed)typedSend(x);else show();return}
   if(d.sessionResumptionUpdate?.newHandle)handle=d.sessionResumptionUpdate.newHandle;
@@ -179,36 +181,42 @@ function link(me,i,bare){const m=LIVE[i],x={i,bare,ready:false,dead:false,inT:''
 function push(b){let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));if(L.w.readyState===1)L.w.send(JSON.stringify({realtimeInput:{audio:{data:btoa(t),mimeType:'audio/pcm;rate=16000'}}}))}
 function hushLive(){q=[];for(const n of srcs)try{n.onended=null;n.stop()}catch(e){}srcs.clear();playEnd=0;playWall=0}
 function turnEnd(x){const o=x.outT.trim(),i=x.inT.trim();if(nowPcm.length){lastPcm=nowPcm;nowPcm=[]}if(o)$('again').hidden=false;if(o)record(/[\u4e00-\u9fff]/.test(o)?'vi':'zh',i,o,x.lag);x.inT=x.next;x.next=x.outT='';x.t0=x.lag=0;x.done=false;x.asked=0;if(typed&&o)typedDone()}
-function liveTick(){const x=L,t=now();if(!x||mode!=='live'||replay)return;if(dir&&sentT&&!x.outT&&!q.length&&!talking&&t-sentT>10000){say('没听清，靠近一点再说一遍。');return after()}
+function liveTick(){const x=L,t=now();if(!x||mode!=='live'||replay)return;if(rec&&autoEnd){if(x.t0||x.outT){rec=holding=false;sentT=t;lastLoud=t-1000;mark()}else if(heardMs<=300&&t-recT>15000){cancel();return say('对方还没说话。她要说的时候，点“对方说”。')}}if(dir&&sentT&&!x.outT&&!q.length&&!talking&&t-sentT>10000){say('没听清，靠近一点再说一遍。');return after()}
  if(holding){lastLoud=lastVoice=t;return}
  if(q.length&&(talking||t-lastLoud>450||t-x.t0>5000)){if(!talking){talking=true;face($('co').lang==='vi'?'正在念越南语':'正在念中文','talk')}
   while(q.length){const f=q.shift(),b=ctx.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const n=ctx.createBufferSource();n.buffer=b;n.connect(an);const a=Math.max(ctx.currentTime+.03,playEnd);n.start(a);playEnd=a+b.duration;srcs.add(n);n.onended=()=>srcs.delete(n)}playWall=t+(playEnd-ctx.currentTime)*1000+900}
- else if(talking&&!q.length&&(!srcs.size||t>playWall)&&(x.done||t-x.lastOut>900)){hushLive();turnEnd(x);talking=false;if(dir)after();else show()}
- else if(!talking&&x.done&&!q.length&&t-x.lastOut>600){const had=x.outT;turnEnd(x);if(dir&&!rec&&had)after()}
+ else if(talking&&!q.length&&(!srcs.size||t>playWall)&&(x.done||t-x.lastOut>900)){hushLive();turnEnd(x);talking=false;if(dir)next();else show()}
+ else if(!talking&&x.done&&!q.length&&t-x.lastOut>600){const had=x.outT;turnEnd(x);if(dir&&!rec&&had)next()}
  if(x.asked&&t-x.asked>9000&&t-lastLoud>3000){x.asked=0;x.inT='';say('这句没译出来，再说一遍。')}
  if(x.bye&&!talking&&!q.length&&t-lastLoud>700){x.bye=false;x.dead=true;turnEnd(x);x.w.close();link(run,x.i,x.bare)}}
 
 // 两个大按钮：点一下开始、再点结束；按住说、松手结束也行
-let dir='',back=false,rec=false,sentT=0,heardMs=0,downT=0,lastPcm=[],nowPcm=[],replay=false;
-const mark=()=>{for(const b of[$('bz'),$('bv')]){const y=rec&&b.dataset.d===dir;b.classList.toggle('rec',y);b.lastElementChild.textContent=y?(dir==='vi'?'Nói xong thì bấm':'说完再点一下'):b.dataset.d==='vi'?'Mời nói tiếng Việt':'点一下开始，再点结束'}};
+let dir='',back=false,rec=false,sentT=0,heardMs=0,downT=0,lastPcm=[],nowPcm=[],replay=false,autoEnd=false,recT=0,asks=0;
+const mark=()=>{document.body.classList.toggle('t-vi',rec&&dir==='vi');document.body.classList.toggle('t-zh',rec&&dir==='zh');for(const b of[$('bz'),$('bv')]){const y=rec&&b.dataset.d===dir;b.classList.toggle('rec',y);b.lastElementChild.textContent=y?(autoEnd?'说完会自动翻译':dir==='vi'?'Nói xong thì bấm':'说完再点一下'):b.dataset.d==='vi'?'Mời nói tiếng Việt':'点一下开始，再点结束'}};
 function drop(){hushLive();if(L){const x=L;turnEnd(x);x.dead=true;try{x.w.close()}catch(e){}L=null}talking=false}
-async function recOn(d){if(!get('fy-key','')){$('set').hidden=false;return}quiet?.();
+async function recOn(d,auto){autoEnd=!!auto;recT=now();if(!auto)asks=0;if(!get('fy-key','')){$('set').hidden=false;return}quiet?.();
  if(!on){back=false;dir=d;rec=true;mark();await start(d);if(!on){rec=false;dir='';mark();return}}
  else{if(!dir)back=!!L;drop();early=[];dir=d;rec=true;mark();if(mode==='live')link(run,Math.min(LIVE.length-1,get('fy-live',0)|0),0)}
- if(!rec)return;gap=0;kept=[];heardMs=0;sentT=0;holding=mode==='live';$('cs').textContent=$('co').textContent='';say('');document.body.classList.toggle('v',d==='vi');face(d==='vi'?'对方请说 · Mời cô chú nói':'你说吧，停顿没关系','hear')}
+ if(!rec)return;gap=0;kept=[];heardMs=0;sentT=0;holding=mode==='live';$('cs').textContent=$('co').textContent='';say('');document.body.classList.toggle('v',d==='vi');recT=now();face(d==='vi'?'Mời cô chú nói\n轮到对方说':'你说吧','hear')}
 function recOff(){if(!rec)return;rec=false;mark();
  if(mode!=='live'){dir='';holding=false;return cut()}
  holding=false;for(const b of kept)give(b);kept=[];if(heardMs<200){say('没听到声音，手机靠近嘴边再说。');return after()}
  give(new Uint8Array(32000*1.1));lastLoud=now()-200;sentT=now();face('正在翻译','think')}
-function after(){sentT=0;if(!dir)return;drop();dir='';early=[];if(!on)return;if(back&&mode==='live'){handle='';link(run,Math.min(LIVE.length-1,get('fy-live',0)|0),0)}show()}
+const cancel=()=>{rec=holding=false;mark();after()};
+// 我说完、念完越南语 → 叮一声 → 自动轮到对方，对方不用按任何东西
+async function hand(){if(!on||back||mode!=='live'||rec||!get('fy-hand',true))return;const me=run,o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1175,t+.1);g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.33);
+ talking=true;face('Mời cô chú nói\n轮到对方说','think');await wait(340);if(me!==run)return;talking=false;if(on&&!rec&&!dir)recOn('vi',true)}
+const RE='Dạ con nghe chưa rõ, cô chú nói lại chậm một chút giúp con ạ.';let rePcm=null;
+async function next(){const d=dir,o=$('co').textContent;after();if(d==='zh')return hand();if(d==='vi'&&/^没听清/.test(o)&&asks++<2&&on&&!back){const me=run;talking=true;rePcm=rePcm||await voice(RE);if(me!==run)return;talking=false;if(rec||dir)return;await sound(rePcm,RE,'vi');if(me===run)hand()}}
+function after(){sentT=0;autoEnd=false;if(!dir)return;drop();dir='';early=[];if(!on)return;if(back&&mode==='live'){handle='';link(run,Math.min(LIVE.length-1,get('fy-live',0)|0),0)}show()}
 for(const b of[$('bz'),$('bv')]){const d=b.dataset.d;let was=false;
- b.onpointerdown=()=>{downT=now();was=rec&&dir===d;if(on&&!was){if(rec)recOff();recOn(d)}};
+ b.onpointerdown=()=>{downT=now();was=rec&&dir===d;if(on&&!was){if(rec)cancel();recOn(d)}};
  b.onpointerup=()=>{if(on&&rec&&dir===d&&!was&&now()-downT>600){recOff();was=null}};
  b.onclick=()=>{if(was===null)return;if(!on)return recOn(d);if(was&&rec)recOff()};b.oncontextmenu=e=>e.preventDefault()}
 async function sound(p,t,lang){if(rec)return;quiet?.();audio();replay=talking=true;face(lang==='vi'?'正在念越南语':'正在念中文','talk');if(p)await play(p);else await phone(t,lang);replay=talking=false;show()}
-$('again').onclick=()=>{const t=$('co').textContent,n=lastPcm.reduce((a,b)=>a+b.length,0);if(!t&&!n)return;let p=null;if(n){const f=new Float32Array(n);let k=0;for(const b of lastPcm){f.set(b,k);k+=b.length}p={f,rate:21000}}sound(p,t,$('co').lang==='vi'?'vi':'zh')};
+$('again').onclick=async()=>{if(rec){if(!autoEnd)return;cancel()}const t=$('co').textContent,n=lastPcm.reduce((a,b)=>a+b.length,0);if(!t&&!n)return;let p=null;if(n){const f=new Float32Array(n);let k=0;for(const b of lastPcm){f.set(b,k);k+=b.length}p={f,rate:21000}}const vi=$('co').lang==='vi',me=run;await sound(p,t,vi?'vi':'zh');if(vi&&me===run)hand()};
 const INV='Dạ con chào cô chú. Con là người Trung Quốc, con không biết tiếng Việt. Cô chú cứ nói tiếng Việt vào máy này, máy sẽ dịch cho con nghe ạ.';let invPcm=null;
-$('inv').onclick=async()=>{if(rec||talking)return;unlock();audio();$('cs').textContent='我是中国人，不会越南语。您对着手机说越南语就行，它会翻译给我听。';$('co').textContent=INV;$('co').lang='vi';$('again').hidden=false;document.body.classList.remove('v');lastPcm=[];face('正在准备声音','think');invPcm=invPcm||await voice(INV);if(rec)return;if(invPcm)lastPcm=[invPcm.f];sound(invPcm,INV,'vi')};
+$('inv').onclick=async()=>{if(!get('fy-key','')){$('set').hidden=false;return}if(rec)cancel();if(talking)return;unlock();if(on&&!dir&&L){drop();back=false}if(!on){await start('none');if(!on)return}const me=run;$('cs').textContent='我是中国人，不会越南语。您对着手机说越南语就行，它会翻译给我听。';$('co').textContent=INV;$('co').lang='vi';$('again').hidden=false;document.body.classList.remove('v');lastPcm=[];face('正在准备声音','think');talking=true;invPcm=invPcm||await voice(INV);if(me!==run)return;talking=false;if(rec)return;if(invPcm)lastPcm=[invPcm.f];await sound(invPcm,INV,'vi');if(me===run)hand()};
 
 // 按住圆球：停顿再久也不会断，松手才翻译
 let holding=false,gap=0,kept=[],ring=[],pressT=0,pressed=false,didHold=false;
@@ -226,6 +234,7 @@ function feed(f){lastFeed=now();if(talking&&mode!=='live')return;
  let q=0;for(const v of f)q+=v*v;const r=Math.sqrt(q/f.length),dt=f.length/ctx.sampleRate*1000;if(!talking){ball(r*1.6);levels.push(r)}if(levels.length>160)levels.shift();if(levels.length%8===0||levels.length>=160)floor=Math.max(.0015,Math.min(.06,[...levels].sort((a,b)=>a-b)[levels.length*.12|0]));
  const st=ctx.sampleRate/16000,n=Math.floor(f.length/st),o=new Int16Array(n);for(let i=0;i<n;i++){const a=Math.floor(i*st),b=Math.max(a+1,Math.floor((i+1)*st));let t=0;for(let j=a;j<b;j++)t+=f[j]||0;o[i]=Math.max(-1,Math.min(1,t/(b-a)))*32767}
  if(mode==='live'){if(!talking&&r>floor*2.6+.003)lastLoud=lastVoice=now();const real=new Uint8Array(o.buffer);
+  if(holding&&autoEnd){give(real);if(r>floor*1.9+.002){heardMs+=dt;gap=0}else gap+=dt;if(heardMs>300&&gap>1500)recOff();return}
   if(holding){if(r>floor*2+.002)heardMs+=dt; // 长停顿只送一小段安静，免得服务器以为说完了
    if(r>floor*1.7+.0015){gap=0;for(const b of kept)give(b);kept=[];give(real)}else{gap+=dt;if(gap<250)give(real);else{kept.push(real);if(kept.length>4)kept.shift()}}return}
   ring.push(real);if(ring.length>8)ring.shift();if(dir&&sentT&&L?.ready&&!L.dead)push(new Uint8Array(n*2));if(!L||dir)return;if(!talking)give(real);else if(L?.ready&&!L.dead)push(new Uint8Array(n*2));return}
@@ -250,7 +259,7 @@ async function care(me){if(!on||me!==run)return;const t=now();liveTick();if(!on)
 async function start(d){
  if(!get('fy-key','')){$('set').hidden=false;$('key').focus();return}
  if(!navigator.mediaDevices?.getUserMedia)return say('这个浏览器用不了麦克风。请用 Safari 打开。');
- const me=++run;on=true;jobs=[];busy=talking=false;levels=[];reset();say('');unlock();dir=d||'';if(!d)back=false;face('正在连接','think');mode='live';lnFail=0;early=[];handle='';hushLive();link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0);
+ const me=++run;on=true;jobs=[];busy=talking=false;levels=[];reset();say('');unlock();dir=d==='none'?'':d||'';back=false;face('正在连接','think');mode='live';lnFail=0;early=[];handle='';hushLive();L=null;if(d!=='none')link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0);
  try{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}try{ctx?.close()}catch(e){}ctx=null;audio();if(!await hook(me))return;lastVoice=lastLoud=now();tick=setInterval(()=>care(me),40);show();
   try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
  }catch(e){if(me===run)stop(e?.name==='NotAllowedError'?'麦克风没有允许。在 Safari 的“网站设置”里把麦克风改成“允许”，再点圆球。':'麦克风打不开，关掉其他正在用麦克风的 App 再试。')}}
@@ -261,6 +270,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop('�
 $('co').onclick=()=>{const t=$('co').textContent;if(!t)return;$('big').textContent=t;$('big').lang=$('co').lang;$('big').style.background=$('co').lang==='vi'?'#c8102e':'#0a6b4f';$('big').hidden=false};$('big').onclick=()=>{$('big').hidden=true};
 
 face(IDLE,'idle');
+$('hd').checked=get('fy-hand',true);$('hd').onchange=()=>put('fy-hand',$('hd').checked);
 // —— 打字或用键盘语音
 const vv=window.visualViewport,fit=()=>{const y=document.body.classList.contains('ty');document.body.style.height=y&&vv?vv.height+'px':'';if(y)scrollTo(0,0)};vv?.addEventListener('resize',fit);
 $('tx').onfocus=()=>{if(on)stop();document.body.classList.add('ty');fit()};$('tx').onblur=()=>setTimeout(()=>{if(document.activeElement!==$('tx')){document.body.classList.remove('ty');fit()}},120);
