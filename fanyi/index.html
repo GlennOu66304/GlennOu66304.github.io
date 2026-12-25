@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>中越对话翻译</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0d1514">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; connect-src wss://generativelanguage.googleapis.com https://generativelanguage.googleapis.com https://open.er-api.com; img-src blob: data:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; connect-src https://fanyi-server.vercel.app wss://generativelanguage.googleapis.com https://generativelanguage.googleapis.com https://open.er-api.com; img-src blob: data:; worker-src blob:; base-uri 'none'; form-action 'none'">
 <style>
 :root{color-scheme:dark;--bg:#0d1514;--ink:#f3f6f1;--mut:#a9b8b2;--panel:#17221f;--line:#2b3a35;--a:#ff6b5a;--b:#c8102e;--c:#ffc6a3}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
@@ -114,7 +114,7 @@ const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElemen
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const IDLE='谁说话就点谁的按钮\n点圆球是自动听',HEAR='正在自动听 · Đang nghe',B='https://generativelanguage.googleapis.com/v1beta/';
 // 试用链接：SERVER 是中转站，密钥只在那边；网址 #t= 后面是邀请码
-const SERVER='';{const m=/[#&]t=([\w-]{8,60})/.exec(location.hash);if(m)put('fy-inv',m[1])}
+const SERVER='https://fanyi-server.vercel.app';{const m=/[#&]t=([\w-]{8,60})/.exec(location.hash);if(m)put('fy-inv',m[1])}
 const srv=()=>SERVER&&!get('fy-key','')&&get('fy-inv',''),hasKey=()=>get('fy-key','')||srv();
 const badKey=()=>srv()?'这个试用链接失效了，找发给你的人要一个新的。':'谷歌没接受这个密钥。到“设置”里检查，或重新建一个。';
 const gfetch=(path,o)=>srv()?fetch(SERVER+'/api/g?p='+encodeURIComponent(path),{...o,headers:{'Content-Type':'application/json','x-invite':srv()}}):fetch(B+path,{...o,headers:{'Content-Type':'application/json','x-goog-api-key':get('fy-key','')}});
@@ -368,7 +368,7 @@ function price(){const t=$('co').textContent||$('cs').textContent,z=[$('co').tex
 new MutationObserver(price).observe($('co'),{childList:true,characterData:true,subtree:true});new MutationObserver(price).observe($('cs'),{childList:true,characterData:true,subtree:true});
 
 // —— 拍照翻译：拍一张，把上面的字翻成中文
-$('ver').textContent='版本：12 月 25 日 第 26 版';
+$('ver').textContent='版本：12 月 25 日 第 27 版';
 const PR=`你是翻译。用户是中国人，完全看不懂越南语。他会给你一张照片，或一段从照片里抄下来的越南文。把里面的文字全部翻译成简体中文：招牌、菜单、通知、包装、屏幕、小票、手写字都一样。
 规则：
 1. 每行的格式固定是：ymin xmin ymax xmax || 中文译文 || 越南语原文。最前面四个数字是这处原文在照片里的位置，0 到 1000 的整数（上、左、下、右），要紧贴原文；同一道菜的菜名和价格离得远时，只框菜名。中间必须是中文翻译，绝对不能是越南语；最后是照片上的原文，一字不差，带声调和价格。如果给你的是文字而不是照片，开头有四个数字就原样保留，没有就不写。
