@@ -112,7 +112,7 @@ body{transition:background .25s}body.t-vi{background:#0b6148}body.t-zh{backgroun
 {
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-const IDLE='谁说话就点谁的按钮\n点圆球是自动听',HEAR='正在自动听 · Đang nghe',B='https://generativelanguage.googleapis.com/v1beta/';
+const IDLE='谁说话就点谁的按钮\n点圆球：边说边翻',HEAR='正在自动听 · Đang nghe',B='https://generativelanguage.googleapis.com/v1beta/';
 // 试用链接：SERVER 是中转站，密钥只在那边；网址 #t= 后面是邀请码
 const SERVER='https://fanyi-server.vercel.app';{const m=/[?#&]t=([\w-]{8,60})/.exec(location.search+location.hash);if(m)put('fy-inv',m[1])}
 const srv=()=>SERVER&&!get('fy-key','')&&get('fy-inv',''),hasKey=()=>get('fy-key','')||srv();
@@ -180,7 +180,7 @@ async function work(me){if(busy)return;busy=true;
   const p=await voice(out);while(me===run&&seg)await wait(80);if(me!==run)break;
   talking=true;face(to==='vi'?'正在念越南语':'正在念中文','talk');if(p)await play(p);else await phone(out,to);if(me===run)await wait(280);talking=false;reset()}
  busy=false;if(me===run)show()}
-function show(){if(!on){const w=jobs.length||busy||typed;return face(w?'正在翻译':IDLE,w?'think':'idle')};if(talking||holding)return;if(mode==='live'&&!L)return face('谁说话就点谁的按钮','idle');if(mode==='live')return face(L?.ready?(sub?table?'正在听这一桌，只出字幕':'只看字幕，不出声':HEAR):'正在连接，可以先说',L?.ready?'hear':'think');face(seg?'听到了，说完停一下':busy?'正在翻译，可以接着说':HEAR,'hear')}
+function show(){if(!on){const w=jobs.length||busy||typed;return face(w?'正在翻译':IDLE,w?'think':'idle')};if(talking||holding)return;if(mode==='live'&&!L)return face('谁说话就点谁的按钮','idle');if(mode==='live')return face(L?.ready?(sub?table?'正在听这一桌，只出字幕':'只看字幕，不出声':L.duo?'边说边翻 · Đang nghe':HEAR):'正在连接，可以先说',L?.ready?'hear':'think');face(seg?'听到了，说完停一下':busy?'正在翻译，可以接着说':HEAR,'hear')}
 
 // —— 实时线路：边说边传，说完模型直接开口
 const LIVE=['gemini-live-1','gemini-4-live','gemini-3.8-live'],WS='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=';
@@ -212,15 +212,45 @@ class Line{constructor(){this.readyState=0;this.dead=false;this.go()}
  pass(t,i,n){if(this.dead)return;this.dial(WS.replace(/v1beta[^?]*\?key=/,PASS[i]+'?access_token=')+encodeURIComponent(t),()=>{passAt=i},n<PASS.length-1&&navigator.onLine!==false?()=>this.pass(t,(i+1)%PASS.length,n+1):null)}
  dial(u,ok,again){const w=this.w=new WebSocket(u);w.binaryType='arraybuffer';let up=false;w.onopen=()=>{up=true;if(this.dead)return w.close();this.readyState=1;ok?.();this.onopen?.()};w.onmessage=e=>this.onmessage?.(e);w.onclose=e=>{if(!up&&again&&!this.dead)return again();this.readyState=3;if(!this.dead||up)this.onclose?.(e)}}
  send(x){if(this.w?.readyState===1)this.w.send(x)}close(){this.dead=this.readyState===0;this.readyState=3;try{this.w?.close()}catch(e){}}}
+// 一听出是哪种语言，球就变色：越南语绿，中文红
+const tint=t=>{const vi=dir?dir==='vi':/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/.test(t)?true:/[\u4e00-\u9fff]/.test(t)?false:null;if(vi!==null)document.body.classList.toggle('v',vi)};
 let L=null,mode='live',lnFail=0,handle='',srcs=new Set,q=[],playEnd=0,playWall=0,early=[];
-function link(me,i,bare){const m=LIVE[i],x={i,bare,ready:false,dead:false,inT:'',outT:'',t0:0,lag:0,lastIn:0,lastOut:0,done:false,asked:0};L=x;Object.assign(x,{next:'',skip:false});
+// 边说边翻（圆球）：两条同传线路同时听，一条只出中文，一条只出越南语；听到自己那种语言就不出声
+const DUO='gemini-3.5-live-translate-preview';let noDuo=false;
+const tongue=t=>/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/.test(t)?'vi':/[\u4e00-\u9fff]/.test(t)?'zh':'';
+function duo(me){const x={duo:true,i:0,bare:0,ready:false,dead:false,inT:'',outT:'',next:'',skip:false,t0:0,lag:0,lastIn:0,lastOut:0,done:false,asked:0,win:''};L=x;
+ const lines=['zh','vi'].map(k=>({k,w:new Line,ok:false,wait:[]}));
+ x.w={get readyState(){return lines.every(l=>l.w.readyState===1)?1:0},send(d){for(const l of lines)l.w.send(d)},close(){for(const l of lines)l.w.close()}};
+ const lost=(code,why)=>{clearTimeout(slow);if(me!==run||x.dead)return;x.dead=true;x.w.close();
+  if(/bad invite/.test(why)||/api.?key/i.test(why)&&!/tier/i.test(why))return stop(badKey());
+  if(x.ready&&++lnFail<4){turnEnd(x);return void setTimeout(()=>{if(me===run&&L===x)link(me,0,0)},250*lnFail)}
+  noDuo=true;say('边说边翻这次没连上，先用说完再翻的方式。（'+(code||'')+' '+why.slice(0,80)+'）');link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0)};
+ const slow=setTimeout(()=>{if(!x.ready)lost(0,'timeout')},9000);
+ const sound1=(f,t)=>{if(!x.t0){x.t0=t;nowPcm=[];x.lag=Math.max(0,t-lastLoud)}if(mineV()&&x.win==='vi'){(x.held=x.held||[]).push(f);return}q.push(f);nowPcm.push(f)};
+ for(const l of lines){const w=l.w;
+  w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+DUO,generationConfig:{responseModalities:['AUDIO'],inputAudioTranscription:{},outputAudioTranscription:{},translationConfig:{targetLanguageCode:l.k==='zh'?'zh-Hans':'vi',echoTargetLanguage:false}}}}));
+  w.onclose=e=>lost(e.code,String(e.reason||''));
+  w.onmessage=e=>{if(me!==run||x.dead)return;let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
+   if(d.setupComplete){l.ok=true;if(lines.every(a=>a.ok)){x.ready=true;clearTimeout(slow);for(const b of early)push(b);early=[];show()}return}
+   if(d.goAway){x.bye=true;return}const c=d.serverContent;if(!c)return;const t=now();lnFail=0;
+   const i=c.inputTranscription?.text;if(i&&l.k===(x.win||'zh')){x.inT+=i;x.lastIn=lastVoice=t;if(!x.outT){x.asked=t;$('co').textContent='';tint(x.inT)}$('cs').textContent=x.inT}
+   const o=c.outputTranscription?.text||'';
+   if(o.trim()&&!x.win&&tongue(x.inT)!==l.k){x.win=l.k;$('co').textContent='';say('')}
+   const mineLine=x.win===l.k;
+   if(o&&mineLine){x.outT+=o;x.lastOut=t;x.done=false;x.asked=0;document.body.classList.toggle('v',l.k==='zh');$('cs').textContent=x.inT;$('co').textContent=x.outT.trim();$('co').lang=l.k==='zh'?'zh-CN':'vi'}
+   for(const p of c.modelTurn?.parts||[])if(p.inlineData?.data){const f=toPcm(p.inlineData.data).f;let m=0;for(let n=0;n<f.length;n+=7)m=Math.max(m,Math.abs(f[n]));const real=m>.004;
+    if(!mineLine){if(real&&!x.win){l.wait.push(f);if(l.wait.length>50)l.wait.shift()}continue}
+    if(real){x.lastOut=t;x.done=false}else if(t-x.lastOut>400)continue;sound1(f,t)}
+   if(mineLine&&l.wait.length){const h=l.wait;l.wait=[];x.t0||(x.t0=0);const later=q.splice(0);nowPcm=[];x.held=null;for(const f of h)sound1(f,t);for(const f of later)sound1(f,t)}
+   if(x.win)for(const a of lines)if(a.k!==x.win)a.wait=[]}}}
+function link(me,i,bare){if(!dir&&!sub&&!typed&&!noDuo)return duo(me);const m=LIVE[i],x={i,bare,ready:false,dead:false,inT:'',outT:'',t0:0,lag:0,lastIn:0,lastOut:0,done:false,asked:0};L=x;Object.assign(x,{next:'',skip:false});
  const w=x.w=new Line;w.binaryType='arraybuffer';const slow=setTimeout(()=>{if(!x.ready)w.close()},9000);
  w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+m,generationConfig:{responseModalities:['AUDIO'],...(!bare&&get('fy-voice','')?{speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:get('fy-voice','')}}}}:{})},systemInstruction:{parts:[{text:LRULE+'\n\n'+PLACE+(dir||sub?'\n\n'+DIR[dir||(table?'table':'sub')]:'')+past()}]},inputAudioTranscription:bare?{}:{languageCodes:['zh-Hans','vi']},outputAudioTranscription:{},...(bare>1?{}:{realtimeInputConfig:{automaticActivityDetection:{silenceDurationMs:autoEnd?1500:800,prefixPaddingMs:200},activityHandling:'NO_INTERRUPTION'},contextWindowCompression:{slidingWindow:{}},...(dir||typed?{}:{sessionResumption:handle?{handle}:{}})})}}));
  w.onmessage=e=>{if(me!==run||x.dead)return;let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
   if(d.setupComplete){x.ready=true;clearTimeout(slow);put('fy-live',i);for(const b of early)push(b);early=[];if(typed)typedSend(x);else show();return}
   if(d.sessionResumptionUpdate?.newHandle)handle=d.sessionResumptionUpdate.newHandle;
   if(d.goAway){x.bye=true;return}const c=d.serverContent;if(!c)return;const t=now();
-  if(c.inputTranscription?.text){if(x.t0&&t-x.t0>1200)x.next+=c.inputTranscription.text;else x.inT+=c.inputTranscription.text;x.lastIn=lastVoice=t;x.asked=t;if(!x.outT&&!(sub&&!dir)){$('cs').textContent=x.inT;$('co').textContent=''}}
+  if(c.inputTranscription?.text){if(x.t0&&t-x.t0>1200)x.next+=c.inputTranscription.text;else x.inT+=c.inputTranscription.text;x.lastIn=lastVoice=t;x.asked=t;if(!x.outT&&!(sub&&!dir)){$('cs').textContent=x.inT;$('co').textContent='';tint(x.inT)}}
   if(x.skip){if(c.turnComplete)x.skip=false;return}
   const o=c.outputTranscription?.text||'';if(o){if(!x.outT){$('co').textContent='';say('')}x.outT+=o;x.lastOut=t;x.asked=0;const zh=/[\u4e00-\u9fff]/.test(x.outT);document.body.classList.toggle('v',zh);if(sub&&!dir){if(x.outT===o){$('cs').textContent=prev}prev=x.outT.trim()}else $('cs').textContent=x.inT;$('co').textContent=x.outT.trim();$('co').lang=zh?'zh-CN':'vi'}
   for(const p of c.modelTurn?.parts||[])if(p.inlineData?.data){if(!x.t0){x.t0=t;nowPcm=[];x.lag=Math.max(0,t-(sentT||lastLoud))}x.lastOut=t;x.asked=0;{if(sub&&!dir)continue;const f=toPcm(p.inlineData.data).f;if(mineV()&&dir!=='vi'){(x.held=x.held||[]).push(f);continue}q.push(f);nowPcm.push(f)}}
@@ -235,15 +265,15 @@ function link(me,i,bare){const m=LIVE[i],x={i,bare,ready:false,dead:false,inT:''
   if(get('fy-live',0)>0){put('fy-live',0)}if(typed)return typedBack();if(/trial limit/.test(why))return stop('这会儿试用的人太多，过一会儿再来。');if(e.code===1006){const m='网络不通，看一下信号，再说一遍。';if(!dir)return stop(m);rec=holding=false;mark();say(m);const b=back;after();if(b)stop(m);return}mode='step';early=[];if(dir){rec=holding=false;dir='';mark()}say('实时线路连不上，先用慢一点的方式翻译。（'+(e.code||'')+' '+why.slice(0,110)+'）');show()}}
 function push(b){let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));if(L.w.readyState===1)L.w.send(JSON.stringify({realtimeInput:{audio:{data:btoa(t),mimeType:'audio/pcm;rate=16000'}}}))}
 function hushLive(){q=[];for(const n of srcs)try{n.onended=null;n.stop()}catch(e){}srcs.clear();playEnd=0;playWall=0}
-function turnEnd(x){const o=x.outT.trim(),i=x.inT.trim();if(nowPcm.length){lastPcm=nowPcm;nowPcm=[]}if(o)$('again').hidden=false;if(o)record(/[\u4e00-\u9fff]/.test(o)?'vi':'zh',i,o,x.lag);if(o&&table){roll(dir==='zh'?'zh':'vi',dir==='zh'?'我：'+i:o);$('cs').textContent=$('co').textContent='';prev=''}x.inT=x.next;x.next=x.outT='';x.t0=x.lag=0;x.done=false;x.held=null;x.asked=0;if(typed&&o)typedDone()}
+function turnEnd(x){const o=x.outT.trim(),i=x.inT.trim();if(nowPcm.length){lastPcm=nowPcm;nowPcm=[]}if(o)$('again').hidden=false;if(o)record(/[\u4e00-\u9fff]/.test(o)?'vi':'zh',i,o,x.lag);if(o&&table){roll(dir==='zh'?'zh':'vi',dir==='zh'?'我：'+i:o);$('cs').textContent=$('co').textContent='';prev=''}x.inT=x.next;x.next=x.outT='';x.t0=x.lag=0;x.done=false;x.held=null;x.asked=0;x.win='';if(typed&&o)typedDone()}
 // 我说的话用自己的音色念：等译文齐了再合成；合成不了就放原来的声音
 const glue=h=>{const f=new Float32Array(h.reduce((a,b)=>a+b.length,0));let k=0;for(const b of h){f.set(b,k);k+=b.length}return f};
 async function mineSay(x,h){const me=run,t=x.outT.trim();replay=true;const p=await Promise.race([mine(t),wait(6000).then(()=>null)]);replay=false;if(me!==run||L!==x||rec)return;if(!p)say('自己的音色这句没用上，先用普通声音。'+(mineWhy?'（'+mineWhy.trim()+'）':''));
  const f=p||{f:glue(h),rate:24000};x.lag=Math.max(0,now()-(sentT||lastLoud));sentT=0;nowPcm=[f.f];await sound(f,t,'vi');if(me!==run||L!==x)return;turnEnd(x);if(dir)next();else show()}
-function liveTick(){const x=L,t=now();if(!x||mode!=='live'||replay)return;if(rec&&autoEnd){if(x.t0||x.outT){rec=holding=false;sentT=t;lastLoud=t-1000;mark()}else if(heardMs<=300&&t-recT>15000){cancel();return say('对方还没说话。她要说的时候，点“对方说”。')}}if(dir&&sentT&&!x.outT&&!q.length&&!talking&&t-sentT>10000){say('没听清，靠近一点再说一遍。');return after()}
+function liveTick(){const x=L,t=now();if(!x||mode!=='live'||replay)return;if(x.duo&&x.outT&&t-x.lastOut>1200&&t-lastLoud>900)x.done=true;if(rec&&autoEnd){if(x.t0||x.outT){rec=holding=false;sentT=t;lastLoud=t-1000;mark()}else if(heardMs<=300&&t-recT>15000){cancel();return say('对方还没说话。她要说的时候，点“对方说”。')}}if(dir&&sentT&&!x.outT&&!q.length&&!talking&&t-sentT>10000){say('没听清，靠近一点再说一遍。');return after()}
  if(holding){lastLoud=lastVoice=t;return}
   if(x.held?.length&&x.done&&!x.skip){const h=x.held;x.held=null;if(/[\u4e00-\u9fff]/.test(x.outT)||!x.outT.trim()){q.push(...h);nowPcm.push(...h)}else return void mineSay(x,h)}
- if(q.length&&(talking||t-lastLoud>450||t-x.t0>5000)){if(!talking){talking=true;face($('co').lang==='vi'?'正在念越南语':'正在念中文','talk')}
+ if(q.length&&(talking||t-lastLoud>(x.duo?900:450)||t-x.t0>(x.duo?20000:5000))){if(!talking){talking=true;face($('co').lang==='vi'?'正在念越南语':'正在念中文','talk')}
   while(q.length){const f=q.shift(),b=ctx.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const n=ctx.createBufferSource();n.buffer=b;n.connect(an);const a=Math.max(ctx.currentTime+.03,playEnd);n.start(a);playEnd=a+b.duration;srcs.add(n);n.onended=()=>srcs.delete(n)}playWall=t+(playEnd-ctx.currentTime)*1000+900}
  else if(talking&&!q.length&&(!srcs.size||t>playWall)&&(x.done||t-x.lastOut>900)){hushLive();turnEnd(x);talking=false;if(dir)next();else show()}
  else if(!talking&&x.done&&!q.length&&!x.held?.length&&t-x.lastOut>600){const had=x.outT;turnEnd(x);if(dir&&!rec&&had)next()}
@@ -274,7 +304,7 @@ function drop(){hushLive();if(L){const x=L;turnEnd(x);x.dead=true;try{x.w.close(
 async function recOn(d,auto){autoEnd=!!auto;recT=now();if(!auto)asks=0;if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;return}quiet?.();
  if(!on){back=false;dir=d;rec=true;mark();await start(d);if(!on){rec=false;dir='';mark();return}}
  else{if(mode!=='live'){mode='live';lnFail=0}if(!dir)back=!!L;drop();early=[];dir=d;rec=true;mark();if(mode==='live')link(run,Math.min(LIVE.length-1,get('fy-live',0)|0),0)}
- if(!rec)return;gap=0;kept=[];heardMs=0;sentT=0;holding=mode==='live';if(!auto){$('cs').textContent=$('co').textContent='';document.body.classList.toggle('v',d==='vi')}say('');recT=now();face(d==='vi'?'Mời cô chú nói\n轮到对方说':'你说吧','hear')}
+ if(!rec)return;gap=0;kept=[];heardMs=0;sentT=0;holding=mode==='live';document.body.classList.toggle('v',d==='vi');if(!auto)$('cs').textContent=$('co').textContent='';say('');recT=now();face(d==='vi'?'Mời cô chú nói\n轮到对方说':'你说吧','hear')}
 function recOff(){if(!rec)return;rec=false;mark();
  if(mode!=='live'){dir='';holding=false;return cut()}
  holding=false;for(const b of kept)give(b);kept=[];if(heardMs<200){say('没听到声音，手机靠近嘴边再说。');return after()}
@@ -297,7 +327,7 @@ $('inv').onclick=async()=>{if(!hasKey()){$('iv').hidden=false;$('trial').hidden=
 
 // 按住圆球：停顿再久也不会断，松手才翻译
 let holding=false,gap=0,kept=[],ring=[],pressT=0,pressed=false,didHold=false;
-function holdOn(){if(!pressed||!on||mode!=='live'||!L||dir)return;holding=didHold=true;const x=L;if(talking||q.length||x.outT){const over=x.done;hushLive();turnEnd(x);x.skip=!over;talking=false;for(const b of ring)give(b)}
+function holdOn(){if(!pressed||!on||mode!=='live'||!L||dir)return;holding=didHold=true;const x=L;if(talking||q.length||x.outT){const over=x.done;hushLive();turnEnd(x);x.skip=!over&&!x.duo;talking=false;for(const b of ring)give(b)}
  gap=0;kept=[];$('cs').textContent=$('co').textContent='';document.body.classList.remove('v');face('按住说，中间停顿没关系\n松手就翻译','hear hold');navigator.vibrate?.(15)}
 function holdOff(){pressed=false;clearTimeout(pressT);if(!holding||dir)return;holding=false;for(const b of kept)give(b);kept=[];give(new Uint8Array(32000*1.1));lastLoud=now();if(on)face('正在翻译','think')}
 function give(b){if(L?.ready&&!L.dead)push(b);else{early.push(b);if(early.length>1500)early.shift()}}
