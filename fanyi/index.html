@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>中越对话翻译</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0d1514">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; connect-src wss://generativelanguage.googleapis.com; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; connect-src wss://generativelanguage.googleapis.com https://generativelanguage.googleapis.com; worker-src blob:; base-uri 'none'; form-action 'none'">
 <style>
 :root{color-scheme:dark;--bg:#0d1514;--ink:#f3f6f1;--mut:#a9b8b2;--panel:#17221f;--line:#2b3a35;--a:#ff6b5a;--b:#c8102e;--c:#ffc6a3}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
@@ -45,18 +45,23 @@ nav button{display:grid;justify-items:center;gap:6px;font-size:14px;color:var(--
 .sheet h3{font-size:16px;margin:16px 0 4px}.sheet p,.sheet ol{margin:0 0 8px}.sheet ol{padding-inline-start:22px}.sheet a{color:#8fe3c2}
 #set{max-height:88%;overflow-y:auto}#key{width:100%;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
 .go{min-height:48px;border-radius:24px;background:#fff;color:#111;font-weight:600;padding:0 22px;margin-top:10px}.lab{display:flex;gap:12px;align-items:center;min-height:44px}.lab input{width:24px;height:24px;accent-color:#2fc48f}
+#tf{display:flex;gap:8px;align-items:flex-end;width:100%;max-width:640px;margin:0 auto;padding:6px 16px}
+#tx{height:50px;border-radius:25px;padding:12px 18px;font-size:17px;background:var(--panel)}#ts{height:50px;border-radius:25px;padding:0 20px;font-weight:600;background:#fff;color:#111}#ts:disabled{opacity:.5}
+body.ty nav,body.ty header{display:none}body.ty #live{width:84px}body.ty #stage{gap:12px}body.ty #cap{height:auto;max-height:40vh}body.ty #tx{height:98px}body.ty #tf{padding-bottom:10px}
 #ear.on span{background:#2fc48f;color:#06231a}
 </style></head><body>
 <header><button class="pill" id="os">设置</button><button class="pill" id="oh">记录</button></header>
 <main id="stage"><button id="live" class="idle" aria-label="开始或打断对话"><span class="ring"></span><span class="ring"></span><span id="orb"><i></i><i></i><i></i></span></button>
 <p id="st" role="status"></p><p id="msg" hidden></p>
 <div id="cap"><p id="cs"></p><button id="co" aria-label="放大译文"></button></div></main>
+<form id="tf"><textarea id="tx" lang="zh-CN" enterkeyhint="send" placeholder="用微信键盘说中文" aria-label="用键盘说或打中文"></textarea><button id="ts">翻译</button></form>
 <nav><button id="ear" aria-pressed="false"><span><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></span>耳机同传</button><button id="end"><span><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>结束</button></nav>
 <section class="sheet" id="hist" hidden><div class="top"><h2>对话记录</h2><button data-x="hist">关闭</button></div><div id="hb"><div id="past"></div></div></section>
 <section class="sheet" id="set" hidden><div class="top"><h2>设置</h2><button data-x="set">关闭</button></div>
 <h3>谷歌接口密钥</h3><ol><li>打开 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>，用谷歌账号登录。</li><li>新建一个密钥，复制。</li><li>粘贴到下面，保存。</li></ol>
 <form id="kf"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴密钥" aria-label="谷歌接口密钥"><button class="go">保存</button> <button class="go" type="button" id="kd" style="background:#25332e;color:#fff">清除密钥</button></form>
 <p class="src" style="margin-top:12px">密钥只存在这台手机的浏览器里，只发给谷歌。不要截图或发给别人。免费档里，谷歌可以用对话内容改进产品，别说证件号、银行卡这类内容。</p>
+<h3>用微信键盘说中文</h3><p class="src">装好“微信输入法”并在 iPhone 的键盘设置里打开。点下面的输入框，切到微信键盘，点它的话筒说中文，看一眼字对不对，再点“翻译”。对方回答时，点圆球让他说越南语。</p>
 <h3>麦克风只问一次</h3><p class="src">在 Safari 里打开这个页面，点地址栏旁的页面菜单 →“网站设置”→“麦克风”→ 选“允许”。平时用 Safari 书签打开。</p></section>
 <button id="big" hidden aria-label="关闭大字"></button>
 <script>
@@ -121,11 +126,28 @@ async function start(){
   try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
  }catch(e){stop(e?.name==='NotAllowedError'?'麦克风没有允许。在 Safari 的“网站设置”里把麦克风改成“允许”，再点圆球。':'麦克风打不开，关掉其他正在用麦克风的 App 再试。')}}
 function stop(t){if(on)done();on=false;run++;clearInterval(tick);hush();for(const s of S){s.dead=true;try{s.w.close()}catch(e){}}S=[];mic?.getTracks().forEach(x=>x.stop());mic=null;try{ctx?.close()}catch(e){}ctx=null;try{wake?.release()}catch(e){}wake=null;buf=[];bufN=0;document.body.classList.remove('v');ball(0);face(IDLE,'idle');say(t)}
-$('live').onclick=()=>{if(!on)return start();if(playing()||queue.length){hush();done();listen()}};
-$('end').onclick=()=>{stop();conv=null;$('cs').textContent=$('co').textContent=''};
+$('live').onclick=()=>{if(!on){window.speechSynthesis?.cancel();return start()}if(playing()||queue.length){hush();done();listen()}};
+$('end').onclick=()=>{window.speechSynthesis?.cancel();stop();conv=null;$('cs').textContent=$('co').textContent=''};
 $('ear').onclick=()=>{ear=!ear;$('ear').classList.toggle('on',ear);$('ear').setAttribute('aria-pressed',ear);say(ear?'耳机同传已开：边听边译，不等说完。请先戴上耳机，不然会听到自己的译文。':'')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop('离开页面后已暂停，点圆球继续。')});
 $('co').onclick=()=>{const t=$('co').textContent;if(!t)return;$('big').textContent=t;$('big').lang=$('co').lang;$('big').style.background=$('co').lang==='vi'?'#c8102e':'#0a6b4f';$('big').hidden=false};$('big').onclick=()=>{$('big').hidden=true};
+// —— 键盘说中文 → 文字翻译 → 念越南语
+const API='https://generativelanguage.googleapis.com/v1beta/models/',vv=window.visualViewport;
+const fit=()=>{document.body.style.height=document.body.classList.contains('ty')&&vv?vv.height+'px':'';if(document.body.classList.contains('ty'))scrollTo(0,0)};vv?.addEventListener('resize',fit);
+$('tx').onfocus=()=>{if(on)stop();document.body.classList.add('ty');fit()};$('tx').onblur=()=>setTimeout(()=>{if(document.activeElement!==$('tx')){document.body.classList.remove('ty');fit()}},120);
+$('tx').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('tf').requestSubmit()}};
+function speakVi(t){const y=window.speechSynthesis;if(!y)return;const v=y.getVoices().find(x=>/^vi/i.test(x.lang)),u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';if(v)u.voice=v;u.rate=.95;u.onstart=()=>{if(!on)face('正在念越南语','talk')};u.onend=u.onerror=()=>{if(!on)face(IDLE,'idle')};y.cancel();y.speak(u)}
+async function trans(t){const past=(get('fy-hist',[]).find(x=>x.id===conv)?.turns||[]).slice(-6).map(x=>x.src+' => '+x.out).join('\n');
+ const body=JSON.stringify({systemInstruction:{parts:[{text:'You interpret for a Chinese traveller in Tuy Hòa, Vietnam. Translate his Chinese into natural, polite spoken Vietnamese that local people use. The Chinese comes from voice dictation: silently fix obvious homophone errors when the context makes the intended word clear. Keep every number, price, time, name and negation exact. Add nothing. Output only the Vietnamese.'}]},contents:[{role:'user',parts:[{text:(past?'Earlier in this conversation, for context only:\n'+past+'\n\n':'')+'Translate this:\n'+t}]}],generationConfig:{temperature:.2}});
+ for(const m of ['gemini-3.8-flash','gemini-flash-latest']){const a=new AbortController,k=setTimeout(()=>a.abort(),20000);let q,j;
+  try{q=await fetch(API+m+':generateContent',{method:'POST',signal:a.signal,headers:{'Content-Type':'application/json','x-goog-api-key':get('fy-key','')},body});j=await q.json().catch(()=>({}))}catch(e){throw Error('网络没连上，再点一次“翻译”。')}finally{clearTimeout(k)}
+  if(q.ok){const o=(j.candidates?.[0]?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('').trim();if(o)return o;throw Error('谷歌没给出译文，换个说法再试。')}
+  const d=String(j.error?.message||'');if(q.status===404)continue;if(q.status===429)throw Error('谷歌接口的额度暂时用完了，过一会儿再试。');if(q.status===401||q.status===403||/api key/i.test(d))throw Error('谷歌没接受这个密钥。到“设置”里检查。');throw Error('翻译没成功（'+q.status+' '+d.slice(0,120)+'）')}
+ throw Error('谷歌的翻译模型名字变了，需要更新网页。')}
+$('tf').onsubmit=async e=>{e.preventDefault();const t=$('tx').value.trim();if(!t||$('ts').disabled)return;if(!get('fy-key','')){$('set').hidden=false;return}
+ try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(x){}
+ if(on)stop();$('ts').disabled=true;$('tx').blur();say('');document.body.classList.remove('v');$('cs').textContent=t;$('co').textContent='';face('正在翻译','think');
+ try{const o=await trans(t);$('co').textContent=o;$('co').lang='vi';$('tx').value='';record('zh',t,o);face(IDLE,'idle');speakVi(o)}catch(x){face(IDLE,'idle');say(x.message)}$('ts').disabled=false};
 // —— 记录
 let last=0;
 function record(k,src,o){const H=get('fy-hist',[]),now=Date.now();if(!conv||now-last>18e5){conv='c'+now;H.unshift({id:conv,at:now,turns:[]})}last=now;let c=H.find(x=>x.id===conv);if(!c){c={id:conv,at:now,turns:[]};H.unshift(c)}c.turns.push({k,src,out:o});if(!put('fy-hist',H.slice(0,200)))say('这句没存上，浏览器存储可能满了。')}
