@@ -54,7 +54,7 @@ body:not(.on) #end{visibility:hidden}#end{background:#fff;color:#111}
 #aid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:4px 16px 8px}#aid button{min-height:44px;padding:0 13px;border-radius:22px;background:var(--panel);font-size:15px;white-space:nowrap}
 #aid .act1{background:#fff;color:#111;font-weight:600}
 #phr{height:86%;display:flex;flex-direction:column}#pl{flex:1;overflow-y:auto;margin-top:6px}#pl h3{color:#8fe3c2;margin:16px 0 2px}.ph{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}.ph .t{flex:1;text-align:start;padding:11px 0;font-size:19px;font-weight:600}.ph .t span{display:block;font-size:15px;font-weight:400;color:var(--mut)}.ph .s{flex:none;min-width:52px;min-height:46px;border-radius:23px;background:var(--b0,#0a6b4f);font-weight:600}.ph .x{flex:none;min-width:44px;min-height:44px;color:#ffb3a8}
-#vl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}#vl button{min-height:52px;border-radius:14px;background:#25332e;font-weight:600;font-size:16px;line-height:1.2}#vl .on{background:#fff;color:#111}#mf input{flex:1;min-width:0;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font-size:17px}#mf button{flex:none}#mx{margin-bottom:8px}
+#vl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}#vl button{min-height:52px;border-radius:14px;background:#25332e;font-weight:600;font-size:16px;line-height:1.2}#vl .on{background:#fff;color:#111}#vf button{flex:none}#vf input,#mf input{flex:1;min-width:0;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font-size:17px}#mf button{flex:none}#mx{margin-bottom:8px}
 #roll{align-self:stretch;flex:1;min-height:0;overflow-y:auto;padding:4px 18px;text-align:start}#roll p{margin:0 0 10px;font-size:20px;line-height:1.4;color:var(--ink)}#roll p.me{color:#f5a191}body.tb #live{display:none}body.tb #stage{justify-content:flex-end}
 #cny{margin:6px 0 0;font-size:18px;font-weight:600;color:#ffd58a}
 #sb .t{font-size:20px;line-height:1.35;color:var(--ink);opacity:1}#sb .t em{font-style:normal;color:#ffd58a}#shot{height:95%;display:flex;flex-direction:column;overflow:hidden}#sb{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -97,7 +97,7 @@ body{transition:background .25s}body.t-vi{background:#0b6148}body.t-zh{backgroun
 <ol><li>点红色“我说中文”，说完再点一下。</li><li>听到“叮”，换对方说越南语，说完会自动翻译。</li><li>翻错了，点右上角“记录”截图，告诉我正确的说法。</li></ol>
 <p class="src">你说的话和拍的照片会发给谷歌翻译，免费额度下谷歌可能用来改进产品。别说证件号、银行卡和隐私的事。记录只存在你自己的手机里，我看不到。<br><span lang="vi">Lời nói và ảnh được gửi đến Google để dịch. Đừng nói thông tin riêng tư.</span></p><button class="go" id="hg">知道了，开始 · Bắt đầu</button></section>
 <section class="sheet" id="set" hidden><div class="top"><h2>设置</h2><button data-x="set">关闭</button></div>
-<p id="trial" class="src" hidden>你正在用试用链接，不用填密钥。</p><h3>谷歌接口密钥</h3><ol><li>打开 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>，用谷歌账号登录。</li><li>新建一个密钥，复制。</li><li>粘贴到下面，保存。</li></ol>
+<div id="iv"><h3>有试用邀请码？</h3><p class="src">填邀请码就能用，不用准备密钥。</p><form id="vf" class="row"><input id="vi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="邀请码 · Mã mời" aria-label="邀请码"><button class="go">开始用</button></form><p class="src" id="vr" role="status"></p></div><p id="trial" class="src" hidden>你正在用试用链接，不用填密钥。</p><h3>谷歌接口密钥</h3><ol><li>打开 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>，用谷歌账号登录。</li><li>新建一个密钥，复制。</li><li>粘贴到下面，保存。</li></ol>
 <form id="kf"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴密钥" aria-label="谷歌接口密钥"><button class="go">保存</button> <button class="go" type="button" id="kd" style="background:#25332e;color:#fff">清除密钥</button></form>
 <p class="src" style="margin-top:12px">密钥只存在这台手机的浏览器里，只发给谷歌。不要截图或发给别人。免费档里，谷歌可以用对话内容改进产品，别说证件号、银行卡这类内容。</p>
 <label class="lab"><input type="checkbox" id="hd">我说完后，自动轮到对方说</label>
@@ -114,7 +114,7 @@ const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElemen
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const IDLE='谁说话就点谁的按钮\n点圆球是自动听',HEAR='正在自动听 · Đang nghe',B='https://generativelanguage.googleapis.com/v1beta/';
 // 试用链接：SERVER 是中转站，密钥只在那边；网址 #t= 后面是邀请码
-const SERVER='https://fanyi-server.vercel.app';{const m=/[#&]t=([\w-]{8,60})/.exec(location.hash);if(m)put('fy-inv',m[1])}
+const SERVER='https://fanyi-server.vercel.app';{const m=/[?#&]t=([\w-]{8,60})/.exec(location.search+location.hash);if(m)put('fy-inv',m[1])}
 const srv=()=>SERVER&&!get('fy-key','')&&get('fy-inv',''),hasKey=()=>get('fy-key','')||srv();
 const badKey=()=>srv()?'这个试用链接失效了，找发给你的人要一个新的。':'谷歌没接受这个密钥。到“设置”里检查，或重新建一个。';
 const gfetch=(path,o)=>srv()?fetch(SERVER+'/api/g?p='+encodeURIComponent(path),{...o,headers:{'Content-Type':'application/json','x-invite':srv()}}):fetch(B+path,{...o,headers:{'Content-Type':'application/json','x-goog-api-key':get('fy-key','')}});
@@ -255,10 +255,10 @@ const subUi=()=>{const a=sub&&!table;$('sb1').classList.toggle('act1',a);$('sb1'
 // 同桌聊天：先大声说明手机在翻译，再开始出字幕
 const TB='Dạ chào mọi người. Bạn này là người Trung Quốc, chưa biết tiếng Việt. Điện thoại đang nghe và dịch câu chuyện ở bàn mình cho bạn ấy. Ai không muốn thì cứ nói để tắt nha.';let tbPcm=null;
 const roll=(k,t)=>{const R=$('roll');R.append(el('p',k==='zh'?'me':'',t));while(R.children.length>60)R.firstChild.remove();R.scrollTop=R.scrollHeight};
-$('tb').onclick=async()=>{if(!hasKey()){$('set').hidden=false;return}if(table)return stop();if(rec)cancel();quiet?.();unlock();if(on)stop();await start('none');if(!on)return;const me=run;
+$('tb').onclick=async()=>{if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;return}if(table)return stop();if(rec)cancel();quiet?.();unlock();if(on)stop();await start('none');if(!on)return;const me=run;
  $('roll').textContent='';prev='';$('cs').textContent='大家好，这位朋友是中国人，还不会越南语。手机正在听，把我们这桌的聊天翻译给他。谁不愿意，说一声就关掉。';$('co').textContent=TB;$('co').lang='vi';document.body.classList.remove('v');talking=true;face('正在准备说明','think');tbPcm=tbPcm||await voice(TB);if(me!==run)return;talking=false;await sound(tbPcm,TB,'vi');if(me!==run)return;
  $('cs').textContent=$('co').textContent='';sub=table=true;back=false;subUi();early=[];link(run,Math.min(LIVE.length-1,get('fy-live',0)|0),0);show()};
-$('sb1').onclick=async()=>{if(!hasKey()){$('set').hidden=false;return}if(rec)cancel();quiet?.();
+$('sb1').onclick=async()=>{if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;return}if(rec)cancel();quiet?.();
  if(table)stop();
  if(sub){sub=false;subUi();back=false;drop();early=[];return show()}
  if(on){drop();dir='';back=false;early=[]}prev='';$('cs').textContent=$('co').textContent='';sub=true;subUi();
@@ -271,7 +271,7 @@ const card=t=>t.replace(/(^|[\s,])(một|hai|ba|bốn|năm|sáu|bảy|tám|chín
 let dir='',back=false,rec=false,sentT=0,heardMs=0,downT=0,lastPcm=[],nowPcm=[],replay=false,autoEnd=false,recT=0,asks=0;
 const mark=()=>{document.body.classList.toggle('t-vi',rec&&dir==='vi');document.body.classList.toggle('t-zh',rec&&dir==='zh');for(const b of[$('bz'),$('bv')]){const y=rec&&b.dataset.d===dir;b.classList.toggle('rec',y);b.lastElementChild.textContent=y?(autoEnd?'说完会自动翻译':dir==='vi'?'Nói xong thì bấm':'说完再点一下'):b.dataset.d==='vi'?'Mời nói tiếng Việt':'点一下开始，再点结束'}};
 function drop(){hushLive();if(L){const x=L;turnEnd(x);x.dead=true;try{x.w.close()}catch(e){}L=null}talking=false}
-async function recOn(d,auto){autoEnd=!!auto;recT=now();if(!auto)asks=0;if(!hasKey()){$('set').hidden=false;return}quiet?.();
+async function recOn(d,auto){autoEnd=!!auto;recT=now();if(!auto)asks=0;if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;return}quiet?.();
  if(!on){back=false;dir=d;rec=true;mark();await start(d);if(!on){rec=false;dir='';mark();return}}
  else{if(mode!=='live'){mode='live';lnFail=0}if(!dir)back=!!L;drop();early=[];dir=d;rec=true;mark();if(mode==='live')link(run,Math.min(LIVE.length-1,get('fy-live',0)|0),0)}
  if(!rec)return;gap=0;kept=[];heardMs=0;sentT=0;holding=mode==='live';if(!auto){$('cs').textContent=$('co').textContent='';document.body.classList.toggle('v',d==='vi')}say('');recT=now();face(d==='vi'?'Mời cô chú nói\n轮到对方说':'你说吧','hear')}
@@ -293,7 +293,7 @@ for(const b of[$('bz'),$('bv')]){const d=b.dataset.d;let was=false;
 async function sound(p,t,lang){if(rec)return;quiet?.();audio();replay=talking=true;face(lang==='vi'?'正在念越南语':'正在念中文','talk');if(p)await play(p);else await phone(t,lang);replay=talking=false;show()}
 $('again').onclick=async()=>{if(rec){if(!autoEnd)return;cancel()}const t=$('co').textContent,n=lastPcm.reduce((a,b)=>a+b.length,0);if(!t&&!n)return;let p=null;if(n){const f=new Float32Array(n);let k=0;for(const b of lastPcm){f.set(b,k);k+=b.length}p={f,rate:21000}}const vi=$('co').lang==='vi',me=run;await sound(p,t,vi?'vi':'zh');if(vi&&me===run)hand()};
 const INV='Dạ con chào cô chú. Con là người Trung Quốc, con không biết tiếng Việt. Cô chú cứ nói tiếng Việt vào máy này, máy sẽ dịch cho con nghe ạ.';let invPcm=null;
-$('inv').onclick=async()=>{if(!hasKey()){$('set').hidden=false;return}if(rec)cancel();if(talking)return;unlock();if(on&&!dir&&L){drop();back=false}if(!on){await start('none');if(!on)return}const me=run;$('cs').textContent='我是中国人，不会越南语。您对着手机说越南语就行，它会翻译给我听。';$('co').textContent=INV;$('co').lang='vi';$('again').hidden=false;document.body.classList.remove('v');lastPcm=[];face('正在准备声音','think');talking=true;invPcm=invPcm||await voice(INV);if(me!==run)return;talking=false;if(rec)return;if(invPcm)lastPcm=[invPcm.f];await sound(invPcm,INV,'vi');if(me===run)hand()};
+$('inv').onclick=async()=>{if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;return}if(rec)cancel();if(talking)return;unlock();if(on&&!dir&&L){drop();back=false}if(!on){await start('none');if(!on)return}const me=run;$('cs').textContent='我是中国人，不会越南语。您对着手机说越南语就行，它会翻译给我听。';$('co').textContent=INV;$('co').lang='vi';$('again').hidden=false;document.body.classList.remove('v');lastPcm=[];face('正在准备声音','think');talking=true;invPcm=invPcm||await voice(INV);if(me!==run)return;talking=false;if(rec)return;if(invPcm)lastPcm=[invPcm.f];await sound(invPcm,INV,'vi');if(me===run)hand()};
 
 // 按住圆球：停顿再久也不会断，松手才翻译
 let holding=false,gap=0,kept=[],ring=[],pressT=0,pressed=false,didHold=false;
@@ -334,7 +334,7 @@ async function care(me){if(!on||me!==run)return;const t=now();liveTick();if(!on)
  if(!fixing&&t-lastFeed>2500){fixing=true;try{await hook(me)}catch(e){if(me===run)stop('麦克风被别的 App 占用了，点圆球继续。')}fixing=false}
  if(t-lastVoice>3e5&&!busy)stop('五分钟没人说话，先停下了。点圆球继续。')}
 async function start(d){
- if(!hasKey()){$('set').hidden=false;$('key').focus();return}
+ if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;$('key').focus();return}
  if(!navigator.mediaDevices?.getUserMedia)return say('这个浏览器用不了麦克风。请用 Safari 打开。');
  const me=++run;on=true;jobs=[];busy=talking=false;levels=[];reset();say('');unlock();dir=d==='none'||d==='sub'?'':d||'';back=false;face('正在连接','think');mode='live';lnFail=0;early=[];handle='';hushLive();L=null;if(d!=='none')link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0);
  try{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}try{ctx?.close()}catch(e){}ctx=null;audio();if(!await hook(me))return;lastVoice=lastLoud=now();tick=setInterval(()=>care(me),40);show();
@@ -347,6 +347,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop('�
 $('co').onclick=()=>{const t=$('co').textContent;if(!t)return;$('big').textContent=$('co').lang==='vi'?card(t):t;$('big').lang=$('co').lang;$('big').style.background=$('co').lang==='vi'?'#c8102e':'#0a6b4f';$('big').hidden=false};$('big').onclick=()=>{$('big').hidden=true};
 
 face(IDLE,'idle');
+$('vf').onsubmit=async e=>{e.preventDefault();const v=($('vi').value.match(/t=([\w-]{8,60})/)||[,$('vi').value.trim()])[1],old=get('fy-inv','');if(!/^[\w-]{8,60}$/.test(v))return $('vr').textContent='邀请码不对，再检查一下。';$('vr').textContent='正在检查…';put('fy-inv',v);passes=[];try{passes=[await getPass()];$('vr').textContent='';$('set').hidden=true;$('iv').hidden=true;say('可以用了，点“我说中文”开始。')}catch(x){put('fy-inv',old);$('vr').textContent=x.s===401?'邀请码不对，再检查一下。':'没连上，看一下网络再试。'}};
 $('hg').onclick=()=>{put('fy-hi',1);$('hi').hidden=true};if(srv()){if(!get('fy-hi',0))$('hi').hidden=false;stock()}
 $('hd').checked=get('fy-hand',true);$('hd').onchange=()=>put('fy-hand',$('hd').checked);
 // —— 汇率
@@ -368,7 +369,7 @@ function price(){const t=$('co').textContent||$('cs').textContent,z=[$('co').tex
 new MutationObserver(price).observe($('co'),{childList:true,characterData:true,subtree:true});new MutationObserver(price).observe($('cs'),{childList:true,characterData:true,subtree:true});
 
 // —— 拍照翻译：拍一张，把上面的字翻成中文
-$('ver').textContent='版本：12 月 25 日 第 27 版';
+$('ver').textContent='版本：12 月 25 日 第 28 版';
 const PR=`你是翻译。用户是中国人，完全看不懂越南语。他会给你一张照片，或一段从照片里抄下来的越南文。把里面的文字全部翻译成简体中文：招牌、菜单、通知、包装、屏幕、小票、手写字都一样。
 规则：
 1. 每行的格式固定是：ymin xmin ymax xmax || 中文译文 || 越南语原文。最前面四个数字是这处原文在照片里的位置，0 到 1000 的整数（上、左、下、右），要紧贴原文；同一道菜的菜名和价格离得远时，只框菜名。中间必须是中文翻译，绝对不能是越南语；最后是照片上的原文，一字不差，带声调和价格。如果给你的是文字而不是照片，开头有四个数字就原样保留，没有就不写。
@@ -406,7 +407,7 @@ let shots=[];const idb=new Promise(ok=>{try{const q=indexedDB.open('fy-photo',1)
 idb.then(d=>{if(!d)return;const q=d.transaction('p').objectStore('p').getAll();q.onsuccess=()=>{const have=new Set(shots.map(x=>x.id));shots=[...shots,...q.result.filter(x=>!have.has(x.id))].sort((a,b)=>b.id-a.id);strip()}});
 const keep=async x=>{const d=await idb;try{d?.transaction('p','readwrite').objectStore('p').put(x)}catch(e){}},toss=async id=>{const d=await idb;try{d?.transaction('p','readwrite').objectStore('p').delete(id)}catch(e){}};
 function strip(){const H=$('hs');H.textContent='';H.hidden=!shots.length;for(const x of shots){const b=el('button',x===cur?'cur':''),i=el('img');i.src='data:image/jpeg;base64,'+x.th;i.alt='';b.setAttribute('aria-label',new Date(x.id).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 拍的照片');b.onclick=()=>show1(x);b.append(i);H.append(b)}}
-$('cam').onclick=()=>{if(on)stop();if(!hasKey()){$('set').hidden=false;return}if(!shots.length)return $('f1').click();$('shot').hidden=false;if(cur&&shots.includes(cur)){strip();draw2()}else show1(shots[0])};$('c1').onclick=()=>$('f1').click();$('c2').onclick=()=>$('f2').click();
+$('cam').onclick=()=>{if(on)stop();if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;return}if(!shots.length)return $('f1').click();$('shot').hidden=false;if(cur&&shots.includes(cur)){strip();draw2()}else show1(shots[0])};$('c1').onclick=()=>$('f1').click();$('c2').onclick=()=>$('f2').click();
 $('pr').onclick=()=>{if(cur){cur.t='';show1(cur)}};$('px').onclick=()=>{if(!cur)return;const k=shots.indexOf(cur);toss(cur.id);shots.splice(k,1);seeJ?.abort();shotN++;cur=null;if(shots.length)show1(shots[Math.min(k,shots.length-1)]);else{strip();blank();$('vw').hidden=true;$('pt').hidden=true}};
 for(const k of['f1','f2'])$(k).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)photo(f)};
 // 照片固定在上面：点列表就放大到那一处，点照片就跳到那一项
@@ -487,7 +488,7 @@ $('tx').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('
 // 打字也走实时线路；连不上或十秒没回音，再换备用接口
 let typed='',typedT=0,typedTick=0;
 $('ts').onpointerdown=e=>e.preventDefault();
-$('tf').onsubmit=e=>{e.preventDefault();const t=$('tx').value.trim();if(!t||typed||busy)return;if(!hasKey()){$('set').hidden=false;return}
+$('tf').onsubmit=e=>{e.preventDefault();const t=$('tx').value.trim();if(!t||typed||busy)return;if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;return}
  unlock();stop();audio();$('tx').blur();document.body.classList.remove('v');$('cs').textContent=t;$('co').textContent='';
  const me=++run;typed=t;typedT=now();mode='live';lnFail=0;handle='';early=[];talking=false;face('正在翻译','think');link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0);
  typedTick=setInterval(()=>{if(me!==run)return clearInterval(typedTick);ctx?.resume();liveTick();if(typed&&!L?.outT&&now()-typedT>10000)typedBack()},40)};
@@ -502,7 +503,7 @@ function drawPast(){const P=$('past');P.textContent='';const H=get('fy-hist',[])
  H.forEach((c,i)=>{const d=el('details'),s=el('summary');d.open=i===0;s.append(el('b','',c.turns[0]?.k==='zh'?c.turns[0].src:c.turns[0]?.out),el('span','',new Date(c.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})+' · '+c.turns.length+' 句'));d.append(s);
   for(const t of c.turns){const x=el('div','turn '+t.k);x.append(el('p','src',t.src),el('p','out',t.out));if(t.lag)x.append(el('p','src','等了 '+(t.lag/1000).toFixed(1)+' 秒开口'));d.append(x)}
   const b=el('button','del','删除这段对话');b.onclick=()=>{if(!b.dataset.y){b.dataset.y=1;b.textContent='确定删除？再点一次';return}put('fy-hist',get('fy-hist',[]).filter(x=>x.id!==c.id));drawPast()};d.append(b);P.append(d)})}
-$('oh').onclick=()=>{drawPast();$('hist').hidden=false};$('os').onclick=()=>{$('key').value='';$('key').placeholder=get('fy-key','')?'已保存，粘贴新的可替换':'粘贴密钥';$('trial').hidden=!srv();$('set').hidden=false};
+$('oh').onclick=()=>{drawPast();$('hist').hidden=false};$('os').onclick=()=>{$('key').value='';$('key').placeholder=get('fy-key','')?'已保存，粘贴新的可替换':'粘贴密钥';$('trial').hidden=!srv();$('iv').hidden=!!hasKey();$('set').hidden=false};
 $('kf').onsubmit=e=>{e.preventDefault();const v=$('key').value.trim();if(!v)return;put('fy-key',v);$('key').value='';$('set').hidden=true;say('密钥已保存，点圆球开始。')};$('kd').onclick=()=>{try{localStorage.removeItem('fy-key')}catch(e){}$('key').placeholder='粘贴密钥'};
 for(const x of document.querySelectorAll('[data-x]'))x.onclick=()=>{$(x.dataset.x).hidden=true};
 }
