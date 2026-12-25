@@ -180,7 +180,7 @@ async function work(me){if(busy)return;busy=true;
   const p=await voice(out);while(me===run&&seg)await wait(80);if(me!==run)break;
   talking=true;face(to==='vi'?'正在念越南语':'正在念中文','talk');if(p)await play(p);else await phone(out,to);if(me===run)await wait(280);talking=false;reset()}
  busy=false;if(me===run)show()}
-function show(){if(!on){const w=jobs.length||busy||typed;return face(w?'正在翻译':IDLE,w?'think':'idle')};if(talking||holding)return;if(mode==='live'&&!L)return face('谁说话就点谁的按钮','idle');if(mode==='live')return face(L?.ready?(sub?table?'正在听这一桌，只出字幕':'只看字幕，不出声':L.duo?'边说边翻 · Đang nghe':HEAR):'正在连接，可以先说',L?.ready?'hear':'think');face(seg?'听到了，说完停一下':busy?'正在翻译，可以接着说':HEAR,'hear')}
+function show(){if(!on){const w=jobs.length||busy||typed;return face(w?'正在翻译':IDLE,w?'think':'idle')};if(talking||holding)return;if(mode==='live'&&!L)return face('谁说话就点谁的按钮','idle');if(mode==='live')return face(L?.ready?(sub?table?'正在听这一桌，只出字幕':'只看字幕，不出声':L.duo?'边说边翻 · Đang nghe\n谷歌 '+(/-4-/.test(L.model)?'4':'3.5')+' 版':HEAR):'正在连接，可以先说',L?.ready?'hear':'think');face(seg?'听到了，说完停一下':busy?'正在翻译，可以接着说':HEAR,'hear')}
 
 // —— 实时线路：边说边传，说完模型直接开口
 const LIVE=['gemini-live-1','gemini-4-live','gemini-3.8-live'],WS='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=';
@@ -216,19 +216,21 @@ class Line{constructor(){this.readyState=0;this.dead=false;this.go()}
 const tint=t=>{const vi=dir?dir==='vi':/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/.test(t)?true:/[\u4e00-\u9fff]/.test(t)?false:null;if(vi!==null)document.body.classList.toggle('v',vi)};
 let L=null,mode='live',lnFail=0,handle='',srcs=new Set,q=[],playEnd=0,playWall=0,early=[];
 // 边说边翻（圆球）：两条同传线路同时听，一条只出中文，一条只出越南语；听到自己那种语言就不出声
-const DUO='gemini-3.5-live-translate-preview';let noDuo=false;
+const DUOS=[{m:'gemini-4-live-translate',top:1,tip:1},{m:'gemini-4-live-translate',top:1},{m:'gemini-3.5-live-translate-preview'}];let duoAt=0,noDuo=false;// 先用第 4 版，连不上退 3.5，再不行才说完再翻
+const TIP={zh:'Translate into natural, short, spoken Simplified Mandarin Chinese. The speaker is usually a local at a market, food stall or café. Keep numbers, prices and negation exact.',vi:'Translate into simple, polite, everyday southern Vietnamese (dạ, ạ), as locals speak. The listener may be an elderly stallholder. Keep numbers, prices and negation exact.'};
 const tongue=t=>/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/.test(t)?'vi':/[\u4e00-\u9fff]/.test(t)?'zh':'';
-function duo(me){const x={duo:true,i:0,bare:0,ready:false,dead:false,inT:'',outT:'',next:'',skip:false,t0:0,lag:0,lastIn:0,lastOut:0,done:false,asked:0,win:''};L=x;
+function duo(me){const x={duo:true,model:DUOS[duoAt].m,i:0,bare:0,ready:false,dead:false,inT:'',outT:'',next:'',skip:false,t0:0,lag:0,lastIn:0,lastOut:0,done:false,asked:0,win:''};L=x;
  const lines=['zh','vi'].map(k=>({k,w:new Line,ok:false,wait:[]}));
  x.w={get readyState(){return lines.every(l=>l.w.readyState===1)?1:0},send(d){for(const l of lines)l.w.send(d)},close(){for(const l of lines)l.w.close()}};
  const lost=(code,why)=>{clearTimeout(slow);if(me!==run||x.dead)return;x.dead=true;x.w.close();
   if(/bad invite/.test(why)||/api.?key/i.test(why)&&!/tier/i.test(why))return stop(badKey());
   if(x.ready&&++lnFail<4){turnEnd(x);return void setTimeout(()=>{if(me===run&&L===x)link(me,0,0)},250*lnFail)}
+  if(code!==1006&&duoAt+1<DUOS.length){duoAt++;if(DUOS[duoAt].m!==x.model)say('第 4 版没连上，先用 3.5 版。（'+(code||'')+' '+why.slice(0,80)+'）');return link(me,0,0)}
   noDuo=true;say('边说边翻这次没连上，先用说完再翻的方式。（'+(code||'')+' '+why.slice(0,80)+'）');link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0)};
  const slow=setTimeout(()=>{if(!x.ready)lost(0,'timeout')},9000);
  const sound1=(f,t)=>{if(!x.t0){x.t0=t;nowPcm=[];x.lag=Math.max(0,t-lastLoud)}if(mineV()&&x.win==='vi'){(x.held=x.held||[]).push(f);return}q.push(f);nowPcm.push(f)};
  for(const l of lines){const w=l.w;
-  w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+DUO,generationConfig:{responseModalities:['AUDIO'],inputAudioTranscription:{},outputAudioTranscription:{},translationConfig:{targetLanguageCode:l.k==='zh'?'zh-Hans':'vi',echoTargetLanguage:false}}}}));
+  w.onopen=()=>{const D=DUOS[duoAt],tr={inputAudioTranscription:{},outputAudioTranscription:{}};w.send(JSON.stringify({setup:{model:'models/'+D.m,...(D.top?tr:{}),...(D.tip?{systemInstruction:{parts:[{text:TIP[l.k]+'\n'+PLACE}]}}:{}),generationConfig:{responseModalities:['AUDIO'],...(D.top?{}:tr),translationConfig:{targetLanguageCode:l.k==='zh'?'zh-Hans':'vi',echoTargetLanguage:false}}}}))};
   w.onclose=e=>lost(e.code,String(e.reason||''));
   w.onmessage=e=>{if(me!==run||x.dead)return;let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
    if(d.setupComplete){l.ok=true;if(lines.every(a=>a.ok)){x.ready=true;clearTimeout(slow);for(const b of early)push(b);early=[];show()}return}
@@ -366,7 +368,7 @@ async function care(me){if(!on||me!==run)return;const t=now();liveTick();if(!on)
 async function start(d){
  if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;$('key').focus();return}
  if(!navigator.mediaDevices?.getUserMedia)return say('这个浏览器用不了麦克风。请用 Safari 打开。');
- const me=++run;on=true;jobs=[];busy=talking=false;levels=[];reset();say('');unlock();dir=d==='none'||d==='sub'?'':d||'';back=false;face('正在连接','think');mode='live';lnFail=0;early=[];handle='';hushLive();L=null;if(d!=='none')link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0);
+ const me=++run;on=true;noDuo=false;jobs=[];busy=talking=false;levels=[];reset();say('');unlock();dir=d==='none'||d==='sub'?'':d||'';back=false;face('正在连接','think');mode='live';lnFail=0;early=[];handle='';hushLive();L=null;if(d!=='none')link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0);
  try{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}try{ctx?.close()}catch(e){}ctx=null;audio();if(!await hook(me))return;lastVoice=lastLoud=now();tick=setInterval(()=>care(me),40);show();
   try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
  }catch(e){if(me===run)stop(e?.name==='NotAllowedError'?'麦克风没有允许。在 Safari 的“网站设置”里把麦克风改成“允许”，再点圆球。':'麦克风打不开，关掉其他正在用麦克风的 App 再试。')}}
