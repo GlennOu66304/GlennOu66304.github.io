@@ -230,7 +230,7 @@ function duo(me){const x={duo:true,model:DUOS[duoAt].m,i:0,bare:0,ready:false,de
  const slow=setTimeout(()=>{if(!x.ready)lost(0,'timeout')},9000);
  const sound1=(f,t)=>{if(!x.t0){x.t0=t;nowPcm=[];x.lag=Math.max(0,t-lastLoud)}if(mineV()&&x.win==='vi'){(x.held=x.held||[]).push(f);return}q.push(f);nowPcm.push(f)};
  for(const l of lines){const w=l.w;
-  w.onopen=()=>{const D=DUOS[duoAt],tr={inputAudioTranscription:{},outputAudioTranscription:{}};w.send(JSON.stringify({setup:{model:'models/'+D.m,...(D.top?tr:{}),...(D.tip?{systemInstruction:{parts:[{text:TIP[l.k]+'\n'+PLACE}]}}:{}),generationConfig:{responseModalities:['AUDIO'],...(D.top?{}:tr),translationConfig:{targetLanguageCode:l.k==='zh'?'zh-Hans':'vi',echoTargetLanguage:false}}}}))};
+  w.onopen=()=>{const D=DUOS[duoAt],tr={inputAudioTranscription:{},outputAudioTranscription:{}};w.send(JSON.stringify({setup:{model:'models/'+D.m,...(D.top?tr:{}),...(D.tip?{systemInstruction:{parts:[{text:TIP[l.k]+'\n'+PLACE}]}}:{}),generationConfig:{responseModalities:['AUDIO'],...(D.top?{}:tr),...(D.tip&&get('fy-voice','')?{speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:get('fy-voice','')}}}}:{}),translationConfig:{targetLanguageCode:l.k==='zh'?'zh-Hans':'vi',echoTargetLanguage:false}}}}))};
   w.onclose=e=>lost(e.code,String(e.reason||''));
   w.onmessage=e=>{if(me!==run||x.dead)return;let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
    if(d.setupComplete){l.ok=true;if(lines.every(a=>a.ok)){x.ready=true;clearTimeout(slow);for(const b of early)push(b);early=[];show()}return}
