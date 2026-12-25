@@ -166,6 +166,7 @@ $('end').onclick=()=>{stop();conv=null;$('cs').textContent=$('co').textContent='
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop('离开页面后已暂停，点圆球继续。')});
 $('co').onclick=()=>{const t=$('co').textContent;if(!t)return;$('big').textContent=t;$('big').lang=$('co').lang;$('big').style.background=$('co').lang==='vi'?'#c8102e':'#0a6b4f';$('big').hidden=false};$('big').onclick=()=>{$('big').hidden=true};
 
+face(IDLE,'idle');
 // —— 打字或用键盘语音
 const vv=window.visualViewport,fit=()=>{const y=document.body.classList.contains('ty');document.body.style.height=y&&vv?vv.height+'px':'';if(y)scrollTo(0,0)};vv?.addEventListener('resize',fit);
 $('tx').onfocus=()=>{if(on)stop();document.body.classList.add('ty');fit()};$('tx').onblur=()=>setTimeout(()=>{if(document.activeElement!==$('tx')){document.body.classList.remove('ty');fit()}},120);
