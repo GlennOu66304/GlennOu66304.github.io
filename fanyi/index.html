@@ -198,7 +198,7 @@ function link(me,i,bare){const m=LIVE[i],x={i,bare,ready:false,dead:false,inT:''
   if(d.setupComplete){x.ready=true;clearTimeout(slow);put('fy-live',i);for(const b of early)push(b);early=[];if(typed)typedSend(x);else show();return}
   if(d.sessionResumptionUpdate?.newHandle)handle=d.sessionResumptionUpdate.newHandle;
   if(d.goAway){x.bye=true;return}const c=d.serverContent;if(!c)return;const t=now();
-  if(c.inputTranscription?.text){if(x.t0&&t-x.t0>1200)x.next+=c.inputTranscription.text;else x.inT+=c.inputTranscription.text;x.lastIn=lastVoice=t;x.asked=t;if(!x.outT&&!(sub&&!dir))$('cs').textContent=x.inT}
+  if(c.inputTranscription?.text){if(x.t0&&t-x.t0>1200)x.next+=c.inputTranscription.text;else x.inT+=c.inputTranscription.text;x.lastIn=lastVoice=t;x.asked=t;if(!x.outT&&!(sub&&!dir)){$('cs').textContent=x.inT;$('co').textContent=''}}
   if(x.skip){if(c.turnComplete)x.skip=false;return}
   const o=c.outputTranscription?.text||'';if(o){if(!x.outT){$('co').textContent='';say('')}x.outT+=o;x.lastOut=t;x.asked=0;const zh=/[\u4e00-\u9fff]/.test(x.outT);document.body.classList.toggle('v',zh);if(sub&&!dir){if(x.outT===o){$('cs').textContent=prev}prev=x.outT.trim()}else $('cs').textContent=x.inT;$('co').textContent=x.outT.trim();$('co').lang=zh?'zh-CN':'vi'}
   for(const p of c.modelTurn?.parts||[])if(p.inlineData?.data){if(!x.t0){x.t0=t;nowPcm=[];x.lag=Math.max(0,t-(sentT||lastLoud))}x.lastOut=t;x.asked=0;{if(sub&&!dir)continue;const f=toPcm(p.inlineData.data).f;if(mineV()&&dir!=='vi'){(x.held=x.held||[]).push(f);continue}q.push(f);nowPcm.push(f)}}
@@ -210,7 +210,7 @@ function link(me,i,bare){const m=LIVE[i],x={i,bare,ready:false,dead:false,inT:''
   if(handle){handle='';return link(me,i,bare)}
   if(bare<2&&e.code===1007)return link(me,i,bare+1);
   if(i+1<LIVE.length)return link(me,i+1,0);
-  if(get('fy-live',0)>0){put('fy-live',0)}if(typed)return typedBack();mode='step';early=[];if(dir){rec=holding=false;dir='';mark()}say('实时线路连不上，先用慢一点的方式翻译。（'+(e.code||'')+' '+why.slice(0,110)+'）');show()}}
+  if(get('fy-live',0)>0){put('fy-live',0)}if(typed)return typedBack();if(e.code===1006){const m='网络不通，看一下信号，再说一遍。';if(!dir)return stop(m);rec=holding=false;mark();say(m);const b=back;after();if(b)stop(m);return}mode='step';early=[];if(dir){rec=holding=false;dir='';mark()}say('实时线路连不上，先用慢一点的方式翻译。（'+(e.code||'')+' '+why.slice(0,110)+'）');show()}}
 function push(b){let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));if(L.w.readyState===1)L.w.send(JSON.stringify({realtimeInput:{audio:{data:btoa(t),mimeType:'audio/pcm;rate=16000'}}}))}
 function hushLive(){q=[];for(const n of srcs)try{n.onended=null;n.stop()}catch(e){}srcs.clear();playEnd=0;playWall=0}
 function turnEnd(x){const o=x.outT.trim(),i=x.inT.trim();if(nowPcm.length){lastPcm=nowPcm;nowPcm=[]}if(o)$('again').hidden=false;if(o)record(/[\u4e00-\u9fff]/.test(o)?'vi':'zh',i,o,x.lag);x.inT=x.next;x.next=x.outT='';x.t0=x.lag=0;x.done=false;x.held=null;x.asked=0;if(typed&&o)typedDone()}
@@ -244,8 +244,8 @@ const mark=()=>{document.body.classList.toggle('t-vi',rec&&dir==='vi');document.
 function drop(){hushLive();if(L){const x=L;turnEnd(x);x.dead=true;try{x.w.close()}catch(e){}L=null}talking=false}
 async function recOn(d,auto){autoEnd=!!auto;recT=now();if(!auto)asks=0;if(!get('fy-key','')){$('set').hidden=false;return}quiet?.();
  if(!on){back=false;dir=d;rec=true;mark();await start(d);if(!on){rec=false;dir='';mark();return}}
- else{if(!dir)back=!!L;drop();early=[];dir=d;rec=true;mark();if(mode==='live')link(run,Math.min(LIVE.length-1,get('fy-live',0)|0),0)}
- if(!rec)return;gap=0;kept=[];heardMs=0;sentT=0;holding=mode==='live';$('cs').textContent=$('co').textContent='';say('');document.body.classList.toggle('v',d==='vi');recT=now();face(d==='vi'?'Mời cô chú nói\n轮到对方说':'你说吧','hear')}
+ else{if(mode!=='live'){mode='live';lnFail=0}if(!dir)back=!!L;drop();early=[];dir=d;rec=true;mark();if(mode==='live')link(run,Math.min(LIVE.length-1,get('fy-live',0)|0),0)}
+ if(!rec)return;gap=0;kept=[];heardMs=0;sentT=0;holding=mode==='live';if(!auto){$('cs').textContent=$('co').textContent='';document.body.classList.toggle('v',d==='vi')}say('');recT=now();face(d==='vi'?'Mời cô chú nói\n轮到对方说':'你说吧','hear')}
 function recOff(){if(!rec)return;rec=false;mark();
  if(mode!=='live'){dir='';holding=false;return cut()}
  holding=false;for(const b of kept)give(b);kept=[];if(heardMs<200){say('没听到声音，手机靠近嘴边再说。');return after()}
@@ -338,7 +338,7 @@ function price(){const t=$('co').textContent||$('cs').textContent,z=[$('co').tex
 new MutationObserver(price).observe($('co'),{childList:true,characterData:true,subtree:true});new MutationObserver(price).observe($('cs'),{childList:true,characterData:true,subtree:true});
 
 // —— 拍照翻译：拍一张，把上面的字翻成中文
-$('ver').textContent='版本：12 月 25 日 第 22 版';
+$('ver').textContent='版本：12 月 25 日 第 23 版';
 const PR=`你是翻译。用户是中国人，完全看不懂越南语。他会给你一张照片，或一段从照片里抄下来的越南文。把里面的文字全部翻译成简体中文：招牌、菜单、通知、包装、屏幕、小票、手写字都一样。
 规则：
 1. 每行的格式固定是：ymin xmin ymax xmax || 中文译文 || 越南语原文。最前面四个数字是这处原文在照片里的位置，0 到 1000 的整数（上、左、下、右），要紧贴原文；同一道菜的菜名和价格离得远时，只框菜名。中间必须是中文翻译，绝对不能是越南语；最后是照片上的原文，一字不差，带声调和价格。如果给你的是文字而不是照片，开头有四个数字就原样保留，没有就不写。
