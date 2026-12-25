@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>中越对话翻译</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0d1514">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; connect-src wss://generativelanguage.googleapis.com; worker-src blob:; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:dark;--bg:#0d1514;--ink:#f3f6f1;--mut:#a9b8b2;--panel:#17221f;--line:#2b3a35;--a:#ff6b5a;--b:#c8102e;--c:#ffc6a3}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body.v{--a:#2fc48f;--b:#0a6b4f;--c:#d6f7c2}
+button,textarea,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+header{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 0}
+select,.pill{height:44px;border:0;border-radius:22px;background:var(--panel);padding:0 16px;font-size:16px}
+#stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:8px 22px;min-height:0}
+#live{position:relative;flex:none;width:min(58vw,32vh,270px);aspect-ratio:1;border-radius:50%;-webkit-tap-highlight-color:transparent}
+#orb{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--b);transition:background .6s,transform .16s ease-out;transform:scale(var(--k,1));box-shadow:0 0 70px -8px var(--a)}
+#orb i{position:absolute;border-radius:50%;animation:sw 9s linear infinite}
+#orb i:nth-child(1){inset:-45% -15% 5% -45%;background:radial-gradient(closest-side at 50% 50%,var(--a),transparent);transform-origin:62% 70%}
+#orb i:nth-child(2){inset:12% -45% -45% 5%;background:radial-gradient(closest-side at 50% 50%,var(--c),transparent);animation-duration:12s;animation-direction:reverse;transform-origin:36% 34%}
+#orb i:nth-child(3){inset:2% 22% 40% 12%;background:radial-gradient(closest-side at 50% 50%,#ffffff9c,transparent);animation-duration:7s;transform-origin:60% 80%}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--a);opacity:0}
+#live.hear .ring{animation:rg 2.2s ease-out infinite}#live.hear .ring+.ring{animation-delay:1.1s}
+#live.idle #orb{animation:br 4.5s ease-in-out infinite}#live.think #orb i{animation-duration:1.6s}#live.think #orb{transform:scale(.86)}
+#live.talk #orb{animation:tk .72s ease-in-out infinite alternate}
+@keyframes sw{to{transform:rotate(1turn)}}@keyframes rg{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.42);opacity:0}}@keyframes br{50%{transform:scale(1.045)}}@keyframes tk{0%{transform:scale(.96)}45%{transform:scale(1.07)}100%{transform:scale(1.01)}}
+@media(prefers-reduced-motion:reduce){#live *,.ring{animation:none!important}}
+#st{margin:0;font-size:17px;font-weight:500;color:var(--mut);text-align:center}
+#cap{width:100%;max-width:640px;height:32vh;overflow-y:auto;text-align:center}
+#cs{margin:0 0 8px;color:var(--mut);font-size:16px}#co{display:block;width:100%;font-size:clamp(24px,7vw,34px);line-height:1.32;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;padding:0}
+#ck{margin:10px 0 0;font-size:15px;color:var(--mut);white-space:pre-wrap}#ck.bad,#msg,.chk.bad{background:#4a3a10;color:#fff3d1;border-radius:14px;padding:9px 12px}
+#msg{margin:0;font-size:15px;max-width:520px}
+nav{display:flex;justify-content:center;gap:26px;padding:8px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+nav button{display:grid;justify-items:center;gap:6px;font-size:14px;color:var(--mut);min-width:64px}nav span{width:58px;height:58px;border-radius:50%;background:var(--panel);display:grid;place-items:center;color:var(--ink)}
+#end span{background:#fff;color:#111}nav svg,.pill svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sheet{position:fixed;inset:auto 0 0;z-index:5;background:var(--panel);border-radius:24px 24px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px #0008;max-width:760px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.top h2{font-size:18px;margin:0}.top button{height:44px;padding:0 6px;font-weight:600}
+#hist{height:82%;display:flex;flex-direction:column}#hb{flex:1;overflow-y:auto}#hb h3{font-size:15px;font-weight:500;color:var(--mut);margin:22px 0 4px}#past details{border-bottom:1px solid var(--line)}#past summary{display:block;cursor:pointer;padding:12px 0}#past summary b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#past summary span{color:var(--mut);font-size:14px}#past .turn{margin-bottom:16px}.del{min-height:44px;color:#ffb3a8;padding:0}#log{display:flex;flex-direction:column;gap:22px}
+.src{margin:0;color:var(--mut);font-size:15px}.out{display:block;width:100%;text-align:start;padding:2px 0;font-size:22px;line-height:1.35;font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}
+.zh .out{color:#ff9d90}.vi .out{color:#7fe0b8}.chk{margin:4px 0 0;font-size:15px;color:var(--mut)}.act{display:flex;gap:8px;margin-top:8px}.act button{min-height:44px;padding:0 16px;border-radius:22px;background:#25332e;font-size:15px}
+#who{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#who button{min-height:48px;border-radius:14px;background:#25332e;font-weight:600}#who [aria-pressed=true]{background:var(--b)}
+.in{display:flex;gap:8px}textarea{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:11px 12px;font-size:18px;line-height:1.35;height:72px}#go{padding:0 18px;border-radius:14px;font-weight:600;background:var(--b);color:#fff}#go:disabled{opacity:.5}
+#big{position:fixed;inset:0;z-index:9;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:24px;width:100%;text-align:start;overflow:auto;font-weight:600;font-size:clamp(34px,10vw,72px);line-height:1.25;overflow-wrap:anywhere}
+
+#orb{transition:background .6s,transform .09s linear}#live.talk #orb{animation:none}
+.sheet h3{font-size:16px;margin:16px 0 4px}.sheet p,.sheet ol{margin:0 0 8px}.sheet ol{padding-inline-start:22px}.sheet a{color:#8fe3c2}
+#set{max-height:88%;overflow-y:auto}#key{width:100%;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
+.go{min-height:48px;border-radius:24px;background:#fff;color:#111;font-weight:600;padding:0 22px;margin-top:10px}.lab{display:flex;gap:12px;align-items:center;min-height:44px}.lab input{width:24px;height:24px;accent-color:#2fc48f}
+#ear.on span{background:#2fc48f;color:#06231a}
+</style></head><body>
+<header><button class="pill" id="os">设置</button><button class="pill" id="oh">记录</button></header>
+<main id="stage"><button id="live" class="idle" aria-label="开始或打断对话"><span class="ring"></span><span class="ring"></span><span id="orb"><i></i><i></i><i></i></span></button>
+<p id="st" role="status"></p><p id="msg" hidden></p>
+<div id="cap"><p id="cs"></p><button id="co" aria-label="放大译文"></button></div></main>
+<nav><button id="ear" aria-pressed="false"><span><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></span>耳机同传</button><button id="end"><span><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>结束</button></nav>
+<section class="sheet" id="hist" hidden><div class="top"><h2>对话记录</h2><button data-x="hist">关闭</button></div><div id="hb"><div id="past"></div></div></section>
+<section class="sheet" id="set" hidden><div class="top"><h2>设置</h2><button data-x="set">关闭</button></div>
+<h3>谷歌接口密钥</h3><ol><li>打开 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>，用谷歌账号登录。</li><li>新建一个密钥，复制。</li><li>粘贴到下面，保存。</li></ol>
+<form id="kf"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴密钥" aria-label="谷歌接口密钥"><button class="go">保存</button> <button class="go" type="button" id="kd" style="background:#25332e;color:#fff">清除密钥</button></form>
+<p class="src" style="margin-top:12px">密钥只存在这台手机的浏览器里，只发给谷歌。不要截图或发给别人。免费档里，谷歌可以用对话内容改进产品，别说证件号、银行卡这类内容。</p>
+<h3>麦克风只问一次</h3><p class="src">在 Safari 里打开这个页面，点地址栏旁的页面菜单 →“网站设置”→“麦克风”→ 选“允许”。平时用 Safari 书签打开。</p></section>
+<button id="big" hidden aria-label="关闭大字"></button>
+<script>
+{
+const MODEL='models/gemini-4-live-translate',URL_='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=';
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const IDLE='点圆球开始，说中文或越南语都行';
+let on=false,ear=false,ctx,mic,node,out,an,wake,run=0,S=[],act=null,queue=[],playEnd=0,srcs=new Set,buf=[],bufN=0,floor=.01,lastLoud=0,lastIn=0,lastOut=0,lastAny=0,tick,conv=null;
+const say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t},face=(t,c)=>{$('st').textContent=t;$('live').className=c};
+face(IDLE,'idle');
+// —— 两条线路：一条只译成越南语，一条只译成中文；听到目标语言时各自不出声
+function open(to,me){const s={to,inT:'',outT:'',ready:false,dead:false};const w=new WebSocket(URL_+encodeURIComponent(get('fy-key','')));w.binaryType='arraybuffer';s.w=w;
+ w.onopen=()=>w.send(JSON.stringify({setup:{model:MODEL,generationConfig:{responseModalities:['AUDIO'],translationConfig:{targetLanguageCode:to==='vi'?'vi':'zh-Hans',echoTargetLanguage:false}},inputAudioTranscription:{},outputAudioTranscription:{}}}));
+ w.onmessage=e=>{if(me!==run||s.dead)return;let m;try{m=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(x){return}onMsg(s,m,me)};
+ w.onclose=e=>{if(me!==run||s.dead)return;s.dead=true;lost(s,e,me)};return s}
+let fails=0;
+function lost(s,e,me){const r=String(e.reason||'');
+ if(/api key|api_key|unauth|permission|forbidden/i.test(r))return stop('谷歌没接受这个密钥。到“设置”里检查，或重新建一个。');
+ if(/quota|exhaust|rate/i.test(r))return stop('谷歌接口的额度暂时用完了，过一会儿再试。');
+ if(++fails>4||!s.ready&&fails>2)return stop('连不上谷歌接口。检查网络后再试。'+(r?'（'+r.slice(0,140)+'）':''));
+ setTimeout(()=>{if(me===run)S[S.indexOf(s)]=open(s.to,me)},400*fails)}
+function onMsg(s,m,me){
+ if(m.setupComplete){s.ready=true;if(S.every(x=>x.ready)&&$('live').className==='think')listen();return}
+ if(m.goAway&&!s.old){s.old=true;setTimeout(()=>{if(me!==run)return;s.dead=true;s.w.close();S[S.indexOf(s)]=open(s.to,me)},600);return}
+ const c=m.serverContent;if(!c)return;const now=performance.now();
+ if(c.inputTranscription?.text){s.inT+=c.inputTranscription.text;lastIn=lastAny=now;fails=0;if(!act||act===s)$('cs').textContent=s.inT}
+ const txt=c.outputTranscription?.text||'',au=(c.modelTurn?.parts||[]).filter(p=>p.inlineData?.data);
+ if(txt||au.length){if(!act)act=s;if(act!==s)return;lastOut=lastAny=now;document.body.classList.toggle('v',s.to==='zh');
+  if(txt){s.outT+=txt;$('cs').textContent=s.inT;$('co').textContent=s.outT;$('co').lang=s.to==='vi'?'vi':'zh-CN'}
+  for(const p of au)queue.push(pcm(p.inlineData.data))}
+}
+const pcm=b=>{const s=atob(b),n=s.length>>1,f=new Float32Array(n);for(let i=0;i<n;i++){let v=s.charCodeAt(2*i)|s.charCodeAt(2*i+1)<<8;if(v>32767)v-=65536;f[i]=v/32768}return f};
+const playing=()=>ctx&&playEnd>ctx.currentTime-.35;
+function flush(){while(queue.length){const f=queue.shift(),b=ctx.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const n=ctx.createBufferSource();n.buffer=b;n.connect(an);const t=Math.max(ctx.currentTime+.04,playEnd);n.start(t);playEnd=t+b.duration;srcs.add(n);n.onended=()=>srcs.delete(n)}}
+function hush(){queue=[];for(const n of srcs)try{n.stop()}catch(e){}srcs.clear();playEnd=0}
+const listen=()=>face('正在听 · Đang nghe','hear');
+function done(){const s=act;act=null;if(s&&s.outT.trim())record(s.to==='vi'?'zh':'vi',s.inT.trim(),s.outT.trim());for(const x of S){x.inT='';x.outT=''}}
+function loop(){if(!on)return;const now=performance.now();
+ if(queue.length&&(ear||now-lastLoud>700||now-lastIn>1200)){flush();face(act?.to==='vi'?'正在念越南语':'正在念中文','talk')}
+ else if(act&&!queue.length&&!playing()&&now-lastOut>1600){done();listen()}
+ if($('live').className==='talk'&&!ear){an.getFloatTimeDomainData(wave);let q=0;for(const v of wave)q+=v*v;ball(Math.sqrt(q/wave.length)*2.2)}
+ if(now-lastAny>180000)stop('三分钟没人说话，先停下了，省额度。')}
+const wave=new Float32Array(1024),ball=r=>$('orb').style.setProperty('--k',(1+Math.min(.22,r)).toFixed(3));
+function feed(f){let q=0;for(const v of f)q+=v*v;const r=Math.sqrt(q/f.length),now=performance.now(),mute=!ear&&playing();
+ if(!mute){floor=r<floor?floor*.9+r*.1:Math.min(.05,floor*1.0015);if(r>floor*2.5+.004)lastLoud=now;if($('live').className==='hear')ball(r*1.6)}
+ const step=ctx.sampleRate/16000,n=Math.floor(f.length/step),o=new Int16Array(n);
+ if(!mute)for(let i=0;i<n;i++){const a=Math.floor(i*step),b=Math.max(a+1,Math.floor((i+1)*step));let t=0;for(let j=a;j<b;j++)t+=f[j]||0;o[i]=Math.max(-1,Math.min(1,t/(b-a)))*32767}
+ buf.push(o);bufN+=n;if(bufN<1600)return;const all=new Int16Array(bufN);let k=0;for(const x of buf){all.set(x,k);k+=x.length}buf=[];bufN=0;
+ const by=new Uint8Array(all.buffer);let s='';for(let i=0;i<by.length;i+=8192)s+=String.fromCharCode.apply(null,by.subarray(i,i+8192));
+ const msg=JSON.stringify({realtimeInput:{audio:{data:btoa(s),mimeType:'audio/pcm;rate=16000'}}});for(const x of S)if(x.ready&&!x.dead&&x.w.readyState===1)x.w.send(msg)}
+async function start(){
+ if(!get('fy-key','')){$('set').hidden=false;$('key').focus();return}
+ if(!navigator.mediaDevices?.getUserMedia)return say('这个浏览器用不了麦克风。请用 Safari 打开。');
+ on=true;const me=++run;say('');$('cs').textContent=$('co').textContent='';face('正在连接','think');
+ try{ctx=new(window.AudioContext||window.webkitAudioContext)();ctx.resume();try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});if(me!==run){st.getTracks().forEach(t=>t.stop());return}mic=st;
+  const u=URL.createObjectURL(new Blob(["registerProcessor('m',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}process(i){const c=i[0][0];if(c)for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===2048){this.port.postMessage(this.b.slice());this.n=0}}return true}})"],{type:'text/javascript'}));
+  await ctx.audioWorklet.addModule(u);URL.revokeObjectURL(u);if(me!==run)return;
+  an=ctx.createAnalyser();an.fftSize=1024;an.connect(ctx.destination);node=new AudioWorkletNode(ctx,'m');ctx.createMediaStreamSource(mic).connect(node);node.port.onmessage=e=>{if(on&&me===run)feed(e.data)};
+  fails=0;act=null;queue=[];playEnd=0;lastAny=lastLoud=performance.now();S=[open('vi',me),open('zh',me)];tick=setInterval(loop,60);
+  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+ }catch(e){stop(e?.name==='NotAllowedError'?'麦克风没有允许。在 Safari 的“网站设置”里把麦克风改成“允许”，再点圆球。':'麦克风打不开，关掉其他正在用麦克风的 App 再试。')}}
+function stop(t){if(on)done();on=false;run++;clearInterval(tick);hush();for(const s of S){s.dead=true;try{s.w.close()}catch(e){}}S=[];mic?.getTracks().forEach(x=>x.stop());mic=null;try{ctx?.close()}catch(e){}ctx=null;try{wake?.release()}catch(e){}wake=null;buf=[];bufN=0;document.body.classList.remove('v');ball(0);face(IDLE,'idle');say(t)}
+$('live').onclick=()=>{if(!on)return start();if(playing()||queue.length){hush();done();listen()}};
+$('end').onclick=()=>{stop();conv=null;$('cs').textContent=$('co').textContent=''};
+$('ear').onclick=()=>{ear=!ear;$('ear').classList.toggle('on',ear);$('ear').setAttribute('aria-pressed',ear);say(ear?'耳机同传已开：边听边译，不等说完。请先戴上耳机，不然会听到自己的译文。':'')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop('离开页面后已暂停，点圆球继续。')});
+$('co').onclick=()=>{const t=$('co').textContent;if(!t)return;$('big').textContent=t;$('big').lang=$('co').lang;$('big').style.background=$('co').lang==='vi'?'#c8102e':'#0a6b4f';$('big').hidden=false};$('big').onclick=()=>{$('big').hidden=true};
+// —— 记录
+let last=0;
+function record(k,src,o){const H=get('fy-hist',[]),now=Date.now();if(!conv||now-last>18e5){conv='c'+now;H.unshift({id:conv,at:now,turns:[]})}last=now;let c=H.find(x=>x.id===conv);if(!c){c={id:conv,at:now,turns:[]};H.unshift(c)}c.turns.push({k,src,out:o});if(!put('fy-hist',H.slice(0,200)))say('这句没存上，浏览器存储可能满了。')}
+function drawPast(){const P=$('past');P.textContent='';const H=get('fy-hist',[]);if(!H.length)return P.append(el('p','src','还没有对话。记录只存在这台手机的浏览器里。'));
+ H.forEach((c,i)=>{const d=el('details'),s=el('summary');d.open=i===0;s.append(el('b','',c.turns[0]?.k==='zh'?c.turns[0].src:c.turns[0]?.out),el('span','',new Date(c.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})+' · '+c.turns.length+' 句'));d.append(s);
+  for(const t of c.turns){const x=el('div','turn '+t.k);x.append(el('p','src',t.src),el('p','out',t.out));x.lastChild.style.margin=0;d.append(x)}
+  const b=el('button','del','删除这段对话');b.onclick=()=>{if(!b.dataset.y){b.dataset.y=1;b.textContent='确定删除？再点一次';return}put('fy-hist',get('fy-hist',[]).filter(x=>x.id!==c.id));drawPast()};d.append(b);P.append(d)})}
+$('oh').onclick=()=>{drawPast();$('hist').hidden=false};$('os').onclick=()=>{$('key').value='';$('key').placeholder=get('fy-key','')?'已保存，粘贴新的可替换':'粘贴密钥';$('set').hidden=false};
+$('kf').onsubmit=e=>{e.preventDefault();const v=$('key').value.trim();if(!v)return;put('fy-key',v);$('key').value='';$('set').hidden=true;say('密钥已保存，点圆球开始。')};$('kd').onclick=()=>{try{localStorage.removeItem('fy-key')}catch(e){}$('key').placeholder='粘贴密钥'};
+for(const x of document.querySelectorAll('[data-x]'))x.onclick=()=>{$(x.dataset.x).hidden=true};
+}
+</script></body></html>
