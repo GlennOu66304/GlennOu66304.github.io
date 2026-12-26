@@ -73,6 +73,8 @@ body:not(.on) #end{visibility:hidden}#end{background:#fff;color:#111}
 #tf{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}body.ty #two,body.ty #aid{display:none}
 body{transition:background .25s}body.t-vi{background:#0b6148}body.t-zh{background:#5a0f1d}body.t-vi #st,body.t-zh #st{color:#fff;font-size:26px;font-weight:700;line-height:1.3}
 #bk{margin:12px 0 0;font-size:16px;line-height:1.45;color:var(--mut);white-space:pre-line}body.sim.say #bk{color:#fff}
+/* 录演示视频的控制条，不会出现在视频里 */
+#rcb{position:fixed;z-index:20;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:4px;white-space:nowrap}#rcb[hidden]{display:none}#rcb button{min-height:42px;padding:0 14px;border-radius:21px;background:#000c;color:#fff;font-size:15px;border:1px solid #fff6}#rcb.done #rcs{background:#fff;color:#111}
 /* 照片上的悬浮小球 */
 #fb{position:fixed;z-index:7;right:18px;bottom:calc(22px + env(safe-area-inset-bottom,0px));width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd2bd,#e0344c 55%,#a30f28);box-shadow:0 6px 26px #000a;touch-action:none;transition:background .3s}#fb.v{background:radial-gradient(circle at 35% 30%,#e9ffd0,#2fae7c 55%,#0a6b4f)}#fb.on{outline:4px solid #fff;outline-offset:4px}#fb[hidden],#fp[hidden]{display:none}
 #fp{position:fixed;z-index:6;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));min-height:100px;max-height:46vh;overflow:auto;border-radius:22px;padding:14px 104px 14px 18px;background:#c8102e;color:#fff;box-shadow:0 -6px 30px #000a;text-align:left}#fp.v{background:#0a6b4f}#fp p{margin:0}#fp .a{font-size:15px;opacity:.85;white-space:pre-line}#fp .b{font-size:16px;margin-top:4px}#fp .c{font-size:28px;font-weight:600;line-height:1.25;margin-top:4px}
@@ -98,6 +100,7 @@ body.sim.say{background:#c8102e}body.sim.say.v{background:#0a6b4f}body.sim.say #
 <section class="sheet" id="shot" hidden><div class="top"><h2>拍照翻译</h2><button data-x="shot">关闭</button></div><div id="hr"><button id="c1">拍一张</button><button id="c2">相册</button><div id="hs"></div></div>
 <div id="vw" hidden><img id="pic" alt="你拍的照片" draggable="false"><div id="vs"></div><div id="vb" hidden></div><div id="vt" hidden></div></div>
 <div id="pt" hidden><p id="sm" class="src" role="status"></p><button id="pz">看全图</button><button id="pr">再翻一次</button><button id="px">删掉</button></div><div id="sb"><div id="sl"></div></div></section>
+<div id="rcb" hidden><button id="rcs"></button><button id="rcx" aria-label="不要这段视频">✕</button></div>
 <div id="fp" hidden aria-live="polite"><p class="a"></p><p class="b"></p><p class="c"></p></div><button id="fb" hidden aria-label="对着菜单说话"></button>
 <section class="sheet" id="phr" hidden><div class="top"><h2>常用语</h2><button data-x="phr">关闭</button></div><p class="src">点中文，出大字给对方看；点“念”，手机念越南语。</p><button class="go" id="ps" hidden>存下刚才那句</button><div id="pl"></div></section>
 <section class="sheet" id="rate" hidden><div class="top"><h2>汇率换算</h2><button data-x="rate">关闭</button></div>
@@ -115,7 +118,7 @@ body.sim.say{background:#c8102e}body.sim.say.v{background:#0a6b4f}body.sim.say #
 <p class="src" style="margin-top:12px">密钥只存在这台手机的浏览器里，只发给谷歌。不要截图或发给别人。免费档里，谷歌可以用对话内容改进产品，别说证件号、银行卡这类内容。</p>
 <label class="lab"><input type="checkbox" id="hd">我说完后，自动轮到对方说</label>
 <h3>手机用谁的声音说话</h3><p class="src">点一个就会试听，选中的会一直用。</p><div id="vl"></div><p class="src" id="vm" role="status"></p>
-<h3>出问题时</h3><button class="go" id="dg" style="background:#25332e;color:#fff">复制诊断记录</button><p class="src">里面有刚才听到和翻出的文字，只在你手机里，复制后由你决定发给谁。</p><h3>用我自己的声音</h3><p class="src">先打开 <a href="https://aistudio.google.com/generate-speech" target="_blank" rel="noopener">谷歌 AI Studio</a>，用“Voice Replication”录好自己的声音，得到一个 voice_ 开头的编号，粘贴到这里。之后你说的中文，会用你的声音说成越南语，每句大约慢一两秒。只录你自己的声音。</p>
+<h3>录演示视频</h3><button class="go" id="rcg" style="background:#25332e;color:#fff">开始录</button><p class="src" id="rct">画面、你的声音和它念的声音，录成一个视频。最长 5 分钟，只存在你手机里。会录到对方的声音，先问一声。</p><h3>出问题时</h3><button class="go" id="dg" style="background:#25332e;color:#fff">复制诊断记录</button><p class="src">里面有刚才听到和翻出的文字，只在你手机里，复制后由你决定发给谁。</p><h3>用我自己的声音</h3><p class="src">先打开 <a href="https://aistudio.google.com/generate-speech" target="_blank" rel="noopener">谷歌 AI Studio</a>，用“Voice Replication”录好自己的声音，得到一个 voice_ 开头的编号，粘贴到这里。之后你说的中文，会用你的声音说成越南语，每句大约慢一两秒。只录你自己的声音。</p>
 <form id="mf" class="row"><input id="mi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="voice_…" aria-label="我的音色编号"><button class="go">试听并使用</button></form><button class="go" id="mx" style="background:#25332e;color:#fff" hidden>停用我的声音</button>
 <h3>怎么用</h3><p class="src">第一次先点“请对方开口”，手机会用越南语跟对方说明，然后自动开始听。你说话点“我说中文”，说完再点一下，它念完越南语会“叮”一声，屏幕变绿，对方直接说，停下来就自动翻成中文，不用按。对方想接着说，点“对方说”。对方没听清，点“再念一遍”，念完又会轮到他。不想出声时点“只看字幕”，它一直听越南语，只在屏幕上出中文；要回话再点“我说中文”。点一下越南语译文会放大，数量变成数字，可以给店员看。看不懂的越南文，点“拍照翻译”，拍一张，照片下面出中文。点一项，照片会放大到那一处并框出来；点照片上的字，也会跳到那一项。点“给他看”，出越南语大字。拍过的照片都留着，点小图就能再看，不用重拍。跟几个越南朋友坐一桌，点“同桌聊天”，手机放桌子中间，它先用越南语说明在翻译，再一直出中文字幕。安静的地方可以点圆球，让它自动听、自动分辨两种语言。</p>
 <p class="src" id="ver"></p>
@@ -516,6 +519,59 @@ $('stage').addEventListener('click',e=>{if(!on&&document.body.classList.contains
 let camBack=false;$('cam1').onclick=()=>{if(!hasKey())return start();camBack=on;if(on)stop();$('f1').click()};
 document.querySelector('[data-x=shot]').addEventListener('click',()=>{if(camBack&&!on){camBack=false;start()}});
 
+// —— 录演示视频：独立模块，只读取界面、mic、an，不改对话流程。Safari 不许网页录屏，所以把界面同步画到画布上再录
+{const B=$('rcb'),SKIP=new Set(['SCRIPT','STYLE','INPUT','TEXTAREA','SELECT']);let R=null,file=null;
+ const css=e=>getComputedStyle(e),svgs=new Map;
+ function svgImg(e,col){const k=e.outerHTML+col;let i=svgs.get(k);if(!i){const c=e.cloneNode(true),q=css(e),b=e.getBoundingClientRect();c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width',b.width*3);c.setAttribute('height',b.height*3);c.setAttribute('style',`fill:none;stroke:${col};stroke-width:${q.strokeWidth};stroke-linecap:round;stroke-linejoin:round`);i=new Image;i.src='data:image/svg+xml,'+encodeURIComponent(c.outerHTML);svgs.set(k,i)}return i}
+ // 把看得见的元素变成一串画图指令；输入框里的内容（比如密钥）从来不画
+ function scan(){const out=[],W=innerWidth,H=innerHeight,rg=document.createRange();
+  const walk=e=>{if(SKIP.has(e.tagName)||e===B||e.id==='cd'||e.classList.contains('ring'))return;const c=css(e);if(c.display==='none'||c.visibility==='hidden'||+c.opacity===0)return;const b=e.getBoundingClientRect();if(b.width&&(b.bottom<0||b.top>H||b.right<0||b.left>W)&&c.overflow!=='visible')return;
+   if(e.id==='orb'||e.id==='fb')return void out.push({t:'orb',e});
+   if(e.tagName==='svg')return void out.push({t:'img',i:svgImg(e,c.stroke==='none'?c.color:c.stroke),b});
+   const bg=c.backgroundColor,bw=parseFloat(c.borderTopWidth)||0,rad=Math.min(parseFloat(c.borderTopLeftRadius)||0,b.height/2,b.width/2),low=parseFloat(c.borderBottomLeftRadius)||0;if(b.width&&(bg!=='rgba(0, 0, 0, 0)'||bw))out.push({t:'box',b,bg,r:/%/.test(c.borderTopLeftRadius)?Math.min(b.width,b.height)/2:rad,flat:!low&&rad>0,bw,bc:c.borderTopColor});
+   if(e.tagName==='IMG'||e.tagName==='CANVAS')return void out.push({t:'img',i:e,b,fit:c.objectFit});
+   const clip=c.overflowY!=='visible'||c.overflowX!=='visible';if(clip)out.push({t:'clip',b});
+   for(const n of e.childNodes){if(n.nodeType===1)walk(n);else if(n.nodeType===3&&n.data.trim()){const T=n.data;let s=0,top=null,x=0,rt=0,h=0;const put=k=>{const v=T.slice(s,k).replace(/\n/g,'');if(v.trim()&&top!==null&&top+h>0&&top<H)out.push({t:'txt',v:v.trimEnd(),x,y:top+h/2,w:rt-x,f:`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`,c:c.color,o:+c.opacity})};
+     for(let k=0;k<T.length&&k<1500;k++){rg.setStart(n,k);rg.setEnd(n,k+1);const q=rg.getClientRects()[0];if(!q||!q.width)continue;if(top===null||Math.abs(q.top-top)>q.height*.5){if(top!==null)put(k);s=k;top=q.top;x=q.left;h=q.height}rt=q.right}put(T.length)}}
+   if(clip)out.push({t:'pop'})};
+  const kids=[...document.body.children].map((e,i)=>[parseInt(css(e).zIndex)||0,i,e]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);for(const k of kids)walk(k[2]);return out}
+ function ball(g,e,t){const b=e.getBoundingClientRect(),v=document.body.classList.contains('v'),x=b.left+b.width/2,y=b.top+b.height/2,q=e.id==='orb'?Math.min(b.width/2,$('live').offsetWidth/2*.93):b.width/2,a=t/1400,G=g.createRadialGradient(x+Math.cos(a)*q*.4,y+Math.sin(a*1.3)*q*.4,q*.05,x,y,q);const C=v&&(e.id==='orb'||on)?['#e9ffd0','#2fae7c','#0a5a42']:['#ffd2bd','#e0344c','#a30f28'];G.addColorStop(0,C[0]);G.addColorStop(.6,C[1]);G.addColorStop(1,C[2]);
+  g.save();g.shadowColor=C[1];g.shadowBlur=q*.5;g.fillStyle=G;g.beginPath();g.arc(x,y,q,0,7);g.fill();g.restore();
+  if(on){g.strokeStyle='#ffffff55';g.lineWidth=2;g.beginPath();g.arc(x,y,q+4+2*Math.sin(t/300),0,7);g.stroke()}
+  if(e.id==='orb'&&$('live').classList.contains('cd')){const p=parseFloat($('cd').style.getPropertyValue('--g'))||0;g.lineWidth=6;g.strokeStyle='#ffffff2e';g.beginPath();g.arc(x,y,q+10,0,7);g.stroke();g.strokeStyle='#fff';g.beginPath();g.arc(x,y,q+10,-Math.PI/2,-Math.PI/2+p/100*2*Math.PI);g.stroke()}}
+ function draw(t){if(!R)return;R.raf=requestAnimationFrame(draw);if(t-R.last<30)return;R.last=t;const g=R.g,W=innerWidth,H=innerHeight;if(R.dirty&&t-R.scanned>110||t-R.scanned>600){R.ops=scan();R.scanned=t;R.dirty=false}
+  g.setTransform(1,0,0,1,0,0);g.fillStyle=css(document.body).backgroundColor;g.fillRect(0,0,R.c.width,R.c.height);const k=Math.min(R.c.width/W,R.c.height/H);g.setTransform(k,0,0,k,(R.c.width-W*k)/2,(R.c.height-H*k)/2);g.textBaseline='middle';let depth=0;
+  for(const o of R.ops){try{if(o.t==='orb')ball(g,o.e,t);else if(o.t==='clip'){g.save();depth++;g.beginPath();g.rect(o.b.left,o.b.top,o.b.width,o.b.height);g.clip()}else if(o.t==='pop'){g.restore();depth--}
+   else if(o.t==='box'){g.beginPath();const z=o.r;g.roundRect?g.roundRect(o.b.left,o.b.top,o.b.width,o.b.height,o.flat?[z,z,0,0]:z):g.rect(o.b.left,o.b.top,o.b.width,o.b.height);g.fillStyle=o.bg;g.fill();if(o.bw){g.lineWidth=o.bw;g.strokeStyle=o.bc;g.stroke()}}
+   else if(o.t==='txt'){g.globalAlpha=o.o;g.font=o.f;g.fillStyle=o.c;g.fillText(o.v,o.x,o.y,o.w+4);g.globalAlpha=1}
+   else if(o.t==='img'){const i=o.i,iw=i.naturalWidth||i.width,ih=i.naturalHeight||i.height;if(!iw||i.complete===false)continue;if(o.fit==='cover'||o.fit==='contain'){const m=Math[o.fit==='cover'?'max':'min'](o.b.width/iw,o.b.height/ih),w=iw*m,h=ih*m;g.save();g.beginPath();g.rect(o.b.left,o.b.top,o.b.width,o.b.height);g.clip();g.drawImage(i,o.b.left+(o.b.width-w)/2,o.b.top+(o.b.height-h)/2,w,h);g.restore()}else g.drawImage(i,o.b.left,o.b.top,o.b.width,o.b.height)}}catch(e){}}
+  while(depth-->0)g.restore();
+  // 手指点在哪，观众看得见
+  for(const p of R.taps){const a=p.up?1-(t-p.up)/350:1;if(a<=0)continue;g.fillStyle=`rgba(255,255,255,${.35*a})`;g.strokeStyle=`rgba(255,255,255,${.9*a})`;g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,24,0,7);g.fill();g.stroke()}R.taps=R.taps.filter(p=>!p.up||t-p.up<350);
+  wire(t);const sec=(now()-R.t0-R.lost)/1000|0;if(sec!==R.sec){R.sec=sec;$('rcs').textContent='● '+(sec/60|0)+':'+String(sec%60).padStart(2,'0')+'　停止';if(sec>=300)end()}}
+ // 会话每次重开都会换新的音频环境：这里只负责重新接线，录像本身不断
+ function wire(t){const A=R.ac;if(A.state!=='running')A.resume().catch(()=>{});
+  if(ctx!==R.ctx){R.ctx=ctx;try{R.ai?.disconnect()}catch(e){}R.ai=null;if(ctx&&an)try{const d=ctx.createMediaStreamDestination();an.connect(d);R.ai=A.createMediaStreamSource(d.stream);R.ai.connect(R.aiG)}catch(e){log('录像：AI 声音没接上',e.message)}}
+  if(mic!==R.mic){R.mic=mic;try{R.me?.disconnect()}catch(e){}R.me=null;if(mic)try{R.me=A.createMediaStreamSource(mic);R.me.connect(R.meG)}catch(e){log('录像：人声没接上',e.message)}}
+  const to=talking?.12:1;if(to!==R.duck){R.duck=to;R.meG.gain.setTargetAtTime(to,A.currentTime,.05)}
+  const w=R.buf;R.meter.getFloatTimeDomainData(w);let m=0;for(let i=0;i<w.length;i+=8)m=Math.max(m,Math.abs(w[i]));R.peak=Math.max(R.peak,m)}
+ const tap=e=>{if(!R||B.contains(e.target))return;const t=performance.now();if(e.type==='pointerdown')R.taps.push({id:e.pointerId,x:e.clientX,y:e.clientY});else for(const p of R.taps)if(p.id===e.pointerId&&!p.up){if(e.type==='pointermove'){p.x=e.clientX;p.y=e.clientY}else p.up=t}};
+ for(const k of['pointerdown','pointermove','pointerup','pointercancel'])addEventListener(k,tap,{capture:true,passive:true});
+ function begin(){const c=el('canvas'),TY=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(x=>window.MediaRecorder?.isTypeSupported?.(x));
+  if(!TY||!c.captureStream)return void($('rct').textContent='这个浏览器录不了，请把 iPhone 系统更新后再试。');
+  const A=new(window.AudioContext||window.webkitAudioContext)();A.resume();const D=A.createMediaStreamDestination(),meG=A.createGain(),aiG=A.createGain(),cp=A.createDynamicsCompressor(),meter=A.createAnalyser(),hum=A.createConstantSource?.();aiG.gain.value=1.5;meG.connect(cp);aiG.connect(cp);cp.connect(D);cp.connect(meter);meter.fftSize=1024;if(hum){hum.offset.value=1e-5;hum.connect(cp);hum.start()}
+  c.width=720;c.height=Math.round(720*innerHeight/innerWidth/2)*2;const st=new MediaStream([...c.captureStream(30).getVideoTracks(),...D.stream.getAudioTracks()]),rec=new MediaRecorder(st,{mimeType:TY,videoBitsPerSecond:2.2e6,audioBitsPerSecond:128e3}),parts=[];
+  R={c,g:c.getContext('2d'),ac:A,D,meG,aiG,meter,buf:new Float32Array(1024),rec,parts,peak:0,ops:[],taps:[],last:0,scanned:-1e4,dirty:true,t0:now(),lost:0,sec:-1,duck:1,ctx:null,mic:null};
+  R.mo=new MutationObserver(()=>{if(R)R.dirty=true});R.mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true});document.addEventListener('scroll',R.sc=()=>{if(R)R.dirty=true},{capture:true,passive:true});
+  rec.ondataavailable=e=>{if(e.data?.size)parts.push(e.data)};rec.onstop=()=>finish(parts,rec.mimeType||TY);rec.onerror=()=>end();
+  for(const h of document.querySelectorAll('.sheet'))h.hidden=true;B.className='';B.hidden=false;$('rcx').hidden=true;R.raf=requestAnimationFrame(draw);rec.start(1000);log('录像开始',TY)}
+ function end(){if(!R||R.over)return;R.over=true;$('rcs').textContent='正在整理…';try{R.rec.state==='inactive'?finish(R.parts,R.rec.mimeType):R.rec.stop()}catch(e){finish(R.parts,R.rec.mimeType)}}
+ function finish(parts,type){if(!R)return;const x=R;R=null;cancelAnimationFrame(x.raf);x.mo.disconnect();document.removeEventListener('scroll',x.sc,{capture:true});try{x.ai?.disconnect();x.me?.disconnect()}catch(e){}x.D.stream.getTracks().forEach(t=>t.stop());x.ac.close().catch(()=>{});
+  const mp4=/mp4/.test(type),b=new Blob(parts,{type:mp4?'video/mp4':'video/webm'});log('录像结束',(b.size/1e6).toFixed(1)+'MB 最大音量 '+x.peak.toFixed(3));if(b.size<2000){B.hidden=true;return say('这段没录成，再试一次。')}
+  file=new File([b],'fanyi-demo-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+(mp4?'.mp4':'.webm'),{type:b.type});B.className='done';$('rcs').textContent='录好了，点这里保存';$('rcx').hidden=false}
+ async function save(){if(!file)return;if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}const u=URL.createObjectURL(file),a=el('a');a.href=u;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+ $('rcg').onclick=()=>{if(!R){file=null;begin()}};$('rcs').onclick=()=>R?end():save();$('rcx').onclick=()=>{file=null;B.hidden=true};
+ document.addEventListener('visibilitychange',()=>{if(!R)return;try{if(document.hidden){R.rec.pause();R.hid=now()}else{R.rec.resume();if(R.hid)R.lost+=now()-R.hid;R.hid=0;R.dirty=true}}catch(e){}})}
 // 悬浮小球：照片开着也能说话，可以拖开
 {const F=$('fb'),P=$('fp'),[A,B,C]=P.children;let d=null,drag=false;
  const paint=()=>{const o=!$('shot').hidden;F.hidden=!o;F.classList.toggle('on',on);const v=document.body.classList.contains('v');F.classList.toggle('v',on&&v);P.classList.toggle('v',v);
@@ -548,7 +604,7 @@ function price(){const t=$('co').textContent||$('cs').textContent,z=[$('co').tex
 new MutationObserver(price).observe($('co'),{childList:true,characterData:true,subtree:true});new MutationObserver(price).observe($('cs'),{childList:true,characterData:true,subtree:true});
 
 // —— 拍照翻译：拍一张，把上面的字翻成中文
-$('ver').textContent='版本：12 月 26 日 第 40 版';
+$('ver').textContent='版本：12 月 26 日 第 41 版';
 const PR=`你是翻译。用户是中国人，完全看不懂越南语。他会给你一张照片，或一段从照片里抄下来的越南文。把里面的文字全部翻译成简体中文：招牌、菜单、通知、包装、屏幕、小票、手写字都一样。
 规则：
 1. 每行的格式固定是：ymin xmin ymax xmax || 中文译文 || 越南语原文。最前面四个数字是这处原文在照片里的位置，0 到 1000 的整数（上、左、下、右），要紧贴原文；同一道菜的菜名和价格离得远时，只框菜名。中间必须是中文翻译，绝对不能是越南语；最后是照片上的原文，一字不差，带声调和价格。如果给你的是文字而不是照片，开头有四个数字就原样保留，没有就不写。
