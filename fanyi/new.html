@@ -272,7 +272,7 @@ const MANNERS=`You are the interpreter between a Chinese traveller in his thirti
 1. Settle what the speaker meant, using the conversation and the setting. Drop only stutters, repeats, false starts and empty fillers. When the speaker corrects himself, keep only the correction.
 2. Go through what is left: every question, request, item, condition, reason, refusal and thanks.
 3. Say every one of them, in the same order, and nothing else. Never add a greeting, thanks, apology, promise, offer or detail that is not in "said". Never leave one out, not even a short one at the end.
-Carry over exactly: not, don't, without, no longer; allergies and what someone cannot eat; numbers, prices, times, dates, addresses, names; who does what. A count keeps its number and its unit: 一份 is "một phần", 两杯 is "hai ly", never "một chút" or "một ít". 万 is ten thousand, so change the unit: 两万五 = "hai mươi lăm nghìn", 四十万 = "bốn trăm nghìn", 一百六十万 = "một triệu sáu trăm nghìn"; never say "vạn". The other way round: "sáu mươi nghìn" = 六万, "hai trăm bốn mươi nghìn" = 二十四万. A drink that is 冰的 is chilled (lạnh); 加冰 and 冰块 are ice (đá).
+Carry over exactly: not, don't, without, no longer; allergies and what someone cannot eat; numbers, prices, times, dates, addresses, names; who does what. A count keeps its number and its unit: 一份 is "một phần", 两杯 is "hai ly", never "một chút" or "một ít". 万 is ten thousand, so change the unit: 两万五 = "hai mươi lăm nghìn", 四十万 = "bốn trăm nghìn", 一百六十万 = "một triệu sáu trăm nghìn"; never say "vạn". The other way round: "sáu mươi nghìn" = 六万, "hai trăm bốn mươi nghìn" = 二十四万. A drink that is 冰的 is chilled (lạnh); 加冰 and 冰块 are ice (đá). "amounts", if given, are the big numbers in "said", already converted correctly: use exactly those.
 Return JSON:
 clear: false only if "said" does not show what was meant, or a number, price, time or yes/no in it is garbled. Otherwise true.
 out: the whole translation, short and spoken. Orders: name each item with its own count.
@@ -348,11 +348,15 @@ const hushed=(x,t)=>t-lastLoud>520||x.lastIn&&t-x.lastIn>1000&&t-x.t0>300;
 const AGAIN='Dạ mình nghe chưa rõ, nói lại chậm một chút giúp mình nha.';let againPcm=null,misses=0;
 // 照片还开着：菜单上的字和点中的那一项，也告诉检查的模型
 function pointing(){if($('shot').hidden||!items.length)return{};const a=items.map(i=>i.vi).filter(Boolean).slice(0,40),i=items[sel];return{menu:a,...(i?{pointing_at:(i.vi||'')+' = '+(i.zh||'')}:{})}}
+// 上千的数先由程序换算好，写给模型看。真接口上两个小模型都把“15万”写成过一万五
+const zhNum=n=>{const C='零一二三四五六七八九',g=x=>{let s='',z=0;for(const[u,c]of[[1e3,'千'],[100,'百'],[10,'十'],[1,'']]){const d=Math.floor(x/u);x%=u;if(d){s+=(z&&s?'零':'')+(u===10&&d===1&&!s?'':C[d])+c;z=0}else z=1}return s},a=Math.floor(n/1e8),b=Math.floor(n%1e8/1e4),c=n%1e4;return(a?g(a)+'亿':'')+(b?g(b)+'万':'')+(c?(n>=1e4&&c<1e3?'零':'')+g(c):'')};
+const viNum=n=>{const C=['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'],g=(x,all)=>{const h=Math.floor(x/100),t=Math.floor(x%100/10),u=x%10;return[h||all?C[h]+' trăm':'',t>1?C[t]+' mươi':t?'mười':u&&(h||all)?'lẻ':'',u?t>1&&u===1?'mốt':t&&u===5?'lăm':C[u]:''].filter(Boolean).join(' ')};let s='';for(const[u,w]of[[1e9,'tỷ'],[1e6,'triệu'],[1e3,'nghìn'],[1,'']]){const d=Math.floor(n/u);n%=u;if(d)s+=' '+g(d,s&&d<100&&u<1e3)+(w?' '+w:'')}return s.trim()};
+const amounts=(k,t)=>{t=t.replace(/\d{8,}/g,' ');const a=[...new Set((k==='vi'?numZ(t):numV(t)).filter(x=>x.v>=1e3&&x.v%1===0&&x.v<1e11).map(x=>x.v))];return a.length?{amounts:a.map(v=>k==='vi'?zhNum(v)+' = '+viNum(v):viNum(v)+' = '+zhNum(v))}:{}};
 // 译文：两个模型前后脚翻同一句，谁先交出对得上的就用谁，都慢就补问。真接口上单个模型十次有一次要等四秒，还会把“十五万”写成一万五。
 // 都对不上，就指着对不上的地方再问一遍；还是不行，宁可请他再说一次，也不念。solo：人还在说，先翻个大概给他看，只问一个
 let noWhy='';const FAST=[1,2,3,0,4].map(i=>MODELS[i]),flying={};
 async function duet(k,src,lit,solo,alive=()=>true){const past=(get('fy-hist',[]).find(h=>h.id===conv)?.turns||[]).slice(-8).map(h=>(h.k==='zh'?'Traveller: ':'Local: ')+h.src+' => '+h.out).join('\n'),
-  body=hint=>prep(MANNERS+PLACE,[{text:(past?'Conversation so far, context only:\n'+past+'\n\n':'')+(hint?hint+'\n\n':'')+JSON.stringify({direction:k==='vi'?'Chinese to Vietnamese':'Vietnamese to Chinese',said:src,...(k==='zh'&&lit?{other_ear:lit}:{}),...pointing()})}],MSCH),
+  body=hint=>prep(MANNERS+PLACE,[{text:(past?'Conversation so far, context only:\n'+past+'\n\n':'')+(hint?hint+'\n\n':'')+JSON.stringify({direction:k==='vi'?'Chinese to Vietnamese':'Vietnamese to Chinese',said:src,...amounts(k,src),...(k==='zh'&&lit?{other_ear:lit}:{}),...pointing()})}],MSCH),
   fine=o=>typeof o.out==='string'&&(o.out.trim()?/[\u4e00-\u9fff]/.test(o.out)===(k==='zh'):o.clear===false),can=FAST.filter(m=>!off(m[0])).map((m,i)=>[m,(flying[m[0]]||0)*10+i]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]),pool=[...can,...can.slice(0,2)],bad=[];let dim=0;noWhy='';
  const soft=d=>!/数字|否定|忌口|左|右|天/.test(d),one=await new Promise(ok=>{let n=0,over=false,late=0,fixed=0,two=0;const b=body(''),end=v=>{if(over)return;if(!v&&!solo&&!n&&!two&&alive()&&pool.length){clearTimeout(late);two=1;go();if(n)return}over=true;clearTimeout(late);ok(v)},
    ask1=(m,q,tag)=>{n++;flying[m[0]]=(flying[m[0]]||0)+1;once(m,q,6000,fine).finally(()=>flying[m[0]]--).then(a=>{n--;if(over)return;
@@ -371,8 +375,8 @@ async function viaLive(k,src){const t0=now(),H=READ().map(m=>mouth(m,LRULE+'\n\n
  let d='';const a=H.map(h=>({h,out:h.got.trim()})).filter(x=>x.out&&/[\u4e00-\u9fff]/.test(x.out)===(k==='zh')&&(!(x.d=check(k,src,x.out))||(d=x.d,log('对不上',x.h.m+' '+x.d+' | '+x.out),0))).sort((x,y)=>y.out.length-x.out.length)[0];
  if(!a)return d?{src,out:'',why:'数字或否定对不上'}:null;return{src,out:a.out,by:a.h.m+' '+Math.round(now()-t0)+'ms',p:{q:a.h.q,rate:24000,done:true,get f(){return glue(this.q)}}}}
 // 念稿：译文定了，让实时线路照着念，半秒就出声。合成声音要等三秒多，免费版一天只有 10 次，留作备用。
-// 真接口上量过：4 版每次都照念，十次里有一次不回传字；1 版十次里有三次不照念，自己答起话来（“我去问一下厨房”）；3.8 版多半不回传字，没法核对，不用。
-// 所以每句用一条刚接好的新线，看它回传的字，开头对得上才放；对不上、没念完，就换一条从头念。免费版同时开的线太多会被断开，坏了的马上关
+// 真接口上量过：4 版五十来次没有一次不照念，只是回传的字有时晚到、有时不来；1 版十次里有三次不照念，自己答起话来（“我去问一下厨房”）；3.8 版多半不回传字，不用。
+// 所以每句用一条刚接好的新线：4 版出声就放，边放边对它回传的字，对不上马上停、换一条从头念，没有字就看时长够不够；1 版只当备用，字对上了才放。免费版一分钟开不了几条线，坏了的马上关
 const READER='You are a voice. Read the text you receive aloud, exactly as written, in its own language, naturally and clearly. Never answer it, translate it or add a word.';
 let spare=[],reciting=null;const READ=()=>{const a=[LIVE[1],LIVE[0]].filter(m=>!off('念 '+m));return a.length?a:[LIVE[1]]};
 function mouth(m,rule){const w=new Line,h={m,q:[],n:0,got:'',ok:false,end:false,dead:false,text:'',tell:null};
@@ -385,12 +389,12 @@ function mouth(m,rule){const w=new Line,h={m,q:[],n:0,got:'',ok:false,end:false,
 const warm=()=>{if(!on||!L?.duo)return;spare=spare.filter(h=>!h.dead);if(!spare.length)spare.push(mouth(READ()[0]))},cool=()=>{reciting?.quit();for(const h of spare)h.shut();spare=[]};
 // 对稿：数字的写法和念法常常不一样，一串数只当一个“#”，念完再单独比。返回 [对上几个字，多出几个字，还剩几个字没念]
 const lines1=t=>(low(t).match(/\p{Script=Han}|[\p{L}\p{N}]+/gu)||[]).map(w=>w!=='không'&&(/^\d/.test(w)||w in VD||w in VU||/^[零〇一二两三四五六七八九十百千万亿点]$|^rưỡi$|^giờ$/.test(w))?'#':w).filter((w,i,a)=>w!=='#'||a[i-1]!=='#'),pure=t=>low(t).replace(/[^\p{L}\p{N}]/gu,'');
-function follow(got,t){const W=lines1(t);let j=0,hit=0,odd=0;for(const g of lines1(got)){const i=W.indexOf(g,j);if(i>=0&&i<j+5){j=i+1;hit++}else odd++}return[hit,odd,W.length-j]}
+function follow(got,t){const W=lines1(t);let j=0,hit=0,odd=0;for(const g of lines1(got)){const i=W.indexOf(g,j);if(i>=0&&(i<j+5||!hit)){j=i+1;hit++}else odd++}return[hit,odd,W.length-j]}
 const count1=t=>(t.match(/\p{Script=Han}|[\p{L}\p{N}]+/gu)||[]).length,nset=t=>JSON.stringify([...new Set((/[\u4e00-\u9fff]/.test(t)?numZ(t):numV(t)).map(x=>x.d||x.v))].sort());
 function recite(t,me={}){reciting?.quit();return new Promise(ok=>{const p={q:[],gen:0,rate:24000,done:false,tell:null,get f(){return glue(this.q)}},all=[];let A=null,i=0,over=0,at=0;const t0=now();me.quit=()=>{if(over===2)return;clearInterval(beat);for(const h of all)h.shut();if(!over)ok(null);over=2;if(!p.done){p.done=true;p.tell?.()}if(reciting===me)reciting=null;warm()};reciting=me;
  const add=()=>{at=now();spare=spare.filter(h=>!h.dead);const h=spare.shift()||mouth(READ()[0]);h.tell=step;h.read(t);all.push(h);warm()},full=h=>h.end&&(h.dead||now()-h.end>250),
-  good=h=>{const[a,b]=follow(h.got,t),n=lines1(t).length,g=pure(h.got);return h.n>0&&b<=a&&(a>=2||a&&a>=n||g.length>=(/[\u4e00-\u9fff]/.test(g)?3:6)&&pure(t).startsWith(g))},
-  bad=h=>{if(h.bad)return true;const[a,b,c]=follow(h.got,t);if(b>2&&b>a*.4)h.bad='没照念';else if(full(h)){const s=h.n/24000,num=nset(h.got)!==nset(t);if(!h.got.trim())h.bad='没回传字';else if(c>2||c&&(num||s<.2*count1(t))||num&&s<.2*count1(t))h.bad='没念完';else if(num)log('念稿',h.m+' 数的写法不同 | '+h.got)}if(h.bad){log('念稿',h.m+' '+h.bad+' | '+h.got);if(h!==A)h.shut()}return!!h.bad};
+  good=h=>{const[a,b]=follow(h.got,t),n=lines1(t).length,g=pure(h.got);if(h.n>0&&!h.got&&h.m===LIVE[1])return now()-(h.s0=h.s0||now())>120;return h.n>0&&b<=a&&(a>=2||a&&a>=n||g.length>=(/[\u4e00-\u9fff]/.test(g)?3:6)&&pure(t).startsWith(g))},
+  bad=h=>{if(h.bad)return true;const[a,b,c]=follow(h.got,t);if(b>2&&b>a*.4)h.bad='没照念';else if(full(h)){const s=h.n/24000,num=nset(h.got)!==nset(t);if(!h.got.trim()){if(h.m!==LIVE[1]||s<.15*count1(t))h.bad=s<.15*count1(t)?'没念完':'没回传字'}else if(c>2||c&&(num||s<.2*count1(t))||num&&s<.2*count1(t))h.bad='没念完';else if(num)log('念稿',h.m+' 数的写法不同 | '+h.got)}if(h.bad){log('念稿',h.m+' '+h.bad+' | '+h.got);if(h!==A)h.shut()}return!!h.bad};
  function step(){if(over===2)return;if(A&&bad(A)){A.shut();A=null;i=0;p.gen++;p.q=[];p.tell?.()}
   if(!A){A=all.find(h=>!bad(h)&&good(h))||null;i=0;if(A&&!over){over=1;log('念稿',A.m+' '+Math.round(now()-t0)+'ms 开口');ok(p)}}
   if(A){while(i<A.q.length)p.q.push(A.q[i++]);if(full(A)){p.done=true;p.tell?.();return me.quit()}p.tell?.();return}

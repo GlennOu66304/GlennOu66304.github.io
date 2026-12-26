@@ -14,8 +14,8 @@ iframe{width:100%;height:300px;border:1px solid #2b3a35;border-radius:16px;backg
 <script>
 {
 // 用法：不改产品代码。把 index.html 原样放进框里，只把麦克风换成录音，然后像用户一样点圆球
-// ?p=new.html 测别的版本；&n=0,5,9 只跑其中几条；&c=0 不跑对照组
-const PAGE=(/[?&]p=([\w-]+\.html)/.exec(location.search)||[,'index.html'])[1],PICK=/[?&]n=([\d,]+)/.exec(location.search)?.[1].split(',').map(Number);
+// ?p=new.html 测别的版本；&n=0,5,9 只跑其中几条；&c=0 不跑对照组；&g=6000 每段之间歇几毫秒（免费额度一分钟开不了几条线）
+const PAGE=(/[?&]p=([\w-]+\.html)/.exec(location.search)||[,'index.html'])[1],GAP=+(/[?&]g=(\d+)/.exec(location.search)?.[1]||0),PICK=/[?&]n=([\d,]+)/.exec(location.search)?.[1].split(',').map(Number);
 const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms)),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
 const RIG=()=>{const now=()=>performance.now(),md=navigator.mediaDevices,real=md?.getUserMedia?.bind(md);let C,D;const G={t1:0,out:[],fail:''};window.RIG=G;try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{G.clip=t}}})}catch(e){}
  // 真麦克风也打开一下（苹果手机要这样才肯放声音），但它的声音不用
@@ -43,7 +43,7 @@ async function run(list){if(busy)return;busy=true;for(const b of['one','all'])$(
   // 对照组：同一句话，不走语音，直接把整句中文交给同一个翻译模型，连问三次
   const c0=K[0].turns[0];if(w.FY&&!/[?&]c=0/.test(location.search))for(let i=0;i<3;i++){const t0=performance.now(),o=await w.FY.text('zh',c0.text);rep.text=(rep.text||[]).concat({out:o?.out||'',ms:performance.now()-t0,ok:judge1(c0,o?.out)})}
   for(const c of L){w.document.getElementById('end').click();await wait(200);w.document.getElementById('live').click();const T=Date.now()+15000;while(!/谁先说|请说中文/.test(w.document.getElementById('st').textContent)&&Date.now()<T)await wait(100);await wait(400);
-   for(const t of c.turns){const ab=await(await fetch('./test/'+t.file)).arrayBuffer(),r=await turn(w,t,ab);Object.assign(r,{id:c.id,text:t.text,k:t.k});rep.push(r);row(c,t,r);total();if(t.gap)await wait(t.gap)}}
+   for(const t of c.turns){const ab=await(await fetch('./test/'+t.file)).arrayBuffer(),r=await turn(w,t,ab);Object.assign(r,{id:c.id,text:t.text,k:t.k});rep.push(r);row(c,t,r);total();if(t.gap)await wait(t.gap)}if(GAP&&c!==L.at(-1)){w.document.getElementById('end').click();await wait(GAP)}}
   w.document.getElementById('end').click();const x=el('div','r');x.append(el('b','','对照：同一句直接用文字翻三次'));for(const r of rep.text||[])x.append(el('span',r.ok?'':'bad',(r.ok?'对　':'错　')+(r.ms/1000).toFixed(1)+' 秒　'+r.out));$('out').append(x);$('cp').hidden=false}
  catch(e){$('sum').textContent='没跑成：'+e.message}
  // 测试产生的记录不留在你的对话记录里
