@@ -360,7 +360,7 @@ const amounts=(k,t)=>{t=t.replace(/\d{8,}/g,' ');const a=[...new Set((k==='vi'?n
 // 译文：两个模型前后脚翻同一句，谁先交出对得上的就用谁，都慢就补问。真接口上单个模型十次有一次要等四秒，还会把“十五万”写成一万五。
 // 都对不上，就指着对不上的地方再问一遍；还是不行，宁可请他再说一次，也不念。solo：人还在说，先翻个大概给他看，只问一个
 const check2=(k,src,out,lit)=>{const d=check(k,src,out);return d&&k==='vi'&&lit&&!/数字|数量级|否定|忌口/.test(d)&&!check(k,lit,out)?'':d};
-let noWhy='';const FAST=[1,2,3,0,4].map(i=>MODELS[i]),flying={};
+let noWhy='',via=[];const FAST=[1,2,3,0,4].map(i=>MODELS[i]),flying={},poor=()=>FAST.every(m=>off(m[0]));
 async function duet(k,src,lit,solo,alive=()=>true){const past=(get('fy-hist',[]).find(h=>h.id===conv)?.turns||[]).slice(-8).map(h=>(h.k==='zh'?'Traveller: ':'Local: ')+h.src+' => '+h.out).join('\n'),
   body=hint=>prep(MANNERS+PLACE,[{text:(past?'Conversation so far, context only:\n'+past+'\n\n':'')+(hint?hint+'\n\n':'')+JSON.stringify({direction:k==='vi'?'Chinese to Vietnamese':'Vietnamese to Chinese',said:src,...amounts(k,src),...(lit?{other_ear:lit}:{}),answer_in:k==='zh'?'Simplified Chinese':'Vietnamese',...pointing()})}],MSCH),
   fine=o=>typeof o.out==='string'&&(o.out.trim()?/[\u4e00-\u9fff]/.test(o.out)===(k==='zh'):o.clear===false),can=FAST.filter(m=>!off(m[0])).map((m,i)=>[m,(flying[m[0]]||0)*10+i]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]),pool=[...can,...can.slice(0,2)],bad=[];let dim=0;noWhy='';
@@ -377,7 +377,7 @@ async function duet(k,src,lit,solo,alive=()=>true){const past=(get('fy-hist',[])
  if(one||solo||!alive())return one;if(bad.length){const x=bad.find(x=>soft(x.d));return x?{src,out:x.out,by:'- 0ms'}:{src,out:'',why:'数字或否定对不上'}}
  return dim?{src,out:''}:viaLive(k,src)}
 // 文字模型这会儿都用不了（多半是免费次数到了）：让实时线路看着这句原文翻（不是听声音），整句出齐、对过了才放
-async function viaLive(k,src){const t0=now(),H=[LIVE[1],LIVE[0]].map(m=>mouth(m,LRULE+'\n\n'+PLACE+'\n\n'+DIR[flip(k)]));for(const h of H)h.read(src);const whole=h=>h.end&&!h.dead&&!/[，,、:：]$/.test(h.got.trim())&&h.n/24000<.28*count1(h.got)+.9;while(!H.every(h=>h.dead||whole(h)&&now()-h.end>250||h.end&&now()-h.end>1200)&&now()-t0<12000)await wait(50);for(const h of H){h.good=whole(h);if(!h.good&&h.got)log('代翻没收全',h.m+' | '+h.got);h.shut()}
+async function viaLive(k,src){const t0=now(),H=[LIVE[1],LIVE[0]].map(m=>mouth(m,LRULE+'\n\n'+PLACE+'\n\n'+DIR[flip(k)]));for(const h of via)h.shut();via=H;for(const h of H)h.read(src);const whole=h=>h.end&&!h.dead&&!/[，,、:：]$/.test(h.got.trim())&&h.n/24000<.28*count1(h.got)+.9;while(!H.every(h=>h.dead||whole(h)&&now()-h.end>250||h.end&&now()-h.end>1200)&&now()-t0<12000)await wait(50);for(const h of H){h.good=whole(h);if(!h.good&&h.got)log('代翻没收全',h.m+' | '+h.got);h.shut()}
  let d='';const a=H.map(h=>({h,out:h.got.trim()})).filter(x=>x.out&&x.h.good&&/[\u4e00-\u9fff]/.test(x.out)===(k==='zh')&&(!(x.d=check(k,src,x.out))||(d=x.d,log('对不上',x.h.m+' '+x.d+' | '+x.out),0))).sort((x,y)=>y.out.length-x.out.length)[0];
  if(!a)return d?{src,out:'',why:'数字或否定对不上'}:null;return{src,out:a.out,by:a.h.m+' '+Math.round(now()-t0)+'ms',p:{q:a.h.q,rate:24000,done:true,get f(){return glue(this.q)}}}}
 // 念稿：译文定了，让实时线路照着念，半秒就出声。合成声音要等三秒多，免费版一天只有 10 次，留作备用。
@@ -392,7 +392,7 @@ function mouth(m,rule){const w=new Line,h={m,q:[],n:0,got:'',ok:false,end:false,
   if(d.setupComplete){h.ok=true;if(h.text)h.read(h.text);return}if(d.goAway)h.at=0;const c=d.serverContent;if(!c)return;h.got+=c.outputTranscription?.text||'';
   for(const p of c.modelTurn?.parts||[])if(p.inlineData?.data){const f=toPcm(p.inlineData.data).f;h.q.push(f);h.n+=f.length}if((c.turnComplete||c.generationComplete)&&!h.end)h.end=now();if(c.turnComplete)h.idle=true;h.tell?.()};
  h.read=t=>{h.text=t;if(!h.ok)return;Object.assign(h,{q:[],n:0,got:'',end:false,bad:'',s0:0,idle:false});h.used++;w.send(JSON.stringify({realtimeInput:{text:t}}))};h.shut=()=>{h.dead=true;h.tell=null;try{w.close()}catch(e){}};return h}
-const warm=()=>{if(!on||!L?.duo)return;spare=spare.filter(h=>!h.dead&&(now()-h.at<24e4||(h.shut(),false)));if(!spare.length&&now()>brk)spare.push(mouth(READ()[0]))},cool=()=>{reciting?.quit();for(const h of spare)h.shut();spare=[]};
+const warm=()=>{if(!on||!L?.duo||poor())return;spare=spare.filter(h=>!h.dead&&(now()-h.at<24e4||(h.shut(),false)));if(!spare.length&&now()>brk)spare.push(mouth(READ()[0]))},cool=()=>{reciting?.quit();for(const h of spare)h.shut();spare=[]};
 // 对稿：数字的写法和念法常常不一样，一串数只当一个“#”，念完再单独比。返回 [对上几个字，多出几个字，还剩几个字没念]
 const lines1=t=>(low(t).match(/\p{Script=Han}|[\p{L}\p{N}]+/gu)||[]).map(w=>w!=='không'&&(/^\d/.test(w)||w in VD||w in VU||/^[零〇一二两三四五六七八九十百千万亿点]$|^rưỡi$|^giờ$/.test(w))?'#':w).filter((w,i,a)=>w!=='#'||a[i-1]!=='#'),pure=t=>low(t).replace(/[^\p{L}\p{N}]/gu,'');
 function follow(got,t){const W=lines1(t);let j=0,hit=0,odd=0;for(const g of lines1(got)){const i=W.indexOf(g,j);if(i>=0&&(i<j+5||!hit)){j=i+1;hit++}else odd++}return[hit,odd,W.length-j]}
@@ -427,7 +427,7 @@ const apart=(a,b)=>{if(numZ(a).length!==numZ(b).length)return true;const f=t=>[.
 function ripe(x,t){const P=x.pre,key=bare0(x.inT);if(!x.hushAt){x.hushAt=t;x.tries=0;show()}
  const v=x.vote(t);if(v==='again')return again(x,'听到两种说法');if(v)return;
  if(P&&bare0(P.src)===key){if(x.want>P.n&&t-x.wantAt<2200)return;if(P.out)amend(x,P);else if(P.why)again(x,P.why);else if(t-x.lastIn>2000)again(x,'听不准');return}// 听不准时多等一会儿，他可能只是话说到一半
- if(fresh1(x,key)){if(x.firm)peek(x)}else if(x.fail){if(x.tries++<1){x.fail=0;peek(x)}else return again(x,'没查成')}
+ if(fresh1(x,key)){if(x.firm&&(!poor()||t-lastLoud>900||t-x.lastIn>1500))peek(x)}else if(x.fail){if(x.tries++<1){x.fail=0;peek(x)}else return again(x,'没查成')}
  if(t-x.hushAt>12000)again(x,'没查成')}
 // 已经开口了，定稿却跟刚才念的不一样，而且差在数字、否定、忌口、时间或左右上
 const redo=x=>x.fixing&&x.sure&&!x.redo&&sig(turn,x.sure.src)!==sig(turn,x.inT);
@@ -484,7 +484,7 @@ function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x
    // 停顿就翻；一直说不停的，隔三秒多先翻个大概给他看。两个模型每分钟各只有 15 次，快用满时等他真说完再问
    x.firm=!c.int||!c.ok||t-x.endAt>700&&t-x.lastIn>300;
    if(x.preBusy<3&&!x.fail){const key=bare0(x.inT),still=t-lastLoud,rush=Math.max(0,...FAST.filter(m=>!off(m[0])).slice(0,2).map(m=>load(m[0])));
-    if(still>300&&x.firm&&(still>520||rush<9)&&fresh1(x,key))peek(x);else if(still<=300&&x.preKey!==key&&t-x.preAt>3500&&t-x.t1>2500&&key.length-x.preLen>(turn==='zh'?6:14)&&rush<6)peek(x,1)}
+    if(still>(poor()?900:300)&&x.firm&&(still>520||rush<9)&&fresh1(x,key))peek(x);else if(still<=300&&x.preKey!==key&&t-x.preAt>3500&&t-x.t1>2500&&key.length-x.preLen>(turn==='zh'?6:14)&&rush<6)peek(x,1)}
    // 同传线路迟迟没动静就按字幕走，不干等：两只耳朵写的是同一种话，马上算数；另一只没动静或写成对方的话，多等一会儿，看同传是不是说换人了
    // 32 句真接口录音量过：越南那条同传线只在听到中文时才出字；两只耳朵听到对方的话，多半照写对方的文字，偶尔直接写成自己这边的译文，单凭一只说了不算
    const mine0=tongue(x.inT)===turn&&bare0(x.inT).length>1,his0=tongue(o.fin+o.int),sure=x.outT||x.fail&&mine0&&t-x.lastIn>600||x.pre?.out&&t-x.lastIn>(mine0&&x.is===turn?350:!mine0?w.pt||his0===flip(turn)?1e9:2500:his0===turn?350:his0?w.pt&&line(x.win).ok||turn==='zh'&&lines.every(l=>l.ok)?1e9:1500:w.pt?1200:350);
