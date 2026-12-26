@@ -348,14 +348,14 @@ const hushed=(x,t)=>t-lastLoud>520||x.lastIn&&t-x.lastIn>1000&&t-x.t0>300;
 const AGAIN='Dạ mình nghe chưa rõ, nói lại chậm một chút giúp mình nha.';let againPcm=null,misses=0;
 // 照片还开着：菜单上的字和点中的那一项，也告诉检查的模型
 function pointing(){if($('shot').hidden||!items.length)return{};const a=items.map(i=>i.vi).filter(Boolean).slice(0,40),i=items[sel];return{menu:a,...(i?{pointing_at:(i.vi||'')+' = '+(i.zh||'')}:{})}}
-// 译文：两个模型同时翻同一句，谁先交出对得上的就用谁。真接口上单个模型十次有一次要等四秒，还会把“十五万”写成一万五。
+// 译文：两个模型前后脚翻同一句，谁先交出对得上的就用谁，都慢就补问。真接口上单个模型十次有一次要等四秒，还会把“十五万”写成一万五。
 // 都对不上，就指着对不上的地方再问一遍；还是不行，宁可请他再说一次，也不念。solo：人还在说，先翻个大概给他看，只问一个
-let noWhy='';const FAST=[1,2,3,0,4].map(i=>MODELS[i]);
+let noWhy='';const FAST=[1,2,3,0,4].map(i=>MODELS[i]),flying={};
 async function duet(k,src,lit,solo,alive=()=>true){const past=(get('fy-hist',[]).find(h=>h.id===conv)?.turns||[]).slice(-8).map(h=>(h.k==='zh'?'Traveller: ':'Local: ')+h.src+' => '+h.out).join('\n'),
   body=hint=>prep(MANNERS+PLACE,[{text:(past?'Conversation so far, context only:\n'+past+'\n\n':'')+(hint?hint+'\n\n':'')+JSON.stringify({direction:k==='vi'?'Chinese to Vietnamese':'Vietnamese to Chinese',said:src,...(k==='zh'&&lit?{other_ear:lit}:{}),...pointing()})}],MSCH),
-  fine=o=>typeof o.out==='string'&&(o.out.trim()?/[\u4e00-\u9fff]/.test(o.out)===(k==='zh'):o.clear===false),can=FAST.filter(m=>!off(m[0])),pool=[...can,...can.slice(0,2)],bad=[];let dim=0;noWhy='';
- const soft=d=>!/数字|否定|忌口|左|右|天/.test(d),one=await new Promise(ok=>{let n=0,over=false,late=0,fixed=0;const b=body(''),end=v=>{if(over)return;over=true;clearTimeout(late);ok(v)},
-   ask1=(m,q,tag)=>{n++;once(m,q,6000,fine).then(a=>{n--;if(over)return;
+  fine=o=>typeof o.out==='string'&&(o.out.trim()?/[\u4e00-\u9fff]/.test(o.out)===(k==='zh'):o.clear===false),can=FAST.filter(m=>!off(m[0])).map((m,i)=>[m,(flying[m[0]]||0)*10+i]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]),pool=[...can,...can.slice(0,2)],bad=[];let dim=0;noWhy='';
+ const soft=d=>!/数字|否定|忌口|左|右|天/.test(d),one=await new Promise(ok=>{let n=0,over=false,late=0,fixed=0,two=0;const b=body(''),end=v=>{if(over)return;if(!v&&!solo&&!n&&!two&&alive()&&pool.length){clearTimeout(late);two=1;go();if(n)return}over=true;clearTimeout(late);ok(v)},
+   ask1=(m,q,tag)=>{n++;flying[m[0]]=(flying[m[0]]||0)+1;once(m,q,6000,fine).finally(()=>flying[m[0]]--).then(a=>{n--;if(over)return;
     if(a.o){const out=a.o.clear===false?'':a.o.out.trim(),d=out?check(k,src,out):'',by=a.o.$;if(!out)dim++;else if(!d)return end({src,out,by});else{log('对不上',tag+a.o.$.split(' ')[0]+' '+d+' | '+out);
       // 两份译文彼此一致，又不是差在数量级上：多半是写法特别，核对程序不认得，照用
       const twin=bad.some(x=>sig(k,x.out)===sig(k,out)&&(tag||soft(x.d)));if(twin&&(tag||soft(d))&&!/数量级/.test(d))return end({src,out,by});
@@ -363,7 +363,7 @@ async function duet(k,src,lit,solo,alive=()=>true){const past=(get('fy-hist',[])
     else{noWhy=a.why;log('没回来',m[0]+' '+a.why);if(!bad.length&&alive())go()}
     if(!n)end(null)},e=>{noWhy=e.message;end(null)})},
    go=()=>{let m=pool.shift();while(m&&off(m[0]))m=pool.shift();if(m&&!over)ask1(m,b,'')};
-  late=setTimeout(()=>{if(!bad.length&&!solo&&alive())go()},2600);go();if(!solo)go();if(!n)end(null)});
+  const more=(ms,then)=>late=setTimeout(()=>{if(solo||over||!alive()||bad.length)return;go();then?.()},ms);more(250,()=>more(1350,()=>more(1000)));go();if(!n)end(null)});
  if(one||solo||!alive())return one;if(bad.length){const x=bad.find(x=>soft(x.d));return x?{src,out:x.out,by:'- 0ms'}:{src,out:'',why:'数字或否定对不上'}}
  return dim?{src,out:''}:viaLive(k,src)}
 // 文字模型这会儿都用不了（多半是免费次数到了）：让实时线路看着这句原文翻（不是听声音），整句出齐、对过了才放
@@ -371,31 +371,31 @@ async function viaLive(k,src){const t0=now(),H=READ().map(m=>mouth(m,LRULE+'\n\n
  let d='';const a=H.map(h=>({h,out:h.got.trim()})).filter(x=>x.out&&/[\u4e00-\u9fff]/.test(x.out)===(k==='zh')&&(!(x.d=check(k,src,x.out))||(d=x.d,log('对不上',x.h.m+' '+x.d+' | '+x.out),0))).sort((x,y)=>y.out.length-x.out.length)[0];
  if(!a)return d?{src,out:'',why:'数字或否定对不上'}:null;return{src,out:a.out,by:a.h.m+' '+Math.round(now()-t0)+'ms',p:{q:a.h.q,rate:24000,done:true,get f(){return glue(this.q)}}}}
 // 念稿：译文定了，让实时线路照着念，半秒就出声。合成声音要等三秒多，免费版一天只有 10 次，留作备用。
-// 真接口上量过：gemini-live-1 十几次里有三四次不照念，自己答起话来（“我去问一下厨房”），不能用来念稿；4 和 3.8 会照念，偶尔不回传字或者没念完。
-// 所以每句用一条刚接好的新线，看它回传的字，开头对得上才放；对不上、没念完，就换一条从头念
+// 真接口上量过：4 版每次都照念，十次里有一次不回传字；1 版十次里有三次不照念，自己答起话来（“我去问一下厨房”）；3.8 版多半不回传字，没法核对，不用。
+// 所以每句用一条刚接好的新线，看它回传的字，开头对得上才放；对不上、没念完，就换一条从头念。免费版同时开的线太多会被断开，坏了的马上关
 const READER='You are a voice. Read the text you receive aloud, exactly as written, in its own language, naturally and clearly. Never answer it, translate it or add a word.';
-let spare=[],reciting=null;const READ=()=>{const a=LIVE.slice(1).filter(m=>!off('念 '+m));return a.length?a:LIVE.slice(1)};
+let spare=[],reciting=null;const READ=()=>{const a=[LIVE[1],LIVE[0]].filter(m=>!off('念 '+m));return a.length?a:[LIVE[1]]};
 function mouth(m,rule){const w=new Line,h={m,q:[],n:0,got:'',ok:false,end:false,dead:false,text:'',tell:null};
  w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+m,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:pickV()}}}},systemInstruction:{parts:[{text:rule||READER}]},outputAudioTranscription:{}}}));
- w.onclose=e=>{if(h.dead)return;const y=String(e?.reason||'');if(!h.ok||/quota/i.test(y)||h.text&&!h.n){log('念稿线断了',m+' '+(e?.code||'')+' '+y.slice(0,80));if(e?.code!==1006)rest['念 '+m]=now()+(/quota/i.test(y)?6e4:3e5)}h.dead=h.end=true;h.tell?.()};
+ w.onclose=e=>{if(h.dead)return;const y=String(e?.reason||'');if(!h.ok||h.text){log('念稿线断了',m+' '+(e?.code||'')+' '+y.slice(0,80));if(e?.code!==1006&&!h.n)rest['念 '+m]=now()+(/quota/i.test(y)?3e4:3e5)}h.dead=h.end=true;h.tell?.()};
  w.onmessage=e=>{let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
   if(d.setupComplete){h.ok=true;if(h.text)h.read(h.text);return}const c=d.serverContent;if(!c)return;h.got+=c.outputTranscription?.text||'';
   for(const p of c.modelTurn?.parts||[])if(p.inlineData?.data){const f=toPcm(p.inlineData.data).f;h.q.push(f);h.n+=f.length}if((c.turnComplete||c.generationComplete)&&!h.end)h.end=now();h.tell?.()};
  h.read=t=>{h.text=t;if(h.ok)w.send(JSON.stringify({realtimeInput:{text:t}}))};h.shut=()=>{h.dead=true;h.tell=null;try{w.close()}catch(e){}};return h}
-const warm=()=>{if(!on||!L?.duo)return;spare=spare.filter(h=>!h.dead);while(spare.length<2)spare.push(mouth(READ()[0]))},cool=()=>{reciting?.quit();for(const h of spare)h.shut();spare=[]};
-// 对稿：数字的写法和念法常常不一样，先拿掉，念完再单独比。返回 [对上几个字，多出几个字，还剩几个字没念]
-const lines1=t=>(low(t).match(/\p{Script=Han}|[\p{L}\p{N}]+/gu)||[]).filter(w=>w==='không'||!/^\d/.test(w)&&!(w in VD)&&!(w in VU)&&!/^[零〇一二两三四五六七八九十百千万亿点]$|^rưỡi$|^giờ$/.test(w));
+const warm=()=>{if(!on||!L?.duo)return;spare=spare.filter(h=>!h.dead);if(!spare.length)spare.push(mouth(READ()[0]))},cool=()=>{reciting?.quit();for(const h of spare)h.shut();spare=[]};
+// 对稿：数字的写法和念法常常不一样，一串数只当一个“#”，念完再单独比。返回 [对上几个字，多出几个字，还剩几个字没念]
+const lines1=t=>(low(t).match(/\p{Script=Han}|[\p{L}\p{N}]+/gu)||[]).map(w=>w!=='không'&&(/^\d/.test(w)||w in VD||w in VU||/^[零〇一二两三四五六七八九十百千万亿点]$|^rưỡi$|^giờ$/.test(w))?'#':w).filter((w,i,a)=>w!=='#'||a[i-1]!=='#'),pure=t=>low(t).replace(/[^\p{L}\p{N}]/gu,'');
 function follow(got,t){const W=lines1(t);let j=0,hit=0,odd=0;for(const g of lines1(got)){const i=W.indexOf(g,j);if(i>=0&&i<j+5){j=i+1;hit++}else odd++}return[hit,odd,W.length-j]}
 const count1=t=>(t.match(/\p{Script=Han}|[\p{L}\p{N}]+/gu)||[]).length,nset=t=>JSON.stringify([...new Set((/[\u4e00-\u9fff]/.test(t)?numZ(t):numV(t)).map(x=>x.d||x.v))].sort());
 function recite(t,me={}){reciting?.quit();return new Promise(ok=>{const p={q:[],gen:0,rate:24000,done:false,tell:null,get f(){return glue(this.q)}},all=[];let A=null,i=0,over=0,at=0;const t0=now();me.quit=()=>{if(over===2)return;clearInterval(beat);for(const h of all)h.shut();if(!over)ok(null);over=2;if(!p.done){p.done=true;p.tell?.()}if(reciting===me)reciting=null;warm()};reciting=me;
  const add=()=>{at=now();spare=spare.filter(h=>!h.dead);const h=spare.shift()||mouth(READ()[0]);h.tell=step;h.read(t);all.push(h);warm()},full=h=>h.end&&(h.dead||now()-h.end>250),
-  good=h=>{const[a,b]=follow(h.got,t),n=lines1(t).length;return h.n>0&&(a>=2||a&&a>=n||!n&&h.got.trim())&&b<=a},
-  bad=h=>{if(h.bad)return true;const[a,b,c]=follow(h.got,t);if(b>2&&b>a*.4)h.bad='没照念';else if(full(h)){const s=h.n/24000,num=nset(h.got)!==nset(t);if(!h.got.trim())h.bad='没回传字';else if(c>2||c&&(num||s<.2*count1(t))||num&&s<.2*count1(t))h.bad='没念完';else if(num)log('念稿',h.m+' 数的写法不同 | '+h.got)}if(h.bad)log('念稿',h.m+' '+h.bad+' | '+h.got);return!!h.bad};
- function step(){if(over===2)return;if(A&&bad(A)){A=null;i=0;p.gen++;p.q=[];p.tell?.()}
+  good=h=>{const[a,b]=follow(h.got,t),n=lines1(t).length,g=pure(h.got);return h.n>0&&b<=a&&(a>=2||a&&a>=n||g.length>=(/[\u4e00-\u9fff]/.test(g)?3:6)&&pure(t).startsWith(g))},
+  bad=h=>{if(h.bad)return true;const[a,b,c]=follow(h.got,t);if(b>2&&b>a*.4)h.bad='没照念';else if(full(h)){const s=h.n/24000,num=nset(h.got)!==nset(t);if(!h.got.trim())h.bad='没回传字';else if(c>2||c&&(num||s<.2*count1(t))||num&&s<.2*count1(t))h.bad='没念完';else if(num)log('念稿',h.m+' 数的写法不同 | '+h.got)}if(h.bad){log('念稿',h.m+' '+h.bad+' | '+h.got);if(h!==A)h.shut()}return!!h.bad};
+ function step(){if(over===2)return;if(A&&bad(A)){A.shut();A=null;i=0;p.gen++;p.q=[];p.tell?.()}
   if(!A){A=all.find(h=>!bad(h)&&good(h))||null;i=0;if(A&&!over){over=1;log('念稿',A.m+' '+Math.round(now()-t0)+'ms 开口');ok(p)}}
   if(A){while(i<A.q.length)p.q.push(A.q[i++]);if(full(A)){p.done=true;p.tell?.();return me.quit()}p.tell?.();return}
   // 出声了却没有字，或者等了快一秒：不干等，再开一条
-  const h=all.at(-1),slow=h.n>0&&!h.got?now()-(h.s0=h.s0||now())>250:now()-at>950;if((slow||bad(h))&&all.length<4)return add();if(all.length>3&&now()-at>1500){p.cut=true;me.quit()}}
+  const h=all.at(-1),slow=h.n>0&&!h.got?now()-(h.s0=h.s0||now())>300:now()-at>(h.got?1800:1200);if(slow&&!bad(h)){h.bad=h.n&&!h.got?'出声不回传字':'太慢';log('念稿',h.m+' '+h.bad);h.shut()}if(bad(h)&&all.length<4)return add();if(all.length>3&&bad(h)){p.cut=true;me.quit()}}
  const beat=setInterval(step,60);add()})}
 async function aloud(t,own,me){const t0=now();let p=own?await mine(t).catch(()=>null):null,w='自己的音色';if(!p){p=await recite(t,me);w='实时'}if(!p){p=await voice(t).catch(()=>null);w='合成'}if(p)log('声音好了',w+' '+Math.round(now()-t0)+'ms');return p}
 const upTo=(p,ms)=>Promise.race([p,wait(ms).then(()=>'')]);
@@ -438,7 +438,7 @@ function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x
  const slow=setTimeout(()=>{if(!x.ready)lost(0,'timeout')},9000);
  const paint=()=>{document.body.classList.toggle('v',turn==='vi');$('cs').textContent=x.inT};
  // 字幕只看当前这一方的耳朵；另一只也在听，万一轮错了人，换过来时字幕是现成的
- function heard(e,t,final){if(!t.trim())return;if(final){e.fin+=(e.fin&&e.k==='vi'?' ':'')+t.trim();e.int=''}else e.int=t.trim();if(e.k!==turn){if(x.grace&&!cur().fin&&!cur().int&&e.k==='vi'&&t.trim().length>=4)x.turnTo('vi',true,'对方开口了');return}if(!x.outT&&!talking&&tongue(t)===flip(turn)&&(turn==='vi'?count(t,/[\u4e00-\u9fff]/g)>2:count(t,/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/g)>1)){const o=ears.find(y=>y.k!==e.k);if(!o.fin&&!o.int){o.fin=e.fin;o.int=e.int}return x.turnTo(flip(turn),true,'字幕听出是另一方')}const n=now();if(x.grace){x.grace=0;show()}x.lastIn=lastVoice=n;const was=bare0(x.inT);if(!was)x.t1=n;sync();if(!talking&&!x.fixing&&bare0(x.inT)!==was)x.hushAt=0;if(talking&&redo(x))quiet?.();if(!x.outT)x.asked=n;if(!was)$('co').textContent='';say('');paint()}
+ function heard(e,t,final){if(!t.trim())return;if(final){e.fin+=(e.fin&&e.k==='vi'?' ':'')+t.trim();e.int=''}else e.int=t.trim();if(e.k!==turn){if(x.grace&&!cur().fin&&!cur().int&&e.k==='vi'&&t.trim().length>=4&&tongue(t)!=='zh')x.turnTo('vi',true,'对方开口了');return}if(!talking&&!x.fixing&&tongue(t)===flip(turn)&&(turn==='vi'?count(t,/[\u4e00-\u9fff]/g)>2:count(t,/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/g)>1)){const o=ears.find(y=>y.k!==e.k);if(!o.fin&&!o.int){o.fin=e.fin;o.int=e.int}return x.turnTo(flip(turn),true,'字幕听出是另一方')}const n=now();if(x.grace){x.grace=0;show()}x.lastIn=lastVoice=n;const was=bare0(x.inT);if(!was)x.t1=n;sync();if(!talking&&!x.fixing&&bare0(x.inT)!==was)x.hushAt=0;if(talking&&redo(x))quiet?.();if(!x.outT)x.asked=n;if(!was)$('co').textContent='';say('');paint()}
  function sync(){const e=cur();if(e.ok||e.fin||e.int){x.a.fin=e.fin;x.a.int=e.int}x.a.src=turn;x.inT=txt(x.a)}
  function release(){const l=line(x.win),p=l.pt;clearP(l);if(p)text(p)}
  // 换人。keep=true：这句话其实是另一方说的，把已经听到的内容带过去
@@ -462,7 +462,7 @@ function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x
   // “译文”跟另一只耳朵听到的原话差不多：没在翻，是轮错了人
   if(w.pt&&alike(w.pt,c.fin+c.int,turn))clearP(w);if(x.outT&&!talking&&alike(x.outT,o.fin+o.int,o.k))return x.turnTo(flip(turn),true,'原来是另一方在说');
   // 该说越南语的时候却翻出了越南语，说明刚才其实是中文（反过来一样）：自动换过来
-  if(!x.outT&&!talking&&w.pt&&t-w.pAt>(tongue(x.inT)===turn&&x.inT.length>(turn==='zh'?3:12)&&!x.soft?1200:700)*(x.open?.15:1)&&w.pt.trim().length>1)x.turnTo(flip(turn),true,'听出来是另一方')};
+  const mine1=tongue(x.inT)===turn,his=tongue(o.fin+o.int)===flip(turn);if(!x.outT&&!talking&&w.pt&&(his||!mine1)&&t-w.pAt>(mine1&&x.inT.length>(turn==='zh'?3:12)&&!x.soft?1200:700)*(x.open&&his?.15:1)&&w.pt.trim().length>1)x.turnTo(flip(turn),true,'听出来是另一方')};
  // 两只耳朵，一只只听中文，一只只听越南语
  function listen(ear){if(ear.n>=9||x.dead)return;ear.ok=false;const w=ear.w=new Line;let up=false;
   w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/gemini-3.5-transcribe-live',generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:EARS[earAt](ear.k)}}));
