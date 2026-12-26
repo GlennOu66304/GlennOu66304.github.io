@@ -168,7 +168,7 @@ const prep=(rule,parts,schema)=>l=>({systemInstruction:{parts:[{text:rule}]},con
 // 只问一个模型一次：成了给 {o}，没成给 {why}
 async function once([m,lv],body,ms,ok){const t1=now();(used[m]=(used[m]||[]).filter(t=>t1-t<6e4)).push(t1);let r=await post('models/'+m+':generateContent',body(plain[m]?'':lv),ms);
  if(r.s===400&&lv&&!plain[m]){plain[m]=1;r=await post('models/'+m+':generateContent',body(''),ms)}
- if(r.s===200){try{const o=JSON.parse((r.j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join(''));if(ok(o)){o.$=m+' '+Math.round(now()-t1)+'ms '+(r.j.responseId||'');return{o}}}catch(e){}return{why:'译文不完整'}}
+ if(r.s===200){try{const o=JSON.parse((r.j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join(''));if(ok(o)){o.$=m+' '+Math.round(now()-t1)+'ms '+(r.j.responseId||'');return{o}}}catch(e){}return{why:'译文不完整 '+(r.j.candidates?.[0]?.finishReason||'')+' '+(r.j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').replace(/\s+/g,' ').slice(0,90)}}
  tire(m,r);return{why:(r.s||'')+' '+r.d.slice(0,90)+(/per day/.test(r.d)?' 今天用完':''),net:r.d==='网络'}}
 async function ask(rule,parts,schema,ms,ok,bad){let why='';const body=prep(rule,parts,schema);
  for(let round=0;round<2;round++){if(round)await wait(900);const list=MODELS.filter(m=>!off(m[0]));for(const m of list.length?list:MODELS){const r=await once(m,body,ms,ok);if(r.o)return r.o;why=r.why;if(/^5/.test(why))rest[m[0]]=now()+2e4;if(r.net)break}}
@@ -273,10 +273,9 @@ const MANNERS=`You are the interpreter between a Chinese traveller in his thirti
 2. Go through what is left: every question, request, item, condition, reason, refusal and thanks.
 3. Say every one of them, in the same order, and nothing else. Never add a greeting, thanks, apology, promise, offer or detail that is not in "said". Never leave one out, not even a short one at the end.
 Carry over exactly: not, don't, without, no longer; allergies and what someone cannot eat; numbers, prices, times, dates, addresses, names; who does what. A count keeps its number and its unit: 一份 is "một phần", 两杯 is "hai ly", never "một chút" or "một ít". 万 is ten thousand, so change the unit: 两万五 = "hai mươi lăm nghìn", 四十万 = "bốn trăm nghìn", 一百六十万 = "một triệu sáu trăm nghìn"; never say "vạn". Write standard words: không, not hông or hổng. The other way round: "sáu mươi nghìn" = 六万, "hai trăm bốn mươi nghìn" = 二十四万. A drink that is 冰的 is chilled (lạnh); 加冰 and 冰块 are ice (đá). "amounts", if given, are the big numbers in "said", already converted correctly: use exactly those.
-For Chinese to Vietnamese, "other_ear" is what a second recogniser wrote for the same audio. "said" is normally the better one. Take a word from other_ear only where "said" has a gap, or a word that does not fit its own sentence. Numbers, prices and "not" always come from "said". Never translate both versions, never add them together.
 Return JSON:
 clear: false only if "said" does not show what was meant, or a number, price, time or yes/no in it is garbled. Otherwise true.
-out: the whole translation, short and spoken. Orders: name each item with its own count.
+out: the whole translation, written in "answer_in", short and spoken. Never copy "said" back. Orders: name each item with its own count.
 If "menu" is given, both are looking at that photographed menu; use its exact Vietnamese names. "pointing_at" is the item he has tapped: when he says 这个 or 这道, name that item.
 Into Vietnamese:
 - Everyday spoken southern Vietnamese, the way locals would say it. Carry the meaning, not the word order.
@@ -287,6 +286,7 @@ Into Vietnamese:
 - Bargaining: friendly, "bớt chút được không", never call the goods bad or the seller dishonest.
 - Complaints: state the problem and the request calmly, no blame.
 - If he is angry or uses insults, keep his point firm and clear, drop the insult.
+- "other_ear", if given, is what a second recogniser wrote for the same audio, in Chinese. "said" is normally the better one. Take a word from other_ear only where "said" has a gap, or a word that does not fit its own sentence. Numbers, prices and "not" always come from "said". Never translate both versions, never add them together.
 Into Chinese:
 - Natural spoken Chinese that keeps the speaker's real tone: joking, polite, annoyed, selling something. Do not hide rudeness, a demand for money or a warning.
 - "other_ear", if given here, is a rough Chinese version another system made from the same audio. It often adds words, drops the end or turns a "not" around. Use it only to choose between two readings of an unclear word in "said", never as a source.
@@ -296,7 +296,7 @@ const MSCH={type:'OBJECT',properties:{clear:{type:'BOOLEAN'},out:{type:'STRING'}
 // 数字、否定、忌口、时间、左右、客气话。只管拦，不改译文；拦下来就用另一个模型的译文，或者再翻一遍
 const VD={không:0,một:1,mốt:1,hai:2,ba:3,bốn:4,tư:4,năm:5,lăm:5,nhăm:5,sáu:6,bảy:7,bẩy:7,tám:8,chín:9,mười:10},VU={mươi:10,chục:10,trăm:100,nghìn:1e3,ngàn:1e3,triệu:1e6,tỷ:1e9,tỉ:1e9};
 const low=t=>t.normalize('NFC').toLowerCase();
-function numV(t){t=low(t).replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/(\d{1,2})\s*(?:h|g|giờ|:)\s*(\d{2})(?!\d)/g,'$1 giờ $2 phút').replace(/(\d)\s*(h|k|tr|kg|g)(?!\p{L})/gu,(m,d,u)=>d+' '+{h:'giờ',k:'nghìn',tr:'triệu',kg:'ký',g:'gram'}[u]).replace(/(\d),(\d)/g,'$1.$2').replace(/chủ nhật/g,'thứ 8');
+function numV(t){t=low(t).replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/(\d{1,2})\s*(?:h|g|giờ|:)\s*(\d{2})(?!\d)/g,(m,h,n)=>h+' giờ'+(+n?' '+n+' phút':'')).replace(/(\d)\s*(h|k|tr|kg|g)(?!\p{L})/gu,(m,d,u)=>d+' '+{h:'giờ',k:'nghìn',tr:'triệu',kg:'ký',g:'gram'}[u]).replace(/(\d),(\d)/g,'$1.$2').replace(/chủ nhật/g,'thứ 8');
  const w=t.match(/\d+(?:\.\d+)?|\p{L}+|[.,;?!]/gu)||[],a=[];let all=0,sec=0,cur=null,lu=0,lw='',run='',on=0,pre='',le=0;
  const end=u=>{if(on){if(cur!==null&&lu===100&&!le)cur*=10;if(cur!==null&&lu===1e6&&!sec)cur*=1e5;const v=run.length>1?+run:all+sec+(cur??0);a.push(pre==='thứ'&&v>1&&v<9?{d:v-1}:{v,u:u||''})}all=sec=lu=on=le=0;cur=null;run=lw=''};
  const is=(x,i)=>{const p=w[i-1]||'',n=w[i+1]||'';if(!(x in VD))return false;
@@ -313,8 +313,8 @@ function numV(t){t=low(t).replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/(\d{
   else if(is(x,i)){const n=w[i+1]||'';if(on&&lu&&!le&&(cur!==null||!(n in VU)&&(x==='một'&&lw!=='mười'&&lu===10||lu===1e3||lw!=='mươi'&&lw!=='mười'&&(CNT.test(n)||n in KG))))end('');if(x==='mười'){if(cur!==null)end('');go();sec+=10;lu=10;lw=x}else{go();if(cur!==null)run=(run||cur+'')+VD[x];else run=lu?'':VD[x]+'';cur=VD[x]}}
   else end(x)});end('');return a}
 const CLS='个|份|杯|斤|公斤|瓶|碗|位|人|点|号|块|盾|元|次|天|晚|夜|包|只|条|张|盘|串|分钟|分|小时|月|日|年|楼|层|房|间|公里|米|岁|根|把|盒|罐|件|双|辆|台|趟|折|倍|克',ZN='[\\d.零〇一二两俩三四五六七八九十百千万亿]+';
-function numZ(t){const a=[];t=t.replace(/\s+/g,'').replace(/(\d)[.,，](?=\d{3}(?!\d))/g,'$1').replace(/(\d{1,2})[:：](\d{2})/g,'$1点$2分钟').replace(/点半/g,'点30分钟').replace(/点一刻/g,'点15分钟').replace(/俩/g,'两个').replace(/千万(?=[不别要记小])|[大小]一号|第一|一半/g,m=>m==='一半'?'0.5个':'')
-  .replace(/(?:星期|礼拜|周)([一二三四五六日天])(?![次天个晚])/g,(m,d)=>{a.push({d:D[d]||7});return'；'}).replace(RegExp('('+ZN+')(个|公斤|斤|米|岁|年)半','g'),(m,n,u)=>cn(n)+.5+u).replace(/半(?=公斤|斤|份|小时|个|只|杯|天|年)/g,'0.5')
+function numZ(t){const a=[];t=t.replace(/\s+/g,'').replace(/(\d)[.,，](?=\d{3}(?!\d))/g,'$1').replace(/(\d{1,2})[:：](\d{2})/g,(m,h,n)=>h+'点'+(+n?n+'分钟':'')).replace(/点半/g,'点30分钟').replace(/点一刻/g,'点15分钟').replace(/俩/g,'两个').replace(/千万(?=[不别要记小])|[大小]一号|第一|一半/g,m=>m==='一半'?'0.5个':'')
+  .replace(/(?:星期|礼拜|周)([一二三四五六日天])(?![次天个晚])/g,(m,d)=>{a.push({d:D[d]||7});return'；'}).replace(RegExp('('+ZN+')(个|公斤|斤|米|岁|年)半','g'),(m,n,u)=>cn(n)+.5+u).replace(/半(?=公斤|斤|份|小时|个|只|杯|天|年)/g,'；0.5').replace(/([百千万亿\d]|[百千万亿][一二三四五六七八九])(?=[一二两三四五六七八九](?:个|份|杯|斤|公斤|瓶|碗|位|人|次|天|晚|夜|包|只|条|张|盘|串|小时|月|年|间|公里|米|根|把|盒|罐|件|双|辆|台|趟|克))/g,'$1；')
   .replace(/一点(?!钟|\d)/g,(m,i,s)=>/(早上|上午|中午|下午|晚上|凌晨|今晚|明天)$/.test(s.slice(0,i))?'1点':'');
  for(const m of t.matchAll(RegExp('('+ZN+')\\s*('+CLS+')?','g'))){const s=m[1].replace(/\.+$/,'');if(!/[\d零〇一二两三四五六七八九十百千万亿]/.test(s))continue;const v=/^[零〇一二两三四五六七八九]{2,}$/.test(s)?+[...s].map(c=>D[c]).join(''):cn(s);if(v>=10||v>0&&m[2])a.push({v,u:m[2]||''})}return a}
 // 自己改口的（“三杯，不对，两杯”），改掉的那半句不算
@@ -357,7 +357,7 @@ const amounts=(k,t)=>{t=t.replace(/\d{8,}/g,' ');const a=[...new Set((k==='vi'?n
 // 都对不上，就指着对不上的地方再问一遍；还是不行，宁可请他再说一次，也不念。solo：人还在说，先翻个大概给他看，只问一个
 let noWhy='';const FAST=[1,2,3,0,4].map(i=>MODELS[i]),flying={};
 async function duet(k,src,lit,solo,alive=()=>true){const past=(get('fy-hist',[]).find(h=>h.id===conv)?.turns||[]).slice(-8).map(h=>(h.k==='zh'?'Traveller: ':'Local: ')+h.src+' => '+h.out).join('\n'),
-  body=hint=>prep(MANNERS+PLACE,[{text:(past?'Conversation so far, context only:\n'+past+'\n\n':'')+(hint?hint+'\n\n':'')+JSON.stringify({direction:k==='vi'?'Chinese to Vietnamese':'Vietnamese to Chinese',said:src,...amounts(k,src),...(lit?{other_ear:lit}:{}),...pointing()})}],MSCH),
+  body=hint=>prep(MANNERS+PLACE,[{text:(past?'Conversation so far, context only:\n'+past+'\n\n':'')+(hint?hint+'\n\n':'')+JSON.stringify({direction:k==='vi'?'Chinese to Vietnamese':'Vietnamese to Chinese',said:src,...amounts(k,src),...(lit?{other_ear:lit}:{}),answer_in:k==='zh'?'Simplified Chinese':'Vietnamese',...pointing()})}],MSCH),
   fine=o=>typeof o.out==='string'&&(o.out.trim()?/[\u4e00-\u9fff]/.test(o.out)===(k==='zh'):o.clear===false),can=FAST.filter(m=>!off(m[0])).map((m,i)=>[m,(flying[m[0]]||0)*10+i]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]),pool=[...can,...can.slice(0,2)],bad=[];let dim=0;noWhy='';
  const soft=d=>!/数字|否定|忌口|左|右|天/.test(d),one=await new Promise(ok=>{let n=0,over=false,late=0,fixed=0,two=0;const b=body(''),end=v=>{if(over)return;if(!v&&!solo&&!n&&!two&&alive()&&pool.length){clearTimeout(late);two=1;go();if(n)return}over=true;clearTimeout(late);ok(v)},
    ask1=(m,q,tag)=>{n++;flying[m[0]]=(flying[m[0]]||0)+1;once(m,q,6000,fine).finally(()=>flying[m[0]]--).then(a=>{n--;if(over)return;
@@ -372,8 +372,8 @@ async function duet(k,src,lit,solo,alive=()=>true){const past=(get('fy-hist',[])
  if(one||solo||!alive())return one;if(bad.length){const x=bad.find(x=>soft(x.d));return x?{src,out:x.out,by:'- 0ms'}:{src,out:'',why:'数字或否定对不上'}}
  return dim?{src,out:''}:viaLive(k,src)}
 // 文字模型这会儿都用不了（多半是免费次数到了）：让实时线路看着这句原文翻（不是听声音），整句出齐、对过了才放
-async function viaLive(k,src){const t0=now(),H=READ().map(m=>mouth(m,LRULE+'\n\n'+PLACE+'\n\n'+DIR[flip(k)]));for(const h of H)h.read(src);while(!H.every(h=>h.end)&&now()-t0<12000)await wait(50);await wait(250);for(const h of H)h.shut();
- let d='';const a=H.map(h=>({h,out:h.got.trim()})).filter(x=>x.out&&/[\u4e00-\u9fff]/.test(x.out)===(k==='zh')&&(!(x.d=check(k,src,x.out))||(d=x.d,log('对不上',x.h.m+' '+x.d+' | '+x.out),0))).sort((x,y)=>y.out.length-x.out.length)[0];
+async function viaLive(k,src){const t0=now(),H=READ().map(m=>mouth(m,LRULE+'\n\n'+PLACE+'\n\n'+DIR[flip(k)]));for(const h of H)h.read(src);const whole=h=>h.end&&!h.dead&&!/[，,、:：]$/.test(h.got.trim())&&h.n/24000<.28*count1(h.got)+.9;while(!H.every(h=>h.dead||whole(h)&&now()-h.end>250||h.end&&now()-h.end>1200)&&now()-t0<12000)await wait(50);for(const h of H){h.good=whole(h);if(!h.good&&h.got)log('代翻没收全',h.m+' | '+h.got);h.shut()}
+ let d='';const a=H.map(h=>({h,out:h.got.trim()})).filter(x=>x.out&&x.h.good&&/[\u4e00-\u9fff]/.test(x.out)===(k==='zh')&&(!(x.d=check(k,src,x.out))||(d=x.d,log('对不上',x.h.m+' '+x.d+' | '+x.out),0))).sort((x,y)=>y.out.length-x.out.length)[0];
  if(!a)return d?{src,out:'',why:'数字或否定对不上'}:null;return{src,out:a.out,by:a.h.m+' '+Math.round(now()-t0)+'ms',p:{q:a.h.q,rate:24000,done:true,get f(){return glue(this.q)}}}}
 // 念稿：译文定了，让实时线路照着念，半秒就出声。合成声音要等三秒多，免费版一天只有 10 次，留作备用。
 // 真接口上量过：4 版五十来次没有一次不照念，只是回传的字有时晚到、有时不来；1 版十次里有三次不照念，自己答起话来（“我去问一下厨房”）；3.8 版多半不回传字，不用。
