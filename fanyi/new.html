@@ -251,7 +251,7 @@ let L=null,mode='live',lnFail=0,handle='',srcs=new Set,q=[],playEnd=0,playWall=0
 // 边说边翻（圆球）：一只“耳朵”专管实时字幕和判断语言，两条同传线路各管一个方向
 // 4 版停顿后会吞掉开头几个字（谷歌已确认在查），一问一答不能用，所以 3.5 版排第一
 const DUOS=[{m:'gemini-3.5-live-translate-preview'},{m:'gemini-3.5-live-translate-preview',top:1},{m:'gemini-4-live-translate',top:1,tip:1},{m:'gemini-4-live-translate',top:1}];let duoAt=0,noDuo=false,earAt=0;
-const VOCAB={zh:['绥和','越南盾','冰奶咖啡','滴漏咖啡','茶叶','热茶','零食','海鲜','生蚝','河粉','扫码','现金','打包','不要糖','少冰','香菜'],vi:['Tuy Hòa','Phú Yên','nghìn','chục','trăm','cà phê sữa đá','trà','hải sản','tính tiền','chuyển khoản','mang về']};
+const VOCAB={zh:['绥和','越南盾','冰奶咖啡','滴漏咖啡','茶叶','热茶','零食','海鲜','生蚝','河粉','扫码','现金','打包','不要糖','少冰','香菜','陈兴道','雄王','阮惠','黎利'],vi:['Tuy Hòa','Phú Yên','nghìn','chục','trăm','cà phê sữa đá','trà','hải sản','tính tiền','chuyển khoản','mang về']};
 const EARS=[k=>({languageCodes:[k==='zh'?'cmn-Hans-CN':'vi-VN'],customVocabulary:VOCAB[k]}),k=>({languageCodes:[k==='zh'?'cmn-Hans-CN':'vi-VN']}),()=>({languageCodes:[]})];
 let turn='zh',fresh=false;// fresh：刚打开，谁先说都行
 const GRACE=3000;// 你说完、念完后，留几秒给你补充，再换对方
@@ -272,7 +272,7 @@ const MANNERS=`You are the interpreter between a Chinese traveller in his thirti
 1. Settle what the speaker meant, using the conversation and the setting. Drop only stutters, repeats, false starts and empty fillers. When the speaker corrects himself, keep only the correction.
 2. Go through what is left: every question, request, item, condition, reason, refusal and thanks.
 3. Say every one of them, in the same order, and nothing else. Never add a greeting, thanks, apology, promise, offer or detail that is not in "said". Never leave one out, not even a short one at the end.
-Carry over exactly: not, don't, without, no longer; allergies and what someone cannot eat; numbers, prices, times, dates, addresses, names; who does what. A count keeps its number and its unit: 一份 is "một phần", 两杯 is "hai ly", never "một chút" or "một ít". 万 is ten thousand, so change the unit: 两万五 = "hai mươi lăm nghìn", 四十万 = "bốn trăm nghìn", 一百六十万 = "một triệu sáu trăm nghìn"; never say "vạn". The other way round: "sáu mươi nghìn" = 六万, "hai trăm bốn mươi nghìn" = 二十四万. A drink that is 冰的 is chilled (lạnh); 加冰 and 冰块 are ice (đá). "amounts", if given, are the big numbers in "said", already converted correctly: use exactly those.
+Carry over exactly: not, don't, without, no longer; allergies and what someone cannot eat; numbers, prices, times, dates, addresses, names; who does what. A count keeps its number and its unit: 一份 is "một phần", 两杯 is "hai ly", never "một chút" or "một ít". 万 is ten thousand, so change the unit: 两万五 = "hai mươi lăm nghìn", 四十万 = "bốn trăm nghìn", 一百六十万 = "một triệu sáu trăm nghìn"; never say "vạn". Write standard words: không, not hông or hổng. The other way round: "sáu mươi nghìn" = 六万, "hai trăm bốn mươi nghìn" = 二十四万. A drink that is 冰的 is chilled (lạnh); 加冰 and 冰块 are ice (đá). "amounts", if given, are the big numbers in "said", already converted correctly: use exactly those.
 Return JSON:
 clear: false only if "said" does not show what was meant, or a number, price, time or yes/no in it is garbled. Otherwise true.
 out: the whole translation, short and spoken. Orders: name each item with its own count.
@@ -312,7 +312,7 @@ function numV(t){t=low(t).replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/(\d{
   else if(is(x,i)){const n=w[i+1]||'';if(on&&lu&&!le&&(cur!==null||!(n in VU)&&(x==='một'&&lw!=='mười'&&lu===10||lu===1e3||lw!=='mươi'&&lw!=='mười'&&(CNT.test(n)||n in KG))))end('');if(x==='mười'){if(cur!==null)end('');go();sec+=10;lu=10;lw=x}else{go();if(cur!==null)run=(run||cur+'')+VD[x];else run=lu?'':VD[x]+'';cur=VD[x]}}
   else end(x)});end('');return a}
 const CLS='个|份|杯|斤|公斤|瓶|碗|位|人|点|号|块|盾|元|次|天|晚|夜|包|只|条|张|盘|串|分钟|分|小时|月|日|年|楼|层|房|间|公里|米|岁|根|把|盒|罐|件|双|辆|台|趟|折|倍|克',ZN='[\\d.零〇一二两俩三四五六七八九十百千万亿]+';
-function numZ(t){const a=[];t=t.replace(/(\d)[.,，](?=\d{3}(?!\d))/g,'$1').replace(/(\d{1,2})[:：](\d{2})/g,'$1点$2分钟').replace(/点半/g,'点30分钟').replace(/点一刻/g,'点15分钟').replace(/俩/g,'两个').replace(/千万(?=[不别要记小])|[大小]一号|第一|一半/g,m=>m==='一半'?'0.5个':'')
+function numZ(t){const a=[];t=t.replace(/\s+/g,'').replace(/(\d)[.,，](?=\d{3}(?!\d))/g,'$1').replace(/(\d{1,2})[:：](\d{2})/g,'$1点$2分钟').replace(/点半/g,'点30分钟').replace(/点一刻/g,'点15分钟').replace(/俩/g,'两个').replace(/千万(?=[不别要记小])|[大小]一号|第一|一半/g,m=>m==='一半'?'0.5个':'')
   .replace(/(?:星期|礼拜|周)([一二三四五六日天])(?![次天个晚])/g,(m,d)=>{a.push({d:D[d]||7});return'；'}).replace(RegExp('('+ZN+')(个|公斤|斤|米|岁|年)半','g'),(m,n,u)=>cn(n)+.5+u).replace(/半(?=公斤|斤|份|小时|个|只|杯|天|年)/g,'0.5')
   .replace(/一点(?!钟|\d)/g,(m,i,s)=>/(早上|上午|中午|下午|晚上|凌晨|今晚|明天)$/.test(s.slice(0,i))?'1点':'');
  for(const m of t.matchAll(RegExp('('+ZN+')\\s*('+CLS+')?','g'))){const s=m[1].replace(/\.+$/,'');if(!/[\d零〇一二两三四五六七八九十百千万亿]/.test(s))continue;const v=/^[零〇一二两三四五六七八九]{2,}$/.test(s)?+[...s].map(c=>D[c]).join(''):cn(s);if(v>=10||v>0&&m[2])a.push({v,u:m[2]||''})}return a}
@@ -320,7 +320,7 @@ function numZ(t){const a=[];t=t.replace(/(\d)[.,，](?=\d{3}(?!\d))/g,'$1').repl
 const fixed=t=>t.replace(/[^，,。？?；]*[，,。]?\s*(?:不对|说错了|错了|哦不|啊不|不不)[，,。]/g,' '),fixedV=t=>low(t).replace(/[^,.?!;]*[,.]?\s*(?:à không|ý (?:là|em là)|nhầm)(?: phải)?,/g,' ');
 // 两个数是不是一回事：斤和公斤、12 和 24 小时制、口语里省掉的“千”都算进去
 const KG={ký:1,kí:1,cân:1,kilô:1,kilo:1,lạng:.1,gram:.001,gam:.001,公斤:1,斤:.5,克:.001},CNT=RegExp('^(giờ|phút|ngày|tháng|năm|người|phần|ly|cốc|chai|lon|cái|con|đêm|tuổi|tầng|lầu|phòng|lần|'+CLS.replace(/块\|盾\|元\|/,'')+')$');
-const eqN=(x,y)=>{if(x.d||y.d)return x.d===y.d;const a=x.v,b=y.v;if(x.u in KG&&y.u in KG)return Math.abs(a*KG[x.u]-b*KG[y.u])<1e-6;if(a===b)return true;if(/^(giờ|点)$/.test(x.u)&&/^(giờ|点)$/.test(y.u))return Math.abs(a-b)===12;if(a===.5&&b===30||a===30&&b===.5)return true;const[s,l]=a<b?[x,y]:[y,x];return l.v===s.v*1e3&&!CNT.test(s.u)&&!(s.u in KG)};
+const eqN=(x,y,k)=>{if(x.d||y.d)return x.d===y.d;const a=x.v,b=y.v;if(x.u in KG&&y.u in KG)return Math.abs(a*KG[x.u]-b*KG[y.u])<1e-6;if(a===b)return true;if(/^(giờ|点)$/.test(x.u)&&/^(giờ|点)$/.test(y.u))return Math.abs(a-b)===12;if(a===.5&&b===30||a===30&&b===.5)return true;const[s,l]=a<b?[x,y]:[y,x];return l.v===s.v*1e3&&s.v>=10&&(s===x||k==='vi')&&!CNT.test(s.u)&&!(s.u in KG)};
 // 否定：前一个数是一定算的，后一个加上可算可不算的（“hết rồi”“卖完了”）。问句里的“không / 吗 / 有没有”不算
 const barV=t=>low(t).replace(/(một|hai|ba|bốn|năm|sáu|bảy|tám|chín) không(?= (?:không |một|hai|ba|bốn|năm|sáu|bảy|tám|chín))/g,'$1').replace(/không (sao|có (gì|chi)(?= |$|[.,?!])|chỉ|những|khí|gian|quân)|hàng không|đừng khách/g,' ').replace(/(ra|rời|thoát|đi) khỏi/g,' ').replace(/có không|(được|phải|đúng|nổi|kịp|ngon) (không|hông|hong|hôn|ko)(?!\s+(được|có|phải|muốn|cần))/g,' ').replace(/([^.,;?!]*?)\s(không|hông|hổng|hong|hôn|hôm|ko|chưa)((?:\s(?:ạ|nha|nhỉ|nhé|vậy|hả|hở|ha|em|anh|chị|cô|chú|bác|con|bạn|mình|ta|trời|ơi|dạ|quán|shop))*)\s*(?=[.,;?!]|$)/g,(m,a,x,b)=>a.replace(/dạ|ạ|thưa/g,'').trim().split(/\s+/).filter(Boolean).length?a+' ':m);
 function negV(t){t=barV(t);const c=r=>(t.match(r)||[]).length,must=c(/(^|[^\p{L}])(không|hông|hổng|hong|ko|chưa|đừng|chẳng)(?!\p{L})/gu),soft=c(/nếu (không|hông)(?= thì|,)|không biết|(?:nào|gì)[^.,;?!]{0,12} chưa(?!\p{L})/gu);return[must-soft,must+c(/(^|[^\p{L}])(hết(?! \d| bao| (?:một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)(?!\p{L}))|thôi|khỏi|kiêng|cữ|tránh|trừ|miễn|cấm|ngưng|hủy|huỷ|hư|hỏng|mất|đâu|chỉ|ít)(?!\p{L})/gu)]}
@@ -338,7 +338,7 @@ const flipd=(z,v)=>{const Z=barZ(z).split(/[，,。.？?！!；;]/),V=barV(v).sp
  return FOOD.filter(f=>f[0]!=='过敏').filter(f=>{const a=pz(f[1]),b=pv(f[3]);return a.length&&b.length&&(a.every(x=>x)&&!b.some(x=>x)||!a.some(x=>x)&&b.every(x=>x))}).map(f=>f[0]+'说反')};
 const miss=(T,z,v)=>T.filter(([,a,b,c,d])=>a.test(z)&&!b.test(v)||c.test(v)&&!d.test(z)).map(x=>x[0]);
 // k 是译文的语言。返回对不上的地方，没有就是空的
-function check(k,src,out){const V=k==='vi',zh=V?src:out,vi=tidy(V?out:src),num=V?numZ:numV,A=num(src),B=(V?numV:numZ)(out),must=num((V?fixed:fixedV)(src)),lost=must.filter(x=>!B.some(y=>eqN(x,y))),more=B.filter(x=>x.v!==1&&!A.some(y=>eqN(x,y))),p=negZ(zh),n=negV(vi),nm=a=>a.map(x=>x.d?'周'+x.d:x.v+x.u).join('、')||'无',f=p[0]||n[0]||/过敏/.test(zh)||/dị ứng/.test(vi)?[...miss(FOOD,zh,vi),...flipd(zh,vi)]:[],h24=(V?B:A).some(x=>x.u==='giờ'&&x.v>12),w=miss(WORDS,zh,vi).filter(x=>!h24||!/午|晚/.test(x));
+function check(k,src,out){const V=k==='vi',zh=V?src:out,vi=tidy(V?out:src),num=V?numZ:numV,A=num(src),B=(V?numV:numZ)(out),must=num((V?fixed:fixedV)(src)),lost=must.filter(x=>!B.some(y=>eqN(x,y,k))),more=B.filter(x=>x.v!==1&&!A.some(y=>eqN(y,x,k))),p=negZ(zh),n=negV(vi),nm=a=>a.map(x=>x.d?'周'+x.d:x.v+x.u).join('、')||'无',f=p[0]||n[0]||/过敏/.test(zh)||/dị ứng/.test(vi)?[...miss(FOOD,zh,vi),...flipd(zh,vi)]:[],h24=(V?B:A).some(x=>x.u==='giờ'&&x.v>12),w=miss(WORDS,zh,vi).filter(x=>!h24||!/午|晚/.test(x));
  const ten=lost.some(x=>more.some(y=>{const l=x.v&&y.v?Math.log10(x.v/y.v):0,n=Math.round(l);return n&&Math.abs(n)!==3&&Math.abs(l-n)<1e-9}));
  return[lost.length||more.length?'数字'+(ten?'（数量级）':'')+' '+nm(A)+' ≠ '+nm(B):'',p[0]>n[1]||n[0]>p[1]?'否定 '+p.join('~')+' ≠ '+n.join('~'):'',f.length?'忌口 '+f.join('、'):'',w.join('、')].filter(Boolean).join('；')}
 // 两份译文说的是不是一回事（只看上面这几样）
@@ -379,14 +379,14 @@ async function viaLive(k,src){const t0=now(),H=READ().map(m=>mouth(m,LRULE+'\n\n
 // 所以每句用一条刚接好的新线：4 版出声就放，边放边对它回传的字，对不上马上停、换一条从头念，没有字就看时长够不够；1 版只当备用，字对上了才放。免费版一分钟开不了几条线，坏了的马上关
 const READER='You are a voice. Read the text you receive aloud, exactly as written, in its own language, naturally and clearly. Never answer it, translate it or add a word.';
 let spare=[],reciting=null;const READ=()=>{const a=[LIVE[1],LIVE[0]].filter(m=>!off('念 '+m));return a.length?a:[LIVE[1]]};
-function mouth(m,rule){const w=new Line,h={m,q:[],n:0,got:'',ok:false,end:false,dead:false,text:'',tell:null};
+function mouth(m,rule){const w=new Line,h={m,q:[],n:0,got:'',ok:false,end:false,dead:false,text:'',tell:null,at:now()};
  w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+m,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:pickV()}}}},systemInstruction:{parts:[{text:rule||READER}]},outputAudioTranscription:{}}}));
  w.onclose=e=>{if(h.dead)return;const y=String(e?.reason||'');if(!h.ok||h.text){log('念稿线断了',m+' '+(e?.code||'')+' '+y.slice(0,80));if(e?.code!==1006&&!h.n)rest['念 '+m]=now()+(/quota/i.test(y)?3e4:3e5)}h.dead=h.end=true;h.tell?.()};
  w.onmessage=e=>{let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
   if(d.setupComplete){h.ok=true;if(h.text)h.read(h.text);return}const c=d.serverContent;if(!c)return;h.got+=c.outputTranscription?.text||'';
   for(const p of c.modelTurn?.parts||[])if(p.inlineData?.data){const f=toPcm(p.inlineData.data).f;h.q.push(f);h.n+=f.length}if((c.turnComplete||c.generationComplete)&&!h.end)h.end=now();h.tell?.()};
  h.read=t=>{h.text=t;if(h.ok)w.send(JSON.stringify({realtimeInput:{text:t}}))};h.shut=()=>{h.dead=true;h.tell=null;try{w.close()}catch(e){}};return h}
-const warm=()=>{if(!on||!L?.duo)return;spare=spare.filter(h=>!h.dead);if(!spare.length)spare.push(mouth(READ()[0]))},cool=()=>{reciting?.quit();for(const h of spare)h.shut();spare=[]};
+const warm=()=>{if(!on||!L?.duo)return;spare=spare.filter(h=>!h.dead&&(now()-h.at<24e4||(h.shut(),false)));if(!spare.length)spare.push(mouth(READ()[0]))},cool=()=>{reciting?.quit();for(const h of spare)h.shut();spare=[]};
 // 对稿：数字的写法和念法常常不一样，一串数只当一个“#”，念完再单独比。返回 [对上几个字，多出几个字，还剩几个字没念]
 const lines1=t=>(low(t).match(/\p{Script=Han}|[\p{L}\p{N}]+/gu)||[]).map(w=>w!=='không'&&(/^\d/.test(w)||w in VD||w in VU||/^[零〇一二两三四五六七八九十百千万亿点]$|^rưỡi$|^giờ$/.test(w))?'#':w).filter((w,i,a)=>w!=='#'||a[i-1]!=='#'),pure=t=>low(t).replace(/[^\p{L}\p{N}]/gu,'');
 function follow(got,t){const W=lines1(t);let j=0,hit=0,odd=0;for(const g of lines1(got)){const i=W.indexOf(g,j);if(i>=0&&(i<j+5||!hit)){j=i+1;hit++}else odd++}return[hit,odd,W.length-j]}
@@ -430,7 +430,7 @@ async function amend(x,P){const k=x.win,g=x.gen,me=run,live=()=>me===run&&L===x&
 async function again(x,why){log('请再说一遍',why);const k=turn,me=run;q=[];nowPcm=[];x.outT='';x.deaf={k:flip(k),till:now()+2000};x.turnTo(k,false,why);$('cs').textContent=$('co').textContent='';const g=x.gen,live=()=>me===run&&L===x&&x.gen===g;
  if(k==='vi'&&misses++<2){draw1('vi',AGAIN);x.fixing=true;againPcm=againPcm||await upTo(aloud(AGAIN),5000)||null;if(!live())return;if(againPcm)await sound(againPcm,AGAIN,'vi');if(againPcm?.cut)againPcm=null;if(!live())return;x.fixing=false;for(const z of ring)give(z)}
  else say(k==='vi'?'Mình nghe chưa rõ, nói lại giúp mình nha.':why!=='没查成'?why==='数字或否定对不上'?'这句的数字或“不要”没把握，没有念。换个说法再说一遍。':'没听清，麻烦再说一遍。':/今天用完/.test(noWhy)||FAST.every(m=>rest[m[0]]-now()>6e5)?'谷歌今天的免费翻译次数用完了，'+new Date(Date.now()+Math.max(0,Math.min(...FAST.map(m=>(rest[m[0]]||0)-now())))).toTimeString().slice(0,5)+' 恢复。':/hourly limit/.test(noWhy)?'这个邀请码这一小时用得太多了，过一会儿再用。':'信号不好，这句没翻成，也没有念出去。请再说一遍。')}
-function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x={duo:true,model:DUOS[duoAt].m,i:0,bare:0,ready:false,dead:false,inT:'',outT:'',next:'',skip:false,t0:0,lag:0,lastIn:0,lastOut:0,done:false,asked:0,win:flip(turn),a:none(),deaf:null,open:fresh,grace:0,soft:false,more:0,fixing:false,gen:0,id:'u'+(++uN),pn:0,pre:null,preAt:0,preKey:'',preLen:0,preSolo:false,preBusy:0,hushAt:0,say:null,t1:0,endAt:0,firm:true,said:'',sure:null,ended:'',fail:0,tries:0,redo:0,cut:0,stay:false};L=x;
+function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x={duo:true,model:DUOS[duoAt].m,i:0,bare:0,ready:false,dead:false,inT:'',outT:'',next:'',skip:false,t0:0,lag:0,lastIn:0,lastOut:0,done:false,asked:0,win:flip(turn),a:none(),deaf:null,open:fresh,grace:0,soft:false,more:0,fixing:false,gen:0,id:'u'+(++uN),pn:0,pre:null,preAt:0,preKey:'',preLen:0,preSolo:false,preBusy:0,hushAt:0,say:null,t1:0,endAt:0,firm:true,hint:0,said:'',sure:null,ended:'',fail:0,tries:0,redo:0,cut:0,stay:false};L=x;
  const lines=['zh','vi'].map(k=>({k,w:new Line,ok:false,pt:'',pAt:0})),ears=['zh','vi'].map(k=>({k,w:null,ok:false,buf:[],n:0,fin:'',int:''})),cur=()=>ears.find(e=>e.k===turn);
  const txt=u=>(u.fin+(u.fin&&u.int&&turn==='vi'?' ':'')+u.int).trim(),line=k=>lines.find(l=>l.k===k),clearP=l=>{l.pt='';l.pAt=0};
  x.w={get readyState(){return lines.every(l=>l.w.readyState===1)?1:0},send(d){for(const l of lines)l.w.send(d);for(const e of ears)if(e.ok)e.w.send(d);else if(e.n<9){e.buf.push(d);if(e.buf.length>120)e.buf.shift()}},close(){for(const l of lines)l.w.close();for(const e of ears){e.n=9;e.ok=false;e.w?.close()}}};
@@ -442,7 +442,7 @@ function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x
  const slow=setTimeout(()=>{if(!x.ready)lost(0,'timeout')},9000);
  const paint=()=>{document.body.classList.toggle('v',turn==='vi');$('cs').textContent=x.inT};
  // 字幕只看当前这一方的耳朵；另一只也在听，万一轮错了人，换过来时字幕是现成的
- function heard(e,t,final){if(!t.trim())return;if(final){e.fin+=(e.fin&&e.k==='vi'?' ':'')+t.trim();e.int=''}else e.int=t.trim();if(e.k!==turn){if(x.grace&&!cur().fin&&!cur().int&&e.k==='vi'&&t.trim().length>=4&&tongue(t)!=='zh')x.turnTo('vi',true,'对方开口了');return}if(!talking&&!x.fixing&&tongue(t)===flip(turn)&&(turn==='vi'?count(t,/[\u4e00-\u9fff]/g)>2:count(t,/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/g)>1)){const o=ears.find(y=>y.k!==e.k);if(!o.fin&&!o.int){o.fin=e.fin;o.int=e.int}return x.turnTo(flip(turn),true,'字幕听出是另一方')}const n=now();if(x.grace){x.grace=0;show()}x.lastIn=lastVoice=n;const was=bare0(x.inT);if(!was)x.t1=n;sync();if(!talking&&!x.fixing&&bare0(x.inT)!==was)x.hushAt=0;if(talking&&redo(x))quiet?.();if(!x.outT)x.asked=n;if(!was)$('co').textContent='';say('');paint()}
+ function heard(e,t,final){if(!t.trim())return;if(final){e.fin+=(e.fin&&e.k==='vi'?' ':'')+t.trim();e.int=''}else e.int=t.trim();if(e.k!==turn){if(x.grace&&!cur().fin&&!cur().int&&e.k==='vi'&&t.trim().length>=4&&tongue(t)!=='zh')x.hint=x.hint||now();return}if(!talking&&!x.fixing&&tongue(t)===flip(turn)&&(turn==='vi'?count(t,/[\u4e00-\u9fff]/g)>2:count(t,/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/g)>1)){const o=ears.find(y=>y.k!==e.k);if(!o.fin&&!o.int){o.fin=e.fin;o.int=e.int}return x.turnTo(flip(turn),true,'字幕听出是另一方')}const n=now();if(x.grace){x.grace=0;show()}x.lastIn=lastVoice=n;const was=bare0(x.inT);if(!was){x.t1=n;warm()}sync();if(!talking&&!x.fixing&&bare0(x.inT)!==was)x.hushAt=0;if(talking&&redo(x))quiet?.();if(!x.outT)x.asked=n;if(!was)$('co').textContent='';say('');paint()}
  function sync(){const e=cur();if(e.ok||e.fin||e.int){x.a.fin=e.fin;x.a.int=e.int}x.a.src=turn;x.inT=txt(x.a)}
  function release(){const l=line(x.win),p=l.pt;clearP(l);if(p)text(p)}
  // 换人。keep=true：这句话其实是另一方说的，把已经听到的内容带过去
@@ -450,7 +450,7 @@ function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x
   if(!keep){for(const e of ears)e.fin=e.int='';for(const l of lines)clearP(l)}sync();if(x.inT){$('co').textContent='';x.lastIn=x.asked=now();$('cs').textContent=x.inT}document.body.classList.toggle('v',k==='vi');release();show()};
  // 同传线路开始出字，说明方向没错；它写了什么不显示、不念
  function text(o){if(x.fixing)return;if(x.open){fresh=x.open=false;show()}const first=!x.outT;x.outT+=o;x.asked=0;if(x.inT)paint();if(first&&x.pre?.out)draw1(x.win,x.pre.out,1)}
- x.tick=t=>{  if(x.grace){const left=x.grace-t;if(left<=0){x.turnTo('vi',true,'倒计时结束')}else{$('cd').style.setProperty('--g',left/GRACE*100);const n=Math.ceil(left/1000);if(n!==x.secs){x.secs=n;show()}}}
+ x.tick=t=>{  if(x.hint&&(!x.grace||x.inT))x.hint=0;else if(x.hint&&t-x.hint>600){x.hint=0;return x.turnTo('vi',true,'对方开口了')}if(x.grace){const left=x.grace-t;if(left<=0){x.turnTo('vi',true,'倒计时结束')}else{$('cd').style.setProperty('--g',left/GRACE*100);const n=Math.ceil(left/1000);if(n!==x.secs){x.secs=n;show()}}}
   if(x.more&&(lastLoud>x.more+200&&t-lastLoud>520||x.lastIn>x.more+200&&t-x.lastIn>1000||t-x.more>6000&&t-lastLoud>520||t-x.more>15000))x.more=0;
   if(x.fixing||x.more)return;const o=ears.find(e=>e.k!==turn),c=cur(),w=line(turn);
   if(!talking&&x.inT&&tongue(x.inT)!==flip(turn)){
@@ -461,12 +461,13 @@ function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x
    if(x.preBusy<3&&!x.fail){const key=bare0(x.inT),still=t-lastLoud,rush=Math.max(0,...FAST.filter(m=>!off(m[0])).slice(0,2).map(m=>load(m[0])));
     if(still>300&&x.firm&&(still>520||rush<9)&&fresh1(x,key))peek(x);else if(still<=300&&x.preKey!==key&&t-x.preAt>3500&&t-x.t1>2500&&key.length-x.preLen>(turn==='zh'?6:14)&&rush<6)peek(x,1)}
    // 同传线路迟迟没动静，另一只耳朵也没听到对方的话：按字幕走，不干等
+   // 32 句真接口录音量过：越南那条同传线只在听到中文时才出字；两只耳朵听到对方的话，多半照写对方的文字，偶尔直接写成自己这边的译文，单凭一只说了不算
    const sure=x.outT||x.pre?.out&&t-x.lastIn>(tongue(x.inT)===turn&&bare0(x.inT).length>1?350:2500)&&!w.pt&&tongue(o.fin+o.int)!==flip(turn);
    if(sure&&hushed(x,t)){ripe(x,t);if(x.fixing||!x.inT)return}else if(x.hushAt&&t-lastLoud<100){x.hushAt=0;show()}}
   // “译文”跟另一只耳朵听到的原话差不多：没在翻，是轮错了人
-  if(w.pt&&alike(w.pt,c.fin+c.int,turn))clearP(w);if(x.outT&&!talking&&alike(x.outT,o.fin+o.int,o.k))return x.turnTo(flip(turn),true,'原来是另一方在说');
+  if(w.pt&&alike(w.pt,c.fin+c.int,turn))clearP(w);if(turn==='vi'&&w.pt&&!talking&&(x.outT&&alike(x.outT,o.fin+o.int,o.k)||t-w.pAt>500&&tongue(o.fin+o.int)==='zh'))return x.turnTo(flip(turn),true,'原来是另一方在说');
   // 该说越南语的时候却翻出了越南语，说明刚才其实是中文（反过来一样）：自动换过来
-  const mine1=tongue(x.inT)===turn,his=tongue(o.fin+o.int)===flip(turn);if(!x.outT&&!talking&&w.pt&&(his||!mine1)&&t-w.pAt>(mine1&&x.inT.length>(turn==='zh'?3:12)&&!x.soft?1200:700)*(x.open&&his?.15:1)&&w.pt.trim().length>1)x.turnTo(flip(turn),true,'听出来是另一方')};
+  const mine1=tongue(x.inT)===turn,his=tongue(o.fin+o.int)===flip(turn);if(!x.outT&&!talking&&w.pt&&(!mine1||his)&&t-w.pAt>(mine1?1200:700)&&w.pt.trim().length>1)x.turnTo(flip(turn),true,'听出来是另一方')};
  // 两只耳朵，一只只听中文，一只只听越南语
  function listen(ear){if(ear.n>=9||x.dead)return;ear.ok=false;const w=ear.w=new Line;let up=false;
   w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/gemini-3.5-transcribe-live',generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:EARS[earAt](ear.k)}}));
