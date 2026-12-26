@@ -3,11 +3,12 @@
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0d1514;color:#f3f6f1;font:16px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;padding:16px;max-width:760px;margin:0 auto}
 h1{font-size:22px;margin:0 0 6px}p{margin:0 0 10px;color:#a9b8b2}button{font:inherit;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:#fff;color:#111;font-weight:600;margin:0 8px 8px 0}button.b{background:#25332e;color:#fff}button:disabled{opacity:.5}
-iframe{width:100%;height:300px;border:1px solid #2b3a35;border-radius:16px;background:#0d1514;margin:8px 0}#sum{color:#fff;font-size:18px;font-weight:600;white-space:pre-line}
+iframe{width:100%;height:300px;border:1px solid #2b3a35;border-radius:16px;background:#0d1514;margin:8px 0}form{margin:0 0 12px}label{display:block;margin:0 0 4px}input{font:inherit;min-height:48px;width:220px;max-width:60%;padding:0 14px;border:1px solid #2b3a35;border-radius:14px;background:#0a1110;color:#fff;margin-right:8px}#sum{color:#fff;font-size:18px;font-weight:600;white-space:pre-line}
 .r{border-top:1px solid #2b3a35;padding:10px 0}.r b{display:block}.r.ok b::before{content:"✓ ";color:#2fc48f}.r.no b::before{content:"✗ ";color:#ff6b5a}.r span{display:block;font-size:14px;color:#a9b8b2;overflow-wrap:anywhere}.r .bad{color:#ff9d90}summary{padding:10px 0;color:#a9b8b2;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#a9b8b2;margin:0}
 </style></head><body>
 <h1>翻译回归测试 <small id="pg" style="font-size:14px;font-weight:400;color:#a9b8b2"></small></h1>
-<p>把 32 句录好的话放进真正的翻译页面，用你自己的谷歌密钥或邀请码跑一遍，逐句对答案。全程出声，大约 8 分钟，会用掉一点谷歌额度。先在翻译页面填好密钥或邀请码，再来这里。</p>
+<p>把 32 句录好的话放进真正的翻译页面，用你自己的谷歌密钥或邀请码跑一遍，逐句对答案。全程出声，大约 8 分钟，会用掉一点谷歌额度。翻译页面里存过密钥或邀请码的，直接点下面的按钮。</p>
+<form id="pf" hidden><label for="pw">试用邀请码</label><input id="pw" type="password" name="passcode" autocomplete="off" placeholder="试用邀请码"><button>保存</button><p id="pr" role="status"></p></form>
 <button id="one">先跑原来出错那句</button><button id="all" class="b">全部跑完</button><button id="cp" class="b" hidden>复制报告</button>
 <div id="sum" role="status"></div><div id="box"></div><div id="out"></div>
 <script>
@@ -47,6 +48,10 @@ async function run(list){if(busy)return;busy=true;for(const b of['one','all'])$(
  catch(e){$('sum').textContent='没跑成：'+e.message}
  // 测试产生的记录不留在你的对话记录里
  if(bak===null)localStorage.removeItem('fy-hist');else localStorage.setItem('fy-hist',bak);busy=false;for(const b of['one','all'])$(b).disabled=false}
+// 这台设备还没存过密钥或邀请码：先填一次，存法和翻译页面一样
+const has=k=>{try{return!!JSON.parse(localStorage.getItem(k)||'""')}catch(e){return false}};$('pf').hidden=has('fy-key')||has('fy-inv');
+$('pf').onsubmit=async e=>{e.preventDefault();const v=$('pw').value.trim();if(!/^[\w-]{8,60}$/.test(v))return $('pr').textContent='邀请码不对，再检查一下。';$('pr').textContent='正在检查…';
+ try{const q=await fetch('https://fanyi-server.vercel.app/api/token',{method:'POST',headers:{'Content-Type':'application/json','x-invite':v},body:'{}'});if(!q.ok)return $('pr').textContent=q.status===401?'邀请码不对，再检查一下。':'没连上（'+q.status+'），过一会儿再试。';localStorage.setItem('fy-inv',JSON.stringify(v));$('pw').value='';$('pf').hidden=true;$('sum').textContent='邀请码存好了，可以开始测。'}catch(x){$('pr').textContent='没连上，看一下网络再试。'}};
 $('pg').textContent=PAGE;$('one').onclick=()=>run([0]);$('all').onclick=()=>run(PICK);
 $('cp').onclick=async()=>{const t=$('sum').textContent+'\n\n'+rep.map(r=>[(r.ok?'✓ ':'✗ ')+r.id+' ['+r.ids+']','原话 '+r.text,'听写 '+r.src,'同传草稿 '+(r.dok?'':'(错) ')+r.draft,'先念出口的 '+(r.sok?'':'(错) ')+r.spoke,'最后记下的 '+(r.out||r.msg),'开口 '+s1(r.ms),...r.log].join('\n')).join('\n\n');try{await navigator.clipboard.writeText(t);$('cp').textContent='已复制'}catch(e){$('cp').textContent='复制失败，再点一次'}setTimeout(()=>$('cp').textContent='复制报告',2000)};
 }
