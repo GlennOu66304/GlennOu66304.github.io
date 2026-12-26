@@ -419,7 +419,7 @@ function side(k,a,b,s){const n=k==='vi'?numV:numZ,m=k==='vi'?numZ:numV,A=n(a),B=
  const has=l=>l.length>0&&l.every(u=>S.some(v=>eq(u,v)));const v=has(x)-has(y);return v>0?'a':v<0?'b':''}
 // 两份中文听写差得多不多：语气词、数字写法不算，差两个字以上才算
 const apart=(a,b)=>{if(numZ(a).length!==numZ(b).length)return true;const f=t=>[...t.replace(/这道|这个/g,'这').replace(/[^一-鿿]|[呢啊吧呀嘛了的那嗯哦就零一二两三四五六七八九十百千万]/g,'')],A=f(a),B=f(b);let p=[...B.keys(),B.length];for(let i=1;i<=A.length;i++){const q=[i];for(let j=1;j<=B.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(A[i-1]!==B[j-1]));p=q}return p[B.length]>=2};
-function ripe(x,t){const P=x.pre,key=bare0(x.inT);if(!x.hushAt){x.hushAt=t;x.fail=x.tries=0;show()}
+function ripe(x,t){const P=x.pre,key=bare0(x.inT);if(!x.hushAt){x.hushAt=t;x.tries=0;show()}
  const v=x.vote(t);if(v==='again')return again(x,'听到两种说法');if(v)return;
  if(P&&bare0(P.src)===key){if(x.want>P.n&&t-x.wantAt<2200)return;if(P.out)amend(x,P);else if(P.why)again(x,P.why);else if(t-x.lastIn>2000)again(x,'听不准');return}// 听不准时多等一会儿，他可能只是话说到一半
  if(fresh1(x,key)){if(x.firm)peek(x)}else if(x.fail){if(x.tries++<1){x.fail=0;peek(x)}else return again(x,'没查成')}
@@ -454,7 +454,8 @@ function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x
  const slow=setTimeout(()=>{if(!x.ready)lost(0,'timeout')},9000);
  const paint=()=>{document.body.classList.toggle('v',turn==='vi');$('cs').textContent=x.inT};
  // 字幕只看当前这一方的耳朵；另一只也在听，万一轮错了人，换过来时字幕是现成的
- function heard(e,t,final){if(!t.trim())return;if(final){e.fin+=(e.fin&&e.k==='vi'?' ':'')+t.trim();e.int=''}else e.int=t.trim();if(e.k!==turn&&!(alone()&&tongue(t)===turn)){if(final&&turn==='zh')x.late=1;if(x.grace&&!cur().fin&&!cur().int&&e.k==='vi'&&t.trim().length>=4&&tongue(t)!=='zh')x.hint=x.hint||now();return}if(!talking&&!x.fixing&&tongue(t)===flip(turn)&&(turn==='vi'?count(t,/[\u4e00-\u9fff]/g)>2:count(t,/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/g)>1)){const o=ears.find(y=>y.k!==e.k);if(!o.fin&&!o.int){o.fin=e.fin;o.int=e.int}return x.turnTo(flip(turn),true,'字幕听出是另一方')}const n=now();if(x.grace){x.grace=0;show()}x.lastIn=lastVoice=n;const was=bare0(x.inT);if(!was){x.t1=n;warm()}sync();if(!talking&&!x.fixing&&bare0(x.inT)!==was)x.hushAt=0;if(talking&&redo(x))quiet?.();if(!x.outT)x.asked=n;if(!was)$('co').textContent='';say('');paint()}
+ // 量过 32 句真录音：说中文时，越南语那只耳朵 25 句里 25 句写出过汉字（有时只在中途，定稿又改成译文）；说越南语时，它一个汉字都没写过。中文那只反过来也一样
+ function heard(e,t,final){if(!t.trim())return;if(tongue(t)===flip(e.k)&&(e.k==='vi'?count(t,/[一-鿿]/g)>2:count(t,/[ăâđêôơưĂÂĐÊÔƠƯẠ-ỹ]/g)>1))x.is=flip(e.k);if(final){e.fin+=(e.fin&&e.k==='vi'?' ':'')+t.trim();e.int=''}else e.int=t.trim();if(e.k!==turn&&!(alone()&&tongue(t)===turn)){if(final&&turn==='zh')x.late=1;if(x.grace&&!cur().fin&&!cur().int&&e.k==='vi'&&t.trim().length>=4&&tongue(t)!=='zh')x.hint=x.hint||now();return}if(!talking&&!x.fixing&&tongue(t)===flip(turn)&&(turn==='vi'?count(t,/[\u4e00-\u9fff]/g)>2:count(t,/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/g)>1)){const o=ears.find(y=>y.k!==e.k);if(!o.fin&&!o.int){o.fin=e.fin;o.int=e.int}return x.turnTo(flip(turn),true,'字幕听出是另一方')}const n=now();if(x.grace){x.grace=0;show()}x.lastIn=lastVoice=n;const was=bare0(x.inT);if(!was){x.t1=n;warm()}sync();if(bare0(x.inT)!==was){x.fail=0;if(!talking&&!x.fixing)x.hushAt=0}if(talking&&redo(x))quiet?.();if(!x.outT)x.asked=n;if(!was)$('co').textContent='';say('');paint()}
  const alone=()=>{const c=cur();return!c.ok&&!c.fin&&!c.int};
  function sync(){const y=ears.find(e=>e.k!==turn),e=alone()&&tongue(y.fin+y.int)===turn?y:cur();if(e.ok||e.fin||e.int){x.a.fin=e.fin;x.a.int=e.int}x.a.src=turn;x.inT=txt(x.a)}
  x.other=key=>{const t=ears.filter(e=>e.k!==turn).map(txt)[0],b=bare0(t);return tongue(t)==='zh'&&!mixed(t)&&b!==key&&b.length>key.length*.6?t:''};
@@ -464,7 +465,7 @@ function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x
  function release(){const l=line(x.win),p=l.pt;clearP(l);if(p)text(p)}
  // 换人。keep=true：这句话其实是另一方说的，把已经听到的内容带过去
  x.turnTo=(k,keep,why)=>{log('轮到'+(k==='zh'?'中文':'越南语'),why);turn=k;fresh=x.open=false;x.gen++;x.id='u'+(++uN);x.pre=x.say=x.sure=null;x.said=x.voted=x.usedB='';x.late=x.want=0;x.fail=x.redo=0;x.preKey='';x.preLen=x.preBusy=0;x.preSolo=false;x.preAt=0;x.hushAt=0;x.grace=x.more=0;x.soft=false;x.fixing=false;x.win=flip(k);x.a=none();x.outT='';x.asked=0;
-  if(!keep){for(const e of ears)e.fin=e.int='';for(const l of lines)clearP(l)}sync();if(x.inT){$('co').textContent='';x.lastIn=x.asked=now();$('cs').textContent=x.inT}document.body.classList.toggle('v',k==='vi');release();show()};
+  if(!keep){x.is='';for(const e of ears)e.fin=e.int='';for(const l of lines)clearP(l)}sync();if(x.inT){$('co').textContent='';x.lastIn=x.asked=now();$('cs').textContent=x.inT}document.body.classList.toggle('v',k==='vi');release();show()};
  // 同传线路开始出字，说明方向没错；它写了什么不显示、不念
  function text(o){if(x.fixing)return;if(x.open){fresh=x.open=false;show()}const first=!x.outT;x.outT+=o;x.asked=0;if(x.inT)paint();if(first&&x.pre?.out)draw1(x.win,x.pre.out,1)}
  x.tick=t=>{  if(x.hint&&(!x.grace||x.inT))x.hint=0;else if(x.hint&&t-x.hint>600){x.hint=0;return x.turnTo('vi',true,'对方开口了')}if(x.grace){const left=x.grace-t;if(left<=0){x.turnTo('vi',true,'倒计时结束')}else{$('cd').style.setProperty('--g',left/GRACE*100);const n=Math.ceil(left/1000);if(n!==x.secs){x.secs=n;show()}}}
@@ -480,14 +481,14 @@ function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x
     if(still>300&&x.firm&&(still>520||rush<9)&&fresh1(x,key))peek(x);else if(still<=300&&x.preKey!==key&&t-x.preAt>3500&&t-x.t1>2500&&key.length-x.preLen>(turn==='zh'?6:14)&&rush<6)peek(x,1)}
    // 同传线路迟迟没动静就按字幕走，不干等：两只耳朵写的是同一种话，马上算数；另一只没动静或写成对方的话，多等一会儿，看同传是不是说换人了
    // 32 句真接口录音量过：越南那条同传线只在听到中文时才出字；两只耳朵听到对方的话，多半照写对方的文字，偶尔直接写成自己这边的译文，单凭一只说了不算
-   const mine0=tongue(x.inT)===turn&&bare0(x.inT).length>1,his0=tongue(o.fin+o.int),sure=x.outT||x.pre?.out&&t-x.lastIn>(!mine0?w.pt||his0===flip(turn)?1e9:2500:his0===turn?350:his0?w.pt&&line(x.win).ok||turn==='zh'&&lines.every(l=>l.ok)?1e9:1500:w.pt?1200:350);
+   const mine0=tongue(x.inT)===turn&&bare0(x.inT).length>1,his0=tongue(o.fin+o.int),sure=x.outT||x.fail&&mine0&&t-x.lastIn>600||x.pre?.out&&t-x.lastIn>(mine0&&x.is===turn?350:!mine0?w.pt||his0===flip(turn)?1e9:2500:his0===turn?350:his0?w.pt&&line(x.win).ok||turn==='zh'&&lines.every(l=>l.ok)?1e9:1500:w.pt?1200:350);
    if(sure&&hushed(x,t)){ripe(x,t);if(x.fixing||!x.inT)return}else if(x.hushAt&&t-lastLoud<100){x.hushAt=0;show()}}
   // “译文”跟另一只耳朵听到的原话差不多：没在翻，是轮错了人
-  if(w.pt&&alike(w.pt,c.fin+c.int,turn))clearP(w);if(turn==='vi'&&w.pt&&!talking&&(x.outT&&alike(x.outT,o.fin+o.int,o.k)||t-w.pAt>500&&tongue(o.fin+o.int)==='zh'))return x.turnTo(flip(turn),true,'原来是另一方在说');
+  if(w.pt&&alike(w.pt,c.fin+c.int,turn))clearP(w);if(turn==='vi'&&x.is!=='vi'&&w.pt&&!talking&&(x.outT&&alike(x.outT,o.fin+o.int,o.k)||t-w.pAt>500&&tongue(o.fin+o.int)==='zh'))return x.turnTo(flip(turn),true,'原来是另一方在说');
   // 该说越南语的时候却翻出了越南语，说明刚才其实是中文（反过来一样）：自动换过来
-  const mine1=tongue(x.inT)===turn,his=tongue(o.fin+o.int)===flip(turn);if(!x.outT&&!talking&&w.pt&&(!mine1||his&&line(x.win).ok)&&t-w.pAt>(mine1?1200:700)&&w.pt.trim().length>1)return x.turnTo(flip(turn),true,'听出来是另一方');
+  const mine1=tongue(x.inT)===turn,his=tongue(o.fin+o.int)===flip(turn);if(x.is!==turn&&!x.outT&&!talking&&w.pt&&(!mine1||his&&line(x.win).ok)&&t-w.pAt>(mine1?1200:700)&&w.pt.trim().length>1)return x.turnTo(flip(turn),true,'听出来是另一方');
   // 两只耳朵各写各的，同传又都没出声：量过的录音里，这样的多半是越南话（中文那只三次有一次会直接写成译文）
-  if(turn==='zh'&&mine1&&his&&!x.outT&&!w.pt&&!talking&&lines.every(l=>l.ok)&&t-x.lastIn>1500)x.turnTo('vi',true,'两只耳朵写的不一样')};
+  if(turn==='zh'&&x.is!=='zh'&&mine1&&his&&!x.outT&&!w.pt&&!talking&&lines.every(l=>l.ok)&&t-x.lastIn>1500)x.turnTo('vi',true,'两只耳朵写的不一样')};
  // 两只耳朵，一只只听中文，一只只听越南语
  function listen(ear){if(ear.n>=9||x.dead)return;ear.ok=false;const w=ear.w=new Line;let ok1=false;
   w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/gemini-3.5-transcribe-live',generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:EARS[earAt](ear.k)}}));
@@ -743,7 +744,7 @@ function price(){const t=$('co').textContent||$('cs').textContent,z=[$('co').tex
 new MutationObserver(price).observe($('co'),{childList:true,characterData:true,subtree:true});new MutationObserver(price).observe($('cs'),{childList:true,characterData:true,subtree:true});
 
 // —— 拍照翻译：拍一张，把上面的字翻成中文
-$('ver').textContent='版本：12 月 27 日 第 43 版';
+$('ver').textContent='版本：12 月 27 日 第 44 版';
 const PR=`你是翻译。用户是中国人，完全看不懂越南语。他会给你一张照片，或一段从照片里抄下来的越南文。把里面的文字全部翻译成简体中文：招牌、菜单、通知、包装、屏幕、小票、手写字都一样。
 规则：
 1. 每行的格式固定是：ymin xmin ymax xmax || 中文译文 || 越南语原文。最前面四个数字是这处原文在照片里的位置，0 到 1000 的整数（上、左、下、右），要紧贴原文；同一道菜的菜名和价格离得远时，只框菜名。中间必须是中文翻译，绝对不能是越南语；最后是照片上的原文，一字不差，带声调和价格。如果给你的是文字而不是照片，开头有四个数字就原样保留，没有就不写。
