@@ -395,7 +395,7 @@ const count1=t=>(t.match(/\p{Script=Han}|[\p{L}\p{N}]+/gu)||[]).length,nset=t=>J
 function recite(t,me={}){reciting?.quit();return new Promise(ok=>{const p={q:[],gen:0,rate:24000,done:false,tell:null,get f(){return glue(this.q)}},all=[];let A=null,i=0,over=0,at=0;const t0=now();me.quit=()=>{if(over===2)return;clearInterval(beat);for(const h of all)if(h===A&&full(h)&&!h.bad&&!h.dead&&h.m===LIVE[1]&&h.used<30){h.tell=null;h.text='';spare.push(h)}else h.shut();if(!over)ok(null);over=2;if(!p.done){p.done=true;p.tell?.()}if(reciting===me)reciting=null;warm()};reciting=me;
  const add=()=>{at=now();spare=spare.filter(h=>!h.dead);const k=spare.findIndex(h=>h.idle),h=k<0?mouth(READ()[0]):spare.splice(k,1)[0];h.tell=step;h.read(t);all.push(h)},full=h=>h.end&&(h.dead||now()-h.end>250),
   good=h=>{const[a,b]=follow(h.got,t),n=lines1(t).length,g=pure(h.got);if(h.n>0&&!h.got&&h.m===LIVE[1])return now()-(h.s0=h.s0||now())>120;return h.n>0&&b<=a&&(a>=2||a&&a>=n||g.length>=(/[\u4e00-\u9fff]/.test(g)?3:6)&&pure(t).startsWith(g))},
-  bad=h=>{if(h.bad)return true;const[a,b,c]=follow(h.got,t);if(b>2&&b>a*.4)h.bad='没照念';else if(full(h)){const s=h.n/24000,num=nset(h.got)!==nset(t);if(!h.got.trim()){if(h.m!==LIVE[1]||s<.15*count1(t))h.bad=s<.15*count1(t)?'没念完':'没回传字'}else if(c>2||c&&(num||s<.2*count1(t))||num&&s<.2*count1(t))h.bad='没念完';else if(num)log('念稿',h.m+' 数的写法不同 | '+h.got)}if(h.bad){log('念稿',h.m+' '+h.bad+' | '+h.got);if(h!==A)h.shut()}return!!h.bad};
+  bad=h=>{if(h.bad)return true;const[a,b,c]=follow(h.got,t);if(b>2&&b>a*.4)h.bad='没照念';else if(full(h)){const s=h.n/24000,num=nset(h.got)!==nset(t);if(!h.got.trim()){if(h.m!==LIVE[1]||s<.15*count1(t))h.bad=s<.15*count1(t)?'没念完':'没回传字'}else if(c>2||c&&(num||s<.2*count1(t)||lines1(t).slice(-c,-1).some(w=>/^(đừng|chưa|chẳng|chả|không|khỏi|不|别|没)$/.test(w)))||num&&s<.2*count1(t))h.bad='没念完';else if(num)log('念稿',h.m+' 数的写法不同 | '+h.got)}if(h.bad){log('念稿',h.m+' '+h.bad+' | '+h.got);if(h!==A)h.shut()}return!!h.bad};
  function step(){if(over===2)return;if(A&&bad(A)){A.shut();A=null;i=0;p.gen++;p.q=[];p.tell?.()}
   if(!A){A=all.find(h=>!bad(h)&&good(h))||null;i=0;if(A&&!over){over=1;log('念稿',A.m+' '+Math.round(now()-t0)+'ms 开口');ok(p)}}
   if(A){while(i<A.q.length)p.q.push(A.q[i++]);if(full(A)){p.done=true;p.tell?.();return me.quit()}p.tell?.();return}
@@ -420,7 +420,8 @@ function side(k,a,b,s){const n=k==='vi'?numV:numZ,m=k==='vi'?numZ:numV,A=n(a),B=
 // 两份中文听写差得多不多：语气词、数字写法不算，差两个字以上才算
 const apart=(a,b)=>{if(numZ(a).length!==numZ(b).length)return true;const f=t=>[...t.replace(/这道|这个/g,'这').replace(/[^一-鿿]|[呢啊吧呀嘛了的那嗯哦就零一二两三四五六七八九十百千万]/g,'')],A=f(a),B=f(b);let p=[...B.keys(),B.length];for(let i=1;i<=A.length;i++){const q=[i];for(let j=1;j<=B.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(A[i-1]!==B[j-1]));p=q}return p[B.length]>=2};
 function ripe(x,t){const P=x.pre,key=bare0(x.inT);if(!x.hushAt){x.hushAt=t;x.fail=x.tries=0;show()}
- if(P&&bare0(P.src)===key){if(x.want>P.n&&t-x.wantAt<2200)return;if(P.out){const v=x.vote(t);if(v==='again')return again(x,'听到两种说法');if(!v)amend(x,P)}else if(P.why)again(x,P.why);else if(t-x.lastIn>2000)again(x,'听不准');return}// 听不准时多等一会儿，他可能只是话说到一半
+ const v=x.vote(t);if(v==='again')return again(x,'听到两种说法');if(v)return;
+ if(P&&bare0(P.src)===key){if(x.want>P.n&&t-x.wantAt<2200)return;if(P.out)amend(x,P);else if(P.why)again(x,P.why);else if(t-x.lastIn>2000)again(x,'听不准');return}// 听不准时多等一会儿，他可能只是话说到一半
  if(fresh1(x,key)){if(x.firm)peek(x)}else if(x.fail){if(x.tries++<1){x.fail=0;peek(x)}else return again(x,'没查成')}
  if(t-x.hushAt>12000)again(x,'没查成')}
 // 已经开口了，定稿却跟刚才念的不一样，而且差在数字、否定、忌口、时间或左右上
