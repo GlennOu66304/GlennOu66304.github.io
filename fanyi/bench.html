@@ -6,7 +6,7 @@
 {const $=i=>document.getElementById(i),put=t=>{$('o').textContent+=t+'\n'},r0=x=>Math.round(x),wait=ms=>new Promise(r=>setTimeout(r,ms));let X=null;
 const N=+(/[?&]n=(\d+)/.exec(location.search)?.[1]||3),PAGE=(/[?&]p=([\w-]+\.html)/.exec(location.search)||[,'new.html'])[1];
 async function open(){if(X)return X;const h=await(await fetch('./'+PAGE+'?'+Date.now(),{cache:'no-store'})).text(),f=document.createElement('iframe');
- f.srcdoc=h.replace('globalThis.FY={','globalThis.FYX={gfetch,post,ask,judge,tts1,Line,LIVE,MODELS,VOICES,findAudio,toPcm,pickV,get MANNERS(){return MANNERS},get PLACE(){return PLACE},get MSCH(){return MSCH}};globalThis.FY={');
+ f.srcdoc=h.replace('globalThis.FY={','globalThis.FYX={gfetch,post,ask,tts1,Line,LIVE,MODELS,VOICES,findAudio,toPcm,pickV,get MANNERS(){return MANNERS},get PLACE(){return PLACE},get MSCH(){return MSCH}};globalThis.FY={');
  const up=new Promise(r=>f.onload=r);$('box').append(f);await up;return X=f.contentWindow.FYX}
 const SAY=['我还有没我还有没有其他的菜？要是没有的话呢，我想再点一份。不要辣椒。','这个太贵了，便宜一点可以吗？','明天早上八点半，我要去火车站。'];
 const TXT=['Mình còn món nào chưa ra không ạ?','Mình còn món nào nữa hông ạ? Dạ nếu hết rồi thì cho mình gọi thêm một phần nha. Không bỏ ớt giúp mình.'];
