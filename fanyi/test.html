@@ -14,7 +14,7 @@ iframe{width:100%;height:300px;border:1px solid #2b3a35;border-radius:16px;backg
 <script>
 {
 // 用法：不改产品代码。把 index.html 原样放进框里，只把麦克风换成录音，然后像用户一样点圆球
-// ?p=new.html 测别的版本；&n=0,5,9 只跑其中几条；&c=0 不跑对照组；&g=6000 每段之间歇几毫秒（免费额度一分钟开不了几条线）
+// ?p=new.html 测别的版本；&n=0,5,9 只跑其中几条；&c=0 不跑对照组；&g=20000 每段之间歇几毫秒（免费额度一分钟开不了几条线）；&n=28 是一次连线里连着聊 12 句
 const PAGE=(/[?&]p=([\w-]+\.html)/.exec(location.search)||[,'index.html'])[1],GAP=+(/[?&]g=(\d+)/.exec(location.search)?.[1]||0),PICK=/[?&]n=([\d,]+)/.exec(location.search)?.[1].split(',').map(Number);
 const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms)),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
 const RIG=()=>{const now=()=>performance.now(),md=navigator.mediaDevices,real=md?.getUserMedia?.bind(md);let C,D;const G={t1:0,out:[],fail:''};window.RIG=G;try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{G.clip=t}}})}catch(e){}
@@ -39,7 +39,7 @@ async function turn(w,t,ab){const q=i=>w.document.getElementById(i),old=new Set(
 function row(c,t,r){const d=el('div','r '+(r.ok?'ok':'no'));d.append(el('b','',c.id+(c.turns.length>1?' #'+(c.turns.indexOf(t)+1):'')),el('span','','原话：'+t.text),el('span','','听写：'+(r.src||'（没有）')),el('span',r.dok?'':'bad','同传草稿：'+(r.draft||'（没有）')),el('span',r.sok?'':'bad','先念出口的：'+(r.spoke||'（没念）')),el('span',r.ok?'':'bad','最后记下的：'+(r.out||r.msg||'（没有）')),el('span','','说完到开口：'+s1(r.ms)+(r.step[1]==null?'':'　（听写定稿 '+s1(r.step[0])+'，译文回来 '+s1(r.step[1])+'，声音备好 '+s1(r.step[2])+'）')));const m=el('details'),pre=el('pre','',r.log.join('\n'));m.append(el('summary','','过程记录 '+rep.length),pre);d.append(m);$('out').append(d);d.scrollIntoView({block:'nearest'})}
 function total(){const n=rep.length,a=rep.filter(r=>r.ok).length,b=rep.filter(r=>r.dok).length,m=rep.map(r=>r.ms),m2=m.filter(x=>x!=null).sort((x,y)=>x-y);$('sum').textContent=n?`最后对的 ${a}/${n} 句（${Math.round(a/n*100)}%）\n一开口就对的 ${rep.filter(r=>r.sok).length}/${n} 句\n同传草稿对的 ${b}/${n} 句（${Math.round(b/n*100)}%）\n说完到开口：一半在 ${s1(med(m))} 内，九成在 ${s1(m2[Math.floor(m2.length*.9)]??m2.at(-1))} 内\n复查过数字或否定的 ${rep.filter(r=>r.again).length} 句${rep.some(r=>r.calls.length)?`\n单次翻译回来：中位 ${s1(med(rep.flatMap(r=>r.calls.map(c=>c[1]))))}；合成到出声：中位 ${s1(med(rep.map(r=>r.step[2]!=null&&r.step[1]!=null?r.step[2]-r.step[1]:null)))}`:''}`:''}
 async function run(list){if(busy)return;busy=true;for(const b of['one','all'])$(b).disabled=true;$('out').textContent='';rep=[];$('sum').textContent='正在准备…';const bak=localStorage.getItem('fy-hist');
- try{const K=await(await fetch('./test/cases.json')).json(),L=list?K.filter((c,i)=>list.includes(i)):K;let w=await open();
+ try{const K=await(await fetch('./test/cases.json?'+Date.now())).json(),L=list?K.filter((c,i)=>list.includes(i)):K.filter(c=>!c.long);let w=await open();
   // 对照组：同一句话，不走语音，直接把整句中文交给同一个翻译模型，连问三次
   const c0=K[0].turns[0];if(w.FY&&!/[?&]c=0/.test(location.search))for(let i=0;i<3;i++){const t0=performance.now(),o=await w.FY.text('zh',c0.text);rep.text=(rep.text||[]).concat({out:o?.out||'',ms:performance.now()-t0,ok:judge1(c0,o?.out)})}
   for(const c of L){w.document.getElementById('end').click();await wait(200);w.document.getElementById('live').click();const T=Date.now()+15000;while(!/谁先说|请说中文/.test(w.document.getElementById('st').textContent)&&Date.now()<T)await wait(100);await wait(400);
