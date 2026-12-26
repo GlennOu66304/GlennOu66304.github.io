@@ -251,7 +251,7 @@ let L=null,mode='live',lnFail=0,handle='',srcs=new Set,q=[],playEnd=0,playWall=0
 // 边说边翻（圆球）：一只“耳朵”专管实时字幕和判断语言，两条同传线路各管一个方向
 // 4 版停顿后会吞掉开头几个字（谷歌已确认在查），一问一答不能用，所以 3.5 版排第一
 const DUOS=[{m:'gemini-3.5-live-translate-preview'},{m:'gemini-3.5-live-translate-preview',top:1},{m:'gemini-4-live-translate',top:1,tip:1},{m:'gemini-4-live-translate',top:1}];let duoAt=0,noDuo=false,earAt=0;
-const VOCAB={zh:['绥和','越南盾','冰奶咖啡','滴漏咖啡','茶叶','热茶','零食','海鲜','生蚝','河粉','扫码','现金','打包','不要糖','少冰','香菜','陈兴道','雄王','阮惠','黎利'],vi:['Tuy Hòa','Phú Yên','nghìn','chục','trăm','cà phê sữa đá','trà','hải sản','tính tiền','chuyển khoản','mang về']};
+const VOCAB={zh:['绥和','陈兴道','雄王','阮惠','黎利'],vi:['Tuy Hòa','Phú Yên','nghìn','chục','trăm','cà phê sữa đá','trà','hải sản','tính tiền','chuyển khoản','mang về']};
 const EARS=[k=>({languageCodes:[k==='zh'?'cmn-Hans-CN':'vi-VN'],customVocabulary:VOCAB[k]}),k=>({languageCodes:[k==='zh'?'cmn-Hans-CN':'vi-VN']}),()=>({languageCodes:[]})];
 let turn='zh',fresh=false;// fresh：刚打开，谁先说都行
 const GRACE=3000;// 你说完、念完后，留几秒给你补充，再换对方
@@ -273,6 +273,7 @@ const MANNERS=`You are the interpreter between a Chinese traveller in his thirti
 2. Go through what is left: every question, request, item, condition, reason, refusal and thanks.
 3. Say every one of them, in the same order, and nothing else. Never add a greeting, thanks, apology, promise, offer or detail that is not in "said". Never leave one out, not even a short one at the end.
 Carry over exactly: not, don't, without, no longer; allergies and what someone cannot eat; numbers, prices, times, dates, addresses, names; who does what. A count keeps its number and its unit: 一份 is "một phần", 两杯 is "hai ly", never "một chút" or "một ít". 万 is ten thousand, so change the unit: 两万五 = "hai mươi lăm nghìn", 四十万 = "bốn trăm nghìn", 一百六十万 = "một triệu sáu trăm nghìn"; never say "vạn". Write standard words: không, not hông or hổng. The other way round: "sáu mươi nghìn" = 六万, "hai trăm bốn mươi nghìn" = 二十四万. A drink that is 冰的 is chilled (lạnh); 加冰 and 冰块 are ice (đá). "amounts", if given, are the big numbers in "said", already converted correctly: use exactly those.
+For Chinese to Vietnamese, "other_ear" is what a second recogniser wrote for the same audio. "said" is normally the better one. Take a word from other_ear only where "said" has a gap, or a word that does not fit its own sentence. Numbers, prices and "not" always come from "said". Never translate both versions, never add them together.
 Return JSON:
 clear: false only if "said" does not show what was meant, or a number, price, time or yes/no in it is garbled. Otherwise true.
 out: the whole translation, short and spoken. Orders: name each item with its own count.
@@ -288,7 +289,7 @@ Into Vietnamese:
 - If he is angry or uses insults, keep his point firm and clear, drop the insult.
 Into Chinese:
 - Natural spoken Chinese that keeps the speaker's real tone: joking, polite, annoyed, selling something. Do not hide rudeness, a demand for money or a warning.
-- "other_ear", if given, is a rough Chinese version another system made from the same audio. It often adds words, drops the end or turns a "not" around. Use it only to choose between two readings of an unclear word in "said", never as a source.
+- "other_ear", if given here, is a rough Chinese version another system made from the same audio. It often adds words, drops the end or turns a "not" around. Use it only to choose between two readings of an unclear word in "said", never as a source.
 `;
 const MSCH={type:'OBJECT',properties:{clear:{type:'BOOLEAN'},out:{type:'STRING'}},required:['clear','out'],propertyOrdering:['clear','out']};
 // 开口前的核对：不再另问模型（免费额度一分钟只有 15 次），直接拿中文和越南语逐样比：
@@ -356,7 +357,7 @@ const amounts=(k,t)=>{t=t.replace(/\d{8,}/g,' ');const a=[...new Set((k==='vi'?n
 // 都对不上，就指着对不上的地方再问一遍；还是不行，宁可请他再说一次，也不念。solo：人还在说，先翻个大概给他看，只问一个
 let noWhy='';const FAST=[1,2,3,0,4].map(i=>MODELS[i]),flying={};
 async function duet(k,src,lit,solo,alive=()=>true){const past=(get('fy-hist',[]).find(h=>h.id===conv)?.turns||[]).slice(-8).map(h=>(h.k==='zh'?'Traveller: ':'Local: ')+h.src+' => '+h.out).join('\n'),
-  body=hint=>prep(MANNERS+PLACE,[{text:(past?'Conversation so far, context only:\n'+past+'\n\n':'')+(hint?hint+'\n\n':'')+JSON.stringify({direction:k==='vi'?'Chinese to Vietnamese':'Vietnamese to Chinese',said:src,...amounts(k,src),...(k==='zh'&&lit?{other_ear:lit}:{}),...pointing()})}],MSCH),
+  body=hint=>prep(MANNERS+PLACE,[{text:(past?'Conversation so far, context only:\n'+past+'\n\n':'')+(hint?hint+'\n\n':'')+JSON.stringify({direction:k==='vi'?'Chinese to Vietnamese':'Vietnamese to Chinese',said:src,...amounts(k,src),...(lit?{other_ear:lit}:{}),...pointing()})}],MSCH),
   fine=o=>typeof o.out==='string'&&(o.out.trim()?/[\u4e00-\u9fff]/.test(o.out)===(k==='zh'):o.clear===false),can=FAST.filter(m=>!off(m[0])).map((m,i)=>[m,(flying[m[0]]||0)*10+i]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]),pool=[...can,...can.slice(0,2)],bad=[];let dim=0;noWhy='';
  const soft=d=>!/数字|否定|忌口|左|右|天/.test(d),one=await new Promise(ok=>{let n=0,over=false,late=0,fixed=0,two=0;const b=body(''),end=v=>{if(over)return;if(!v&&!solo&&!n&&!two&&alive()&&pool.length){clearTimeout(late);two=1;go();if(n)return}over=true;clearTimeout(late);ok(v)},
    ask1=(m,q,tag)=>{n++;flying[m[0]]=(flying[m[0]]||0)+1;once(m,q,6000,fine).finally(()=>flying[m[0]]--).then(a=>{n--;if(over)return;
@@ -378,7 +379,7 @@ async function viaLive(k,src){const t0=now(),H=READ().map(m=>mouth(m,LRULE+'\n\n
 // 真接口上量过：4 版五十来次没有一次不照念，只是回传的字有时晚到、有时不来；1 版十次里有三次不照念，自己答起话来（“我去问一下厨房”）；3.8 版多半不回传字，不用。
 // 所以每句用一条刚接好的新线：4 版出声就放，边放边对它回传的字，对不上马上停、换一条从头念，没有字就看时长够不够；1 版只当备用，字对上了才放。免费版一分钟开不了几条线，坏了的马上关
 const READER='You are a voice. Read the text you receive aloud, exactly as written, in its own language, naturally and clearly. Never answer it, translate it or add a word.';
-let spare=[],reciting=null;const READ=()=>{const a=[LIVE[1],LIVE[0]].filter(m=>!off('念 '+m));return a.length?a:[LIVE[1]]};
+let spare=[],reciting=null;const RD1=()=>[LIVE[1],LIVE[0]].filter(m=>!off('念 '+m)),READ=()=>{const a=RD1();return a.length?a:[LIVE[1]]},first1=(...ps)=>new Promise(ok=>{let n=ps.length;for(const p of ps)p.then(z=>{if(z)ok(z);else if(!--n)ok(null)})});
 function mouth(m,rule){const w=new Line,h={m,q:[],n:0,got:'',ok:false,end:false,dead:false,text:'',tell:null,at:now()};
  w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+m,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:pickV()}}}},systemInstruction:{parts:[{text:rule||READER}]},outputAudioTranscription:{}}}));
  w.onclose=e=>{if(h.dead)return;const y=String(e?.reason||'');if(!h.ok||h.text){log('念稿线断了',m+' '+(e?.code||'')+' '+y.slice(0,80));if(e?.code!==1006&&!h.n)rest['念 '+m]=now()+(/quota/i.test(y)?3e4:3e5)}h.dead=h.end=true;h.tell?.()};
@@ -401,11 +402,11 @@ function recite(t,me={}){reciting?.quit();return new Promise(ok=>{const p={q:[],
   // 出声了却没有字，或者等了快一秒：不干等，再开一条
   const h=all.at(-1),slow=h.n>0&&!h.got?now()-(h.s0=h.s0||now())>300:now()-at>(h.got?1800:1200);if(slow&&!bad(h)){h.bad=h.n&&!h.got?'出声不回传字':'太慢';log('念稿',h.m+' '+h.bad);h.shut()}if(bad(h)&&all.length<4)return add();if(all.length>3&&bad(h)){p.cut=true;me.quit()}}
  const beat=setInterval(step,60);add()})}
-async function aloud(t,own,me){const t0=now();let p=own?await mine(t).catch(()=>null):null,w='自己的音色';if(!p){p=await recite(t,me);w='实时'}if(!p){p=await voice(t).catch(()=>null);w='合成'}if(p)log('声音好了',w+' '+Math.round(now()-t0)+'ms');return p}
+async function aloud(t,own,me={}){const t0=now();let p=own?await mine(t).catch(()=>null):null,w='自己的音色';if(!p){const a=(spare.some(h=>h.ok&&!h.dead)||RD1().length?recite(t,me):Promise.resolve(null)).then(z=>z&&[z,'实时']);let z=await Promise.race([a,wait(1700).then(()=>0)]);if(!z)z=await first1(a,voice(t).then(z=>z&&[z,'合成'],()=>null));if(z){[p,w]=z;if(w==='合成')me?.quit?.()}}if(p)log('声音好了',w+' '+Math.round(now()-t0)+'ms');return p}
 const upTo=(p,ms)=>Promise.race([p,wait(ms).then(()=>'')]);
 const draw1=(k,t,raw)=>{const c=$('co');c.lang=k==='zh'?'zh-CN':'vi';c.textContent=t;c.classList.toggle('raw',!!raw)};
 // 人一停顿就开始翻，说完那一刻多半已经有结果。以最后发出的那次为准，晚到的旧结果不要
-async function peek(x,solo){const g=x.gen,k=x.win,src=x.inT.trim(),n=++x.pn,key=bare0(src);x.preAt=now();x.preKey=key;x.preLen=key.length;x.preSolo=!!solo;x.preBusy++;const o=await duet(k,src,x.outT.trim(),solo,()=>L===x&&x.gen===g&&bare0(x.inT)===key);if(L!==x||x.gen!==g)return;x.preBusy--;if(!o){if(!solo&&x.preKey===key)x.fail++;return}
+async function peek(x,solo){const g=x.gen,k=x.win,src=x.inT.trim(),n=++x.pn,key=bare0(src);x.preAt=now();x.preKey=key;x.preLen=key.length;x.preSolo=!!solo;x.preBusy++;const o=await duet(k,src,k==='zh'?x.outT.trim():x.other(key),solo,()=>L===x&&x.gen===g&&bare0(x.inT)===key);if(L!==x||x.gen!==g)return;x.preBusy--;if(!o){if(!solo&&x.preKey===key)x.fail++;return}
  if(x.pre&&x.pre.n>n)return;x.pre={...o,n};log('翻译 '+n,(o.by||'')+' | '+src+' → '+(o.out||o.why||'听不准'));if(o.out&&x.outT&&!x.fixing)draw1(k,o.out,1)}
 // 这句还没人在翻：没问过，或者只问过一个大概
 const fresh1=(x,key)=>x.preKey!==key||x.preSolo&&!(x.pre&&bare0(x.pre.src)===key);
@@ -431,19 +432,23 @@ async function again(x,why){log('请再说一遍',why);const k=turn,me=run;q=[];
  if(k==='vi'&&misses++<2){draw1('vi',AGAIN);x.fixing=true;againPcm=againPcm||await upTo(aloud(AGAIN),5000)||null;if(!live())return;if(againPcm)await sound(againPcm,AGAIN,'vi');if(againPcm?.cut)againPcm=null;if(!live())return;x.fixing=false;for(const z of ring)give(z)}
  else say(k==='vi'?'Mình nghe chưa rõ, nói lại giúp mình nha.':why!=='没查成'?why==='数字或否定对不上'?'这句的数字或“不要”没把握，没有念。换个说法再说一遍。':'没听清，麻烦再说一遍。':/今天用完/.test(noWhy)||FAST.every(m=>rest[m[0]]-now()>6e5)?'谷歌今天的免费翻译次数用完了，'+new Date(Date.now()+Math.max(0,Math.min(...FAST.map(m=>(rest[m[0]]||0)-now())))).toTimeString().slice(0,5)+' 恢复。':/hourly limit/.test(noWhy)?'这个邀请码这一小时用得太多了，过一会儿再用。':'信号不好，这句没翻成，也没有念出去。请再说一遍。')}
 function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x={duo:true,model:DUOS[duoAt].m,i:0,bare:0,ready:false,dead:false,inT:'',outT:'',next:'',skip:false,t0:0,lag:0,lastIn:0,lastOut:0,done:false,asked:0,win:flip(turn),a:none(),deaf:null,open:fresh,grace:0,soft:false,more:0,fixing:false,gen:0,id:'u'+(++uN),pn:0,pre:null,preAt:0,preKey:'',preLen:0,preSolo:false,preBusy:0,hushAt:0,say:null,t1:0,endAt:0,firm:true,hint:0,said:'',sure:null,ended:'',fail:0,tries:0,redo:0,cut:0,stay:false};L=x;
- const lines=['zh','vi'].map(k=>({k,w:new Line,ok:false,pt:'',pAt:0})),ears=['zh','vi'].map(k=>({k,w:null,ok:false,buf:[],n:0,fin:'',int:''})),cur=()=>ears.find(e=>e.k===turn);
+ const lines=['zh','vi'].map(k=>({k,w:null,ok:false,buf:[],n:0,pt:'',pAt:0})),ears=['zh','vi'].map(k=>({k,w:null,ok:false,buf:[],n:0,fin:'',int:''})),cur=()=>ears.find(e=>e.k===turn);
  const txt=u=>(u.fin+(u.fin&&u.int&&turn==='vi'?' ':'')+u.int).trim(),line=k=>lines.find(l=>l.k===k),clearP=l=>{l.pt='';l.pAt=0};
- x.w={get readyState(){return lines.every(l=>l.w.readyState===1)?1:0},send(d){for(const l of lines)l.w.send(d);for(const e of ears)if(e.ok)e.w.send(d);else if(e.n<9){e.buf.push(d);if(e.buf.length>120)e.buf.shift()}},close(){for(const l of lines)l.w.close();for(const e of ears){e.n=9;e.ok=false;e.w?.close()}}};
+ const all4=[...ears,...lines],born=now();x.w={readyState:1,send(d){for(const a of all4)if(a.ok)a.w.send(d);else if(a.n<9){a.buf.push(d);if(a.buf.length>120)a.buf.shift()}},close(){for(const a of all4){a.n=9;a.ok=false;a.w?.close()}}};
+ // 两只耳朵都接好就能开始；同传线路最多等它一秒半
+ const up=()=>{if(x.ready||x.dead||me!==run||!ears.some(e=>e.ok)||!ears.every(e=>e.ok||e.n>=9)&&now()-born<3000||!lines.every(l=>l.ok||l.n>=9)&&now()-born<1500)return;x.ready=true;clearTimeout(slow);log('翻译已连上',x.model+' '+lines.filter(l=>l.ok).length+' 条');warm();for(const b of early)push(b);early=[];show()};setTimeout(up,1550);setTimeout(up,3050);
  const lost=(code,why)=>{clearTimeout(slow);if(me!==run||x.dead)return;log('断线',x.model+' '+code+' '+why.slice(0,120));x.dead=true;x.w.close();
   if(/bad invite/.test(why)||/api.?key/i.test(why)&&!/tier/i.test(why))return stop(badKey());
-  if(x.ready&&++lnFail<4){turnEnd(x);return void setTimeout(()=>{if(me===run&&L===x)link(me,0,0)},250*lnFail)}
-  if(code!==1006&&duoAt+1<DUOS.length){duoAt++;return link(me,0,0)}
-  noDuo=true;say('边说边翻这次没连上，先用说完再翻的方式。（'+(code||'')+' '+why.slice(0,80)+'）');link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0)};
+  if(/quota/i.test(why))return stop('这一分钟连得太多，谷歌让歇一下。等一分钟再点圆球。');
+  if(++lnFail<4){turnEnd(x);return void setTimeout(()=>{if(me===run&&L===x)link(me,0,0)},250*lnFail)}
+  noDuo=true;say('听写没连上，先边听边翻，这种方式没有核对，重要的话请打字。（'+(code||'')+' '+why.slice(0,80)+'）');link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0)};
  const slow=setTimeout(()=>{if(!x.ready)lost(0,'timeout')},9000);
  const paint=()=>{document.body.classList.toggle('v',turn==='vi');$('cs').textContent=x.inT};
  // 字幕只看当前这一方的耳朵；另一只也在听，万一轮错了人，换过来时字幕是现成的
- function heard(e,t,final){if(!t.trim())return;if(final){e.fin+=(e.fin&&e.k==='vi'?' ':'')+t.trim();e.int=''}else e.int=t.trim();if(e.k!==turn){if(x.grace&&!cur().fin&&!cur().int&&e.k==='vi'&&t.trim().length>=4&&tongue(t)!=='zh')x.hint=x.hint||now();return}if(!talking&&!x.fixing&&tongue(t)===flip(turn)&&(turn==='vi'?count(t,/[\u4e00-\u9fff]/g)>2:count(t,/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/g)>1)){const o=ears.find(y=>y.k!==e.k);if(!o.fin&&!o.int){o.fin=e.fin;o.int=e.int}return x.turnTo(flip(turn),true,'字幕听出是另一方')}const n=now();if(x.grace){x.grace=0;show()}x.lastIn=lastVoice=n;const was=bare0(x.inT);if(!was){x.t1=n;warm()}sync();if(!talking&&!x.fixing&&bare0(x.inT)!==was)x.hushAt=0;if(talking&&redo(x))quiet?.();if(!x.outT)x.asked=n;if(!was)$('co').textContent='';say('');paint()}
- function sync(){const e=cur();if(e.ok||e.fin||e.int){x.a.fin=e.fin;x.a.int=e.int}x.a.src=turn;x.inT=txt(x.a)}
+ function heard(e,t,final){if(!t.trim())return;if(final){e.fin+=(e.fin&&e.k==='vi'?' ':'')+t.trim();e.int=''}else e.int=t.trim();if(e.k!==turn&&!(alone()&&tongue(t)===turn)){if(x.grace&&!cur().fin&&!cur().int&&e.k==='vi'&&t.trim().length>=4&&tongue(t)!=='zh')x.hint=x.hint||now();return}if(!talking&&!x.fixing&&tongue(t)===flip(turn)&&(turn==='vi'?count(t,/[\u4e00-\u9fff]/g)>2:count(t,/[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/g)>1)){const o=ears.find(y=>y.k!==e.k);if(!o.fin&&!o.int){o.fin=e.fin;o.int=e.int}return x.turnTo(flip(turn),true,'字幕听出是另一方')}const n=now();if(x.grace){x.grace=0;show()}x.lastIn=lastVoice=n;const was=bare0(x.inT);if(!was){x.t1=n;warm()}sync();if(!talking&&!x.fixing&&bare0(x.inT)!==was)x.hushAt=0;if(talking&&redo(x))quiet?.();if(!x.outT)x.asked=n;if(!was)$('co').textContent='';say('');paint()}
+ const alone=()=>{const c=cur();return!c.ok&&!c.fin&&!c.int};
+ function sync(){const y=ears.find(e=>e.k!==turn),e=alone()&&tongue(y.fin+y.int)===turn?y:cur();if(e.ok||e.fin||e.int){x.a.fin=e.fin;x.a.int=e.int}x.a.src=turn;x.inT=txt(x.a)}
+ x.other=key=>{const t=ears.filter(e=>e.k!==turn).map(txt)[0],b=bare0(t);return tongue(t)==='zh'&&b!==key&&b.length>key.length*.6?t:''};
  function release(){const l=line(x.win),p=l.pt;clearP(l);if(p)text(p)}
  // 换人。keep=true：这句话其实是另一方说的，把已经听到的内容带过去
  x.turnTo=(k,keep,why)=>{log('轮到'+(k==='zh'?'中文':'越南语'),why);turn=k;fresh=x.open=false;x.gen++;x.id='u'+(++uN);x.pre=x.say=x.sure=null;x.said='';x.fail=x.redo=0;x.preKey='';x.preLen=x.preBusy=0;x.preSolo=false;x.preAt=0;x.hushAt=0;x.grace=x.more=0;x.soft=false;x.fixing=false;x.win=flip(k);x.a=none();x.outT='';x.asked=0;
@@ -467,25 +472,26 @@ function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x
   // “译文”跟另一只耳朵听到的原话差不多：没在翻，是轮错了人
   if(w.pt&&alike(w.pt,c.fin+c.int,turn))clearP(w);if(turn==='vi'&&w.pt&&!talking&&(x.outT&&alike(x.outT,o.fin+o.int,o.k)||t-w.pAt>500&&tongue(o.fin+o.int)==='zh'))return x.turnTo(flip(turn),true,'原来是另一方在说');
   // 该说越南语的时候却翻出了越南语，说明刚才其实是中文（反过来一样）：自动换过来
-  const mine1=tongue(x.inT)===turn,his=tongue(o.fin+o.int)===flip(turn);if(!x.outT&&!talking&&w.pt&&(!mine1||his)&&t-w.pAt>(mine1?1200:700)&&w.pt.trim().length>1)x.turnTo(flip(turn),true,'听出来是另一方')};
+  const mine1=tongue(x.inT)===turn,his=tongue(o.fin+o.int)===flip(turn);if(!x.outT&&!talking&&w.pt&&(!mine1||his&&line(x.win).ok)&&t-w.pAt>(mine1?1200:700)&&w.pt.trim().length>1)x.turnTo(flip(turn),true,'听出来是另一方')};
  // 两只耳朵，一只只听中文，一只只听越南语
- function listen(ear){if(ear.n>=9||x.dead)return;ear.ok=false;const w=ear.w=new Line;let up=false;
+ function listen(ear){if(ear.n>=9||x.dead)return;ear.ok=false;const w=ear.w=new Line;let ok1=false;
   w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/gemini-3.5-transcribe-live',generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:EARS[earAt](ear.k)}}));
-  w.onclose=e=>{if(me!==run||x.dead||ear.w!==w)return;ear.ok=false;log('字幕断线',ear.k+' '+(e.code||'')+' '+String(e.reason||'').slice(0,120));if(!up&&e.code===1007&&earAt+1<EARS.length)earAt++;if(up)ear.n=0;if(++ear.n<5)setTimeout(()=>listen(ear),300*ear.n);else{ear.n=9;ear.buf=[];log('字幕线路不可用',ear.k)}};
+  w.onclose=e=>{if(me!==run||x.dead||ear.w!==w)return;ear.ok=false;const y=String(e.reason||'');log('字幕断线',ear.k+' '+(e.code||'')+' '+y.slice(0,120));if(/bad invite/.test(y)||/api.?key/i.test(y)&&!/tier/i.test(y))return stop(badKey());if(!ok1&&e.code===1007&&earAt+1<EARS.length)earAt++;if(ok1)ear.n=0;const full1=/quota/i.test(y);if(++ear.n<(full1?8:5)&&!(full1&&!x.ready&&ear.n>2&&ears.every(a=>!a.ok))){if(ear.n>1&&x.ready)say((ear.k==='vi'?'越南语':'中文')+'听写还没接好，正在重连…');setTimeout(()=>listen(ear),full1?Math.min(6000,1500*ear.n):300*ear.n)}else{ear.n=9;ear.buf=[];log('字幕线路不可用',ear.k);if(ears.every(a=>a.n>=9))return lost(e.code,y);up()}};
   w.onmessage=e=>{if(me!==run||x.dead)return;let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
-   if(d.setupComplete){up=true;ear.ok=true;log('字幕已连上',ear.k+' 方案'+earAt);for(const b of ear.buf)w.send(b);ear.buf=[];return}
+   if(d.setupComplete){ok1=true;ear.ok=true;if(ear.n)say('');log('字幕已连上',ear.k+' 方案'+earAt);for(const b of ear.buf)w.send(b);ear.buf=[];return up()}
    const c=d.serverContent;if(!c)return;const m=c.interimInputTranscription?.text,f=c.inputTranscription?.text;if(f){log('听到',(ear.k===turn?'':'(旁) ')+f);heard(ear,f,true)}else if(m)heard(ear,m,false)}}
  ears.forEach(listen);
- for(const l of lines){const w=l.w;
+ function assist(l){if(l.n>=9||x.dead)return;const w=l.w=new Line;let ok1=false;
   w.onopen=()=>{const D=DUOS[duoAt],tr={inputAudioTranscription:{},outputAudioTranscription:{}};w.send(JSON.stringify({setup:{model:'models/'+D.m,...(D.top?tr:{}),...(D.tip?{systemInstruction:{parts:[{text:TIP[l.k]+'\n'+PLACE}]}}:{}),generationConfig:{responseModalities:['AUDIO'],...(D.top?{}:tr),...(D.tip&&get('fy-voice','')?{speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:get('fy-voice','')}}}}:{}),translationConfig:{targetLanguageCode:l.k==='zh'?'zh-Hans':'vi',echoTargetLanguage:false}}}}))};
-  w.onclose=e=>lost(e.code,String(e.reason||''));
+  w.onclose=e=>{if(me!==run||x.dead||l.w!==w)return;l.ok=false;const y=String(e.reason||'');log('同传线断了',l.k+' '+(e.code||'')+' '+y.slice(0,80));if(!ok1&&e.code!==1006&&!/quota/i.test(y)&&duoAt+1<DUOS.length)duoAt++;if(++l.n<6)setTimeout(()=>assist(l),(/quota/i.test(y)?15e3:500)*l.n);else{l.n=9;l.buf=[]}up()};
   w.onmessage=e=>{if(me!==run||x.dead)return;let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
-   if(d.setupComplete){l.ok=true;if(lines.every(a=>a.ok)){x.ready=true;clearTimeout(slow);log('翻译已连上',x.model);warm();for(const b of early)push(b);early=[];show()}return}
+   if(d.setupComplete){ok1=l.ok=true;for(const b of l.buf)w.send(b);l.buf=[];return up()}
    if(d.goAway){x.bye=true;return}const c=d.serverContent;if(!c)return;const t=now();lnFail=0;
    const i=c.inputTranscription?.text;if(i&&!cur().ok&&!cur().fin&&(!x.tl||x.tl===l||t-x.tlAt>1500)){x.tl=l;x.tlAt=t;x.a.fin+=i;x.a.int='';x.inT=txt(x.a);x.lastIn=lastVoice=t;if(!x.outT){x.asked=t;$('co').textContent=''}paint()}
    if(x.deaf&&x.deaf.k===l.k){if(t<x.deaf.till)return;x.deaf=null}
    const o=c.outputTranscription?.text||'',mine=x.win===l.k;if(o)log('同传旁听',(mine?'':'(候) ')+o);
-   if(o){if(mine)text(o);else{if(!l.pt)l.pAt=t;l.pt+=o}}}}}
+   if(o){if(mine)text(o);else{if(!l.pt)l.pAt=t;l.pt+=o}}}}
+ lines.forEach(assist)}
 // 还是我说：球留在红色，清空屏幕等下一句
 function keepOn(why){L.turnTo('zh',false,why);$('cs').textContent=$('co').textContent='';$('bk').hidden=true}
 // 手机正在念的时候你一开口，它马上闭嘴听你说
