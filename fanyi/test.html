@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>翻译回归测试</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0d1514;color:#f3f6f1;font:16px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;padding:16px;max-width:760px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}p{margin:0 0 10px;color:#a9b8b2}button{font:inherit;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:#fff;color:#111;font-weight:600;margin:0 8px 8px 0}button.b{background:#25332e;color:#fff}button:disabled{opacity:.5}
+iframe{width:100%;height:300px;border:1px solid #2b3a35;border-radius:16px;background:#0d1514;margin:8px 0}#sum{color:#fff;font-size:18px;font-weight:600;white-space:pre-line}
+.r{border-top:1px solid #2b3a35;padding:10px 0}.r b{display:block}.r.ok b::before{content:"✓ ";color:#2fc48f}.r.no b::before{content:"✗ ";color:#ff6b5a}.r span{display:block;font-size:14px;color:#a9b8b2;overflow-wrap:anywhere}.r .bad{color:#ff9d90}summary{padding:10px 0;color:#a9b8b2;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#a9b8b2;margin:0}
+</style></head><body>
+<h1>翻译回归测试 <small id="pg" style="font-size:14px;font-weight:400;color:#a9b8b2"></small></h1>
+<p>把 32 句录好的话放进真正的翻译页面，用你自己的谷歌密钥或邀请码跑一遍，逐句对答案。全程出声，大约 8 分钟，会用掉一点谷歌额度。先在翻译页面填好密钥或邀请码，再来这里。</p>
+<button id="one">先跑原来出错那句</button><button id="all" class="b">全部跑完</button><button id="cp" class="b" hidden>复制报告</button>
+<div id="sum" role="status"></div><div id="box"></div><div id="out"></div>
+<script>
+{
+// 用法：不改产品代码。把 index.html 原样放进框里，只把麦克风换成录音，然后像用户一样点圆球
+// ?p=new.html 测别的版本；&n=0,5,9 只跑其中几条
+const PAGE=(/[?&]p=([\w-]+\.html)/.exec(location.search)||[,'index.html'])[1],PICK=/[?&]n=([\d,]+)/.exec(location.search)?.[1].split(',').map(Number);
+const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms)),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+const RIG=()=>{const now=()=>performance.now(),md=navigator.mediaDevices,real=md?.getUserMedia?.bind(md);let C,D;const G={t1:0,out:[],fail:''};window.RIG=G;try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{G.clip=t}}})}catch(e){}
+ // 真麦克风也打开一下（苹果手机要这样才肯放声音），但它的声音不用
+ if(md)md.getUserMedia=async c=>{try{G.keep=G.keep||await Promise.race([real(c),new Promise((a,b)=>setTimeout(b,4000))])}catch(e){}
+  if(!C){C=new AudioContext;D=C.createMediaStreamDestination();const b=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()-.5)*.0016;const n=C.createBufferSource();n.rig=1;n.buffer=b;n.loop=true;n.connect(D);n.start()}await C.resume();return D.stream.clone()};
+ G.play=async(ab,s,e)=>{const b=await C.decodeAudioData(ab.slice(0)),n=C.createBufferSource();n.rig=1;n.buffer=b;n.connect(D);G.t0=now()+s;G.t1=now()+e;n.start()};
+ const S=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(w,...a){if(!this.rig&&this.buffer){const at=now()+Math.max(0,((w||0)-this.context.currentTime)*1000);G.out.push({at,end:at+this.buffer.duration*1000})}return S.call(this,w,...a)}};
+let F=null,rep=[],busy=false;
+async function open(){$('box').textContent='';F=el('iframe');const h=await(await fetch('./'+PAGE+'?'+Date.now(),{cache:'no-store'})).text();F.srcdoc=h.replace('<script>',()=>'<script>('+RIG+')()<\/script><script>');F.allow='microphone; autoplay';const up=new Promise(r=>F.onload=r);$('box').append(F);await up;const w=F.contentWindow;for(const id of['hi','set'])w.document.getElementById(id).hidden=true;return w}
+// 每条记录带上所在对话的编号，新旧分得清
+const hist=()=>{try{return JSON.parse(localStorage.getItem('fy-hist')||'[]').flatMap(c=>c.turns.map((t,i)=>({...t,key:c.id+'#'+i})))}catch(e){return[]}};
+const med=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null},s1=x=>x==null?'—':(x/1000).toFixed(1)+' 秒';
+function judge1(t,s){return!!s&&t.must.every(x=>RegExp(x,'i').test(s))&&!(t.not||[]).some(x=>RegExp(x,'i').test(s))}
+async function turn(w,t,ab){const q=i=>w.document.getElementById(i),old=new Set(hist().map(x=>x.key)),fresh=()=>hist().filter(x=>!old.has(x.key)),logs=()=>{if(w.FY)return w.FY.LOG;w.RIG.clip='';q('dg').click();return w.RIG.clip.split('\n')},last=logs().at(-1),o0=w.RIG.out.length,said=()=>w.RIG.out.slice(o0).find(o=>o.at>w.RIG.t0);let vers=[],at0=-1;const look=()=>{const c=q('co').textContent.trim(),v=vers.at(-1);if(c&&c!==v){if(v!=null&&c.startsWith(v))vers[vers.length-1]=c;else vers.push(c)}if(at0<0&&said()&&vers.length)at0=vers.length-1};q('co').textContent='';const eye=setInterval(look,60);await w.RIG.play(ab,t.start,t.end);await wait(t.end+300);
+ const T=Date.now()+22000;let calm=0;while(Date.now()<T){await wait(100);const now=w.performance.now(),sp=w.RIG.out.some(o=>o.at<now&&o.end>now);calm=!sp&&(fresh().length||q('msg').textContent&&!q('msg').hidden)&&!/正在翻译|正在念/.test(q('st').textContent)?calm+100:0;if(calm>700)break}
+ clearInterval(eye);look();
+ const LOG=logs(),L=LOG.slice(LOG.lastIndexOf(last)+1),H=fresh(),out=H.map(x=>x.out).join(' '),src=H.map(x=>x.src).join(' / '),draft=L.filter(l=>/同传旁听 /.test(l)&&!/\(候\)/.test(l)).map(l=>l.split('同传旁听 ')[1]).join('').trim()||vers[0]||'',first=said(),spoke=first?vers[at0]||'':'',
+  // 各段时间：离说完那一刻多少毫秒
+  day=t=>{const d=new Date(t);return((d.getHours()*60+d.getMinutes())*60+d.getSeconds())*1e3+d.getMilliseconds()},end=day(Date.now()-w.performance.now()+w.RIG.t1),at=re=>{const l=L.filter(x=>re.test(x)).at(-1),m=/^(\d+):(\d+):(\d+)\.(\d+)/.exec(l||'');return m?((+m[1]*60+ +m[2])*60+ +m[3])*1e3+ +m[4]-end:null};
+ return{ids:H.map(x=>x.id).join(','),src,draft,out,spoke,sok:judge1(t,spoke),vers,ms:first?first.at-w.RIG.t1:null,msg:q('msg').hidden?'':q('msg').textContent,ok:judge1(t,out),dok:judge1(t,draft),again:L.some(l=>/对不上/.test(l)),log:L,step:[at(/ 听到 (?!\(旁\))/),at(/ 翻译 \d/),at(/ 声音好了/),at(/ 出声 /)],calls:L.map(l=>/ (?:翻译 \d+|复查后) (\S+) (\d+)ms/.exec(l)).filter(Boolean).map(m=>[m[1],+m[2]])}}
+function row(c,t,r){const d=el('div','r '+(r.ok?'ok':'no'));d.append(el('b','',c.id+(c.turns.length>1?' #'+(c.turns.indexOf(t)+1):'')),el('span','','原话：'+t.text),el('span','','听写：'+(r.src||'（没有）')),el('span',r.dok?'':'bad','同传草稿：'+(r.draft||'（没有）')),el('span',r.sok?'':'bad','先念出口的：'+(r.spoke||'（没念）')),el('span',r.ok?'':'bad','最后记下的：'+(r.out||r.msg||'（没有）')),el('span','','说完到开口：'+s1(r.ms)+(r.step[1]==null?'':'　（听写定稿 '+s1(r.step[0])+'，译文回来 '+s1(r.step[1])+'，声音备好 '+s1(r.step[2])+'）')));const m=el('details'),pre=el('pre','',r.log.join('\n'));m.append(el('summary','','过程记录 '+rep.length),pre);d.append(m);$('out').append(d);d.scrollIntoView({block:'nearest'})}
+function total(){const n=rep.length,a=rep.filter(r=>r.ok).length,b=rep.filter(r=>r.dok).length,m=rep.map(r=>r.ms),m2=m.filter(x=>x!=null).sort((x,y)=>x-y);$('sum').textContent=n?`最后对的 ${a}/${n} 句（${Math.round(a/n*100)}%）\n一开口就对的 ${rep.filter(r=>r.sok).length}/${n} 句\n同传草稿对的 ${b}/${n} 句（${Math.round(b/n*100)}%）\n说完到开口：一半在 ${s1(med(m))} 内，九成在 ${s1(m2[Math.floor(m2.length*.9)]??m2.at(-1))} 内\n复查过数字或否定的 ${rep.filter(r=>r.again).length} 句${rep.some(r=>r.calls.length)?`\n单次翻译请求：中位 ${s1(med(rep.flatMap(r=>r.calls.map(c=>c[1]))))}；合成到出声：中位 ${s1(med(rep.map(r=>r.step[2]!=null&&r.step[1]!=null?r.step[2]-r.step[1]:null)))}`:''}`:''}
+async function run(list){if(busy)return;busy=true;for(const b of['one','all'])$(b).disabled=true;$('out').textContent='';rep=[];$('sum').textContent='正在准备…';const bak=localStorage.getItem('fy-hist');
+ try{const K=await(await fetch('./test/cases.json')).json(),L=list?K.filter((c,i)=>list.includes(i)):K;let w=await open();
+  // 对照组：同一句话，不走语音，直接把整句中文交给同一个翻译模型，连问三次
+  const c0=K[0].turns[0];if(w.FY)for(let i=0;i<3;i++){const t0=performance.now(),o=await w.FY.text('zh',c0.text);rep.text=(rep.text||[]).concat({out:o?.out||'',ms:performance.now()-t0,ok:judge1(c0,o?.out)})}
+  for(const c of L){w.document.getElementById('end').click();await wait(200);w.document.getElementById('live').click();const T=Date.now()+15000;while(!/谁先说|请说中文/.test(w.document.getElementById('st').textContent)&&Date.now()<T)await wait(100);await wait(400);
+   for(const t of c.turns){const ab=await(await fetch('./test/'+t.file)).arrayBuffer(),r=await turn(w,t,ab);Object.assign(r,{id:c.id,text:t.text,k:t.k});rep.push(r);row(c,t,r);total();if(t.gap)await wait(t.gap)}}
+  w.document.getElementById('end').click();const x=el('div','r');x.append(el('b','','对照：同一句直接用文字翻三次'));for(const r of rep.text||[])x.append(el('span',r.ok?'':'bad',(r.ok?'对　':'错　')+(r.ms/1000).toFixed(1)+' 秒　'+r.out));$('out').append(x);$('cp').hidden=false}
+ catch(e){$('sum').textContent='没跑成：'+e.message}
+ // 测试产生的记录不留在你的对话记录里
+ if(bak===null)localStorage.removeItem('fy-hist');else localStorage.setItem('fy-hist',bak);busy=false;for(const b of['one','all'])$(b).disabled=false}
+$('pg').textContent=PAGE;$('one').onclick=()=>run([0]);$('all').onclick=()=>run(PICK);
+$('cp').onclick=async()=>{const t=$('sum').textContent+'\n\n'+rep.map(r=>[(r.ok?'✓ ':'✗ ')+r.id+' ['+r.ids+']','原话 '+r.text,'听写 '+r.src,'同传草稿 '+(r.dok?'':'(错) ')+r.draft,'先念出口的 '+(r.sok?'':'(错) ')+r.spoke,'最后记下的 '+(r.out||r.msg),'开口 '+s1(r.ms),...r.log].join('\n')).join('\n\n');try{await navigator.clipboard.writeText(t);$('cp').textContent='已复制'}catch(e){$('cp').textContent='复制失败，再点一次'}setTimeout(()=>$('cp').textContent='复制报告',2000)};
+}
+</script></body></html>
