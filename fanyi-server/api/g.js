@@ -6,7 +6,7 @@ export const OPTIONS = (req) => new Response(null, { status: 204, headers: cors(
 export async function POST(req) {
   const path = new URL(req.url, 'http://x').searchParams.get('p') || '';
   if (!OK.test(path)) return fail(req, 404, 'path');
-  const no = gate(req, 'rest', 300);
+  const no = await gate(req, 'rest', 300);
   if (no) return no;
   const body = await req.text();
   if (body.length > 4e6) return fail(req, 413, 'too large');

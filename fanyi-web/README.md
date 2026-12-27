@@ -5,7 +5,9 @@
 | 放在哪 | 管什么 |
 | --- | --- |
 | Cloudflare（这个文件夹） | 网页、网址、域名 |
-| Vercel（`fanyi-server` 文件夹） | 密钥、邀请码、每天几分钟 |
+| Vercel（`fanyi-server` 文件夹） | 密钥、邀请码、每天几分钟、收款 |
+
+`public/fa.html` 是发码页，只有你知道密码才能用。收款怎么开，看 `fanyi-server/README.md`。
 
 第一次在 Cloudflare 上导入这个仓库时，项目名填 `fanyi`，根目录（Root directory）填 `fanyi-web`，构建命令留空。
 

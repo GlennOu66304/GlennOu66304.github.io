@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>发码</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0d1514">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://fanyi-server.vercel.app; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:dark;--bg:#0d1514;--ink:#f3f6f1;--mut:#a9b8b2;--panel:#17221f;--line:#2b3a35}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0 auto;max-width:640px;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px))}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}p{margin:0 0 10px}.mut{color:var(--mut);font-size:15px}
+input{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:17px;margin:0 0 10px}
+.go{width:100%;min-height:52px;border-radius:26px;background:#fff;color:#111;font-weight:600;font-size:17px;padding:0 16px}.go:disabled{opacity:.55}.dk{background:#25332e;color:#fff}
+#pl{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:10px 0}#pl button{min-height:78px;border-radius:16px;background:var(--panel);display:grid;align-content:center;justify-items:center;gap:1px;padding:8px 4px}#pl b{font-size:16px}#pl span{font-size:14px;color:var(--mut)}#pl [aria-checked=true]{background:#fff;color:#111}#pl [aria-checked=true] span{color:#4b5a54}
+#out{margin-top:14px;padding:14px;border-radius:18px;background:var(--panel)}#msg{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;-webkit-user-select:text;user-select:text}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#say{background:#4a3a10;color:#fff3d1;border-radius:14px;padding:9px 12px;margin:12px 0}#say:empty{display:none}
+.it{border-top:1px solid var(--line);padding:12px 0}.it b{overflow-wrap:anywhere}.it p{margin:2px 0 8px}.it code{font:600 15px ui-monospace,Menlo,monospace;color:var(--mut)}.it.off b,.it.off code{opacity:.55}.it div{display:flex;gap:8px;flex-wrap:wrap}.it div button{min-height:44px;padding:0 14px;border-radius:22px;background:#25332e;font-size:15px}.it .no{color:#ffb3a8}
+</style></head><body>
+<h1>发码</h1><p class="mut">收到钱以后，在这里给客户发开通链接。只有你能用。</p>
+<form id="lg"><input id="pw" type="password" autocomplete="current-password" placeholder="发码密码" aria-label="发码密码"><button class="go">进入</button></form>
+<p id="say" role="status"></p>
+<main id="in" hidden>
+<div id="pl" role="radiogroup" aria-label="选套餐"></div>
+<input id="who" autocomplete="off" maxlength="40" placeholder="给谁（可不填，只有你看得到）" aria-label="给谁"><button class="go" id="mk">生成开通码</button>
+<section id="out" hidden><p id="msg"></p><div class="two"><button class="go" id="c1">复制这段话</button><button class="go dk" id="c2">只复制链接</button></div></section>
+<h2>最近发的</h2><div id="ls"></div>
+<h2>收款设置</h2><p class="mut" id="cf"></p><button class="go dk" id="bye">退出（这台手机不再记住密码）</button>
+</main>
+<script>
+{
+const SERVER='https://fanyi-server.vercel.app',$=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+const get=()=>{try{return localStorage.getItem('fa-key')||''}catch(e){return''}},put=v=>{try{v?localStorage.setItem('fa-key',v):localStorage.removeItem('fa-key')}catch(e){}};
+let key=get(),plans=[],pick='',last={};
+const say=t=>{$('say').textContent=t||''};
+const WHY={401:'密码不对。',429:'试错太多次了，过一小时再来。',404:'找不到这个码。',409:'套餐刚改过，重新选一下。'};
+async function api(o){let q;try{q=await fetch(SERVER+'/api/pay',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({key,...o})})}catch(e){throw Error('没连上，看一下网络再试。')}
+ const j=await q.json().catch(()=>({})),m=String(j.error?.message||'');if(!q.ok)throw Object.assign(Error(/OWNER/.test(m)?'后台还没设发码密码：在 Vercel 的环境变量里加 OWNER，至少 10 位，再重新部署。':/db missing/.test(m)?'后台还没接数据库：在 Vercel 的 Storage 里接一个 Upstash Redis，再重新部署。':WHY[q.status]||'没成功：'+(m||q.status)),{s:q.status});return j}
+const link=c=>new URL('./',location.href).href.split(/[?#]/)[0]+'#t='+c;
+const day=t=>{const d=new Date(t);return d.getMonth()+1+' 月 '+d.getDate()+' 日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+async function copy(b,t){const o=b.dataset.t||(b.dataset.t=b.textContent);try{await navigator.clipboard.writeText(t);b.textContent='已复制'}catch(e){b.textContent='没复制成，长按文字'}setTimeout(()=>b.textContent=o,2000)}
+function draw(){const B=$('pl');B.textContent='';if(!plans.some(p=>p.id===pick))pick=(plans.filter(p=>p.yuan).pop()||plans[0])?.id||'';for(const p of plans){const b=el('button');b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',p.id===pick);b.append(el('b','',p.name),el('span','',p.yuan?'¥'+p.yuan:'不收钱'),el('span','','每天 '+p.mins+' 分钟'));b.onclick=()=>{pick=p.id;draw()};B.append(b)}}
+function row(x){const d=el('div','it'+(x.ok?'':' off')),a=el('div'),st=x.dead?'已作废':!x.ok?'已到期':x.exp?'到 '+day(x.exp):'还没开始用';
+ const p=el('p','mut',[x.name+(x.yuan?' ¥'+x.yuan:''),x.from==='stripe'?'Stripe 付款':'手动发',st,x.exp&&x.ok?'今天用了 '+Math.round(x.used/60)+' / '+x.mins+' 分钟':''].filter(Boolean).join(' · '));
+ const c=el('button','','复制链接'),r=el('button','','续'),k=el('button','no','作废');c.onclick=()=>copy(c,link(x.code));
+ r.onclick=()=>{const p=plans.find(p=>p.id===pick);if(!sure(r,'再点一次，续“'+p.name+'”'))return;work(r,async()=>{await api({do:'hand',plan:pick,code:x.code});await load();say('续好了，码不变，客户重新打开网页就行。')})};
+ k.onclick=()=>{if(sure(k,'再点一次，真的作废'))work(k,async()=>{await api({do:'kill',code:x.code});await load();say('作废了，半分钟内失效。')})};
+ a.append(c);if(!x.dead)a.append(r);if(x.ok)a.append(k);d.append(el('b','',x.who||'没写名字'),el('br'),el('code','',x.code),p,a);return d}
+// 要点两次才算数，三秒不点就变回来
+function sure(b,t){if(b.dataset.y){delete b.dataset.y;return true}const o=b.textContent;b.dataset.y=1;b.textContent=t;setTimeout(()=>{if(b.dataset.y){delete b.dataset.y;b.textContent=o}},3000);return false}
+async function work(b,f){if(b.disabled)return;b.disabled=true;say('');try{await f()}catch(e){say(e.message);if(e.s===401)out()}b.disabled=false}
+async function load(){const j=await api({do:'recent'});plans=j.plans;draw();$('ls').textContent='';if(!j.list.length)$('ls').append(el('p','mut','还没发过。'));for(const x of j.list)$('ls').append(row(x));
+ $('cf').textContent=['Stripe：'+(!j.stripe?'没接，页面上只显示微信转账':j.test?'测试模式，不会真的收钱':'已接'),j.stripe&&!j.hook?'Stripe 通知：没填 STRIPE_HOOK，客户付完没跳回来的话，这里会看不到':'','微信转账：'+(j.wechat?'显示':'没填 PAY_WECHAT，不显示')].filter(Boolean).join('。')+'。';
+ $('lg').hidden=true;$('in').hidden=false}
+function out(){key='';put('');$('in').hidden=true;$('lg').hidden=false;$('pw').value=''}
+$('lg').onsubmit=e=>{e.preventDefault();key=$('pw').value.trim();if(!key)return;work($('lg').querySelector('button'),async()=>{await load();put(key)})};
+$('mk').onclick=()=>work($('mk'),async()=>{const j=await api({do:'hand',plan:pick,who:$('who').value});last=j;$('msg').textContent='中越对话翻译给你开通好了：'+j.name+'，每天 '+j.mins+' 分钟 GPT，用完自动换 Gemini。\n点开就能用：'+link(j.code)+'\n第一次点球才开始算天数。换手机的话，填这个码：'+j.code;$('out').hidden=false;$('who').value='';await load()});
+$('c1').onclick=()=>copy($('c1'),$('msg').textContent);$('c2').onclick=()=>copy($('c2'),link(last.code));$('bye').onclick=()=>{out();say('')};
+if(key)load().catch(e=>{say(e.message);if(e.s===401)out()});
+}
+</script></body></html>
