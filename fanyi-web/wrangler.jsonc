@@ -1,0 +1,7 @@
+{
+  // 翻译网页（前端），放在 Cloudflare 上。推到 GitHub 的 main，Cloudflare 会自己更新
+  // 后端（密钥、邀请码）不在这里，在 fanyi-server，部署在 Vercel 新加坡
+  "name": "fanyi",
+  "compatibility_date": "2026-12-20",
+  "assets": { "directory": "./public", "not_found_handling": "single-page-application" }
+}

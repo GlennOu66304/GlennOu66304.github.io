@@ -1,13 +1,16 @@
 // 中转站：谷歌密钥只放在 Vercel 的环境变量 GEMINI_KEY 里，不写进代码，也不会发给浏览器。
 import { vip, basic } from './codes.js';
-const ORIGINS = ['https://glennou66304.github.io'];
+// 哪些网址可以用这个中转站。自己的域名写在环境变量 ORIGINS 里，多个用逗号隔开
+const ORIGINS = ['https://glennou66304.github.io', ...(process.env.ORIGINS || '').split(/[,，\s]+/).filter(Boolean).map((x) => (x.includes('://') ? x : 'https://' + x).replace(/\/+$/, '').toLowerCase())];
+// Cloudflare 上的页面：正式版是 fanyi.账号.workers.dev，测试版前面多一截
+const CF = /^https:\/\/([a-z0-9-]+-)?fanyi\.[a-z0-9-]+\.workers\.dev$/;
 const BASE = process.env.GBASE || 'https://generativelanguage.googleapis.com/v1beta/';
 const hits = new Map();
 
 export const cors = (req) => {
   const o = req.headers.get('origin') || '';
   const h = { 'Vary': 'Origin', 'Cache-Control': 'no-store' };
-  if (ORIGINS.includes(o) || (process.env.DEV_ORIGIN && o === process.env.DEV_ORIGIN)) {
+  if (ORIGINS.includes(o) || CF.test(o) || (process.env.DEV_ORIGIN && o === process.env.DEV_ORIGIN)) {
     h['Access-Control-Allow-Origin'] = o;
     h['Access-Control-Allow-Headers'] = 'content-type,x-invite';
     h['Access-Control-Allow-Methods'] = 'POST,OPTIONS';
