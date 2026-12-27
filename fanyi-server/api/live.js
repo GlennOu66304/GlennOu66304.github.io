@@ -1,31 +1,20 @@
 import { cors, fail } from '../lib.js';
 import { RULES } from '../live-rules.js';
+import { vip, basic, vips, tired, miss } from '../codes.js';
 // 开一次 GPT-Live 会话：浏览器给连接信息（SDP），中转站带上密钥和口译规则，替它向 OpenAI 换回应。
 // 声音走浏览器和 OpenAI 之间的直连，不经过这里。
-// 环境变量：OPENAI_API_KEY 是密钥；LIVE_CODE 是口令，至少 8 位，只有填对口令的手机才能用（按分钟花钱）。
+// 环境变量：OPENAI_API_KEY 是密钥；LIVE_CODE 是高级邀请码，只有填了高级码的手机才能用（按分钟花钱），见 codes.js。
 const API = (process.env.OBASE || 'https://api.openai.com') + '/v1/live/sessions';
-const wrong = new Map();
-const same = (a, b) => {
-  let d = a.length ^ b.length;
-  for (let i = 0; i < b.length; i++) d |= (a.charCodeAt(i) || 0) ^ b.charCodeAt(i);
-  return d === 0;
-};
 export const OPTIONS = (req) => new Response(null, { status: 204, headers: cors(req) });
 export async function POST(req) {
   if (!cors(req)['Access-Control-Allow-Origin']) return fail(req, 403, 'origin');
-  const key = (process.env.OPENAI_API_KEY || '').trim(), code = (process.env.LIVE_CODE || '').trim();
+  const key = (process.env.OPENAI_API_KEY || '').trim();
   if (!key) return fail(req, 503, 'OPENAI_API_KEY missing');
-  if (code.length < 8) return fail(req, 503, 'LIVE_CODE missing');
-  // 口令输错太多次就先不让试
-  const who = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() + '|' + Math.floor(Date.now() / 36e5);
-  if ((wrong.get(who) || 0) > 20) return fail(req, 429, 'too many tries');
+  if (!vips()) return fail(req, 503, 'LIVE_CODE missing');
+  if (tired(req)) return fail(req, 429, 'too many tries');
   let b = {};
   try { b = JSON.parse(await req.text()) || {}; } catch (e) { return fail(req, 400, 'json'); }
-  if (!same(String(b.code || '').trim(), code)) {
-    if (wrong.size > 500) wrong.clear();
-    wrong.set(who, (wrong.get(who) || 0) + 1);
-    return fail(req, 401, 'code');
-  }
+  if (!vip(b.code)) { if (!basic(b.code)) miss(req); return fail(req, 401, 'code'); }
   if (typeof b.sdp !== 'string' || !b.sdp.startsWith('v=0') || b.sdp.length > 65536) return fail(req, 400, 'sdp');
   const past = typeof b.past === 'string' ? b.past.trim().slice(-3000) : '';
   const session = {

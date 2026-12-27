@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>中越对话翻译 · GPT-Live 测试</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>中越对话翻译 · 测试版</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0d1514">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; connect-src https://fanyi-server.vercel.app wss://generativelanguage.googleapis.com https://generativelanguage.googleapis.com https://open.er-api.com; img-src blob: data:; media-src blob: mediastream: data:; worker-src blob:; base-uri 'none'; form-action 'none'">
 <style>
@@ -96,7 +96,7 @@ body.sim.say{background:#c8102e}body.sim.say.v{background:#0a6b4f}body.sim.say #
 .bb b{display:block;font-size:20px;line-height:1.35;font-weight:600}.bb i{display:block;font-style:normal;font-size:16px;line-height:1.4;margin-top:3px;color:#ffffffcc}.bb u{display:block;text-decoration:none;font-size:15px;margin-top:4px;color:#ffe2a8}.bb em{display:block;font-style:normal;font-size:15px;margin-top:6px;padding:5px 10px;border-radius:10px;background:#4a3a10;color:#fff3d1}.bb b:empty,.bb i:empty,.bb u:empty,.bb em:empty{display:none}
 .bb.now b:not(:empty):after,.bb.now b:empty+i:after{content:'';display:inline-block;width:2px;height:1em;background:#fff;margin-left:3px;vertical-align:-.12em;animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
 #gw .gb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:8px 22px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}#gs{font-size:15px;line-height:1.35;color:var(--mut);white-space:pre-line}
-#go2{flex:none;width:84px;min-width:84px;height:84px;padding:0;border-radius:50%;touch-action:manipulation}#go2 i{display:block;width:100%;height:100%;border-radius:50%;transform:scale(var(--k,1));transition:transform .09s linear;background:radial-gradient(circle at 62% 30%,#ffffffb0,var(--a) 46%,var(--b));box-shadow:0 0 30px -4px var(--a)}#go2.off i{filter:saturate(.45) brightness(.75);box-shadow:none}
+#go2{flex:none;width:84px;min-width:84px;height:84px;padding:0;border-radius:50%;touch-action:manipulation}#go2 i{display:block;width:100%;height:100%;border-radius:50%;transform:scale(var(--k,1));transition:transform .09s linear;background:radial-gradient(circle at 62% 30%,#ffffffb0,#fff0 46%),radial-gradient(circle at 62% 30%,var(--a) 46%,var(--b));box-shadow:0 0 30px -4px var(--a)}body:not(.on) #go2 i{filter:saturate(.45) brightness(.75);box-shadow:none}.bb.vi.raw b,.bb.zh.raw i{opacity:.5}
 #gc{justify-self:end;min-width:60px;padding:0;width:60px;height:60px;border-radius:50%;background:var(--panel);display:grid;place-items:center}#gc svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #lcf input{flex:1;min-width:0;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font-size:17px}#lcf button{flex:none;margin:0}
 .seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}.seg button{min-height:48px;border-radius:14px;background:#25332e;font-weight:600;font-size:16px}.seg .on{background:#fff;color:#111}
@@ -126,10 +126,10 @@ body.sim.say{background:#c8102e}body.sim.say.v{background:#0a6b4f}body.sim.say #
 <p class="src" id="fi"></p><p class="src"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p></section>
 <section class="sheet" id="hi" hidden><div class="top"><h2>中越对话翻译（试用版）</h2></div>
 <p>你说中文，它说越南语；对方说越南语，它说中文。还能拍菜单、看价格。</p><p lang="vi">Bạn nói tiếng Trung, máy dịch sang tiếng Việt, và ngược lại.</p>
-<ol><li>点红色“我说中文”，说完再点一下。</li><li>听到“叮”，换对方说越南语，说完会自动翻译。</li><li>翻错了，点右上角“记录”截图，告诉我正确的说法。</li></ol>
-<p class="src">你说的话和拍的照片会发给谷歌翻译，免费额度下谷歌可能用来改进产品。别说证件号、银行卡和隐私的事。记录只存在你自己的手机里，我看不到。<br><span lang="vi">Lời nói và ảnh được gửi đến Google để dịch. Đừng nói thông tin riêng tư.</span></p><button class="go" id="hg">知道了，开始 · Bắt đầu</button></section>
+<ol><li>点一下球，直接说中文，说完它会念越南语。</li><li>对方直接说越南语，它会念中文。</li><li>点“看全部字幕”，两边说的话都在里面。翻错了，截图告诉我正确的说法。</li></ol>
+<p class="src">你说的话会发给 OpenAI 或谷歌翻译，拍的照片发给谷歌；免费额度下谷歌可能用来改进产品。别说证件号、银行卡和隐私的事。记录只存在你自己的手机里，我看不到。<br><span lang="vi">Lời nói được gửi đến OpenAI hoặc Google, ảnh gửi đến Google để dịch. Đừng nói thông tin riêng tư.</span></p><button class="go" id="hg">知道了，开始 · Bắt đầu</button></section>
 <section class="sheet" id="set" hidden><div class="top"><h2>设置</h2><button data-x="set">关闭</button></div>
-<h3>GPT-Live 的声音</h3><p class="src">下次点球生效。哪个念越南语最顺，用耳朵挑。</p><div id="gvs" class="seg"></div><h3>说完停多久开始翻</h3><p class="src">总是抢话就选“慢一点”，觉得等太久就选“快一点”。</p><div id="ges" class="seg"></div><button class="go" id="lcx" style="background:#25332e;color:#fff">换口令</button>
+<h3>先用哪个模型</h3><p class="src">“自动”是先用 GPT，用不了就自动换 Gemini，对话接着走。</p><div id="gls" class="seg"></div><button class="go" id="lcx" style="background:#25332e;color:#fff;margin:0 0 8px">换邀请码</button><h3>GPT 的声音</h3><p class="src">下次点球生效。哪个念越南语最顺，用耳朵挑。</p><div id="gvs" class="seg"></div><h3>GPT 等多久开始翻</h3><p class="src">总是抢话就选“慢一点”，觉得等太久就选“快一点”。</p><div id="ges" class="seg"></div>
 <div id="iv"><h3>有试用邀请码？</h3><p class="src">填邀请码就能用，不用准备密钥。</p><form id="vf" class="row"><input id="vi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="邀请码 · Mã mời" aria-label="邀请码"><button class="go">开始用</button></form><p class="src" id="vr" role="status"></p></div><p id="trial" class="src" hidden>你正在用试用链接，不用填密钥。</p><h3>谷歌接口密钥</h3><ol><li>打开 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>，用谷歌账号登录。</li><li>新建一个密钥，复制。</li><li>粘贴到下面，保存。</li></ol>
 <form id="kf"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴密钥" aria-label="谷歌接口密钥"><button class="go">保存</button> <button class="go" type="button" id="kd" style="background:#25332e;color:#fff">清除密钥</button></form>
 <p class="src" style="margin-top:12px">密钥只存在这台手机的浏览器里，只发给谷歌。不要截图或发给别人。免费档里，谷歌可以用对话内容改进产品，别说证件号、银行卡这类内容。</p>
@@ -141,8 +141,8 @@ body.sim.say{background:#c8102e}body.sim.say.v{background:#0a6b4f}body.sim.say #
 <p class="src" id="ver"></p>
 <h3>麦克风只问一次</h3><p class="src">在 Safari 里打开这个页面，点地址栏旁的页面菜单 →“网站设置”→“麦克风”→ 选“允许”。平时用 Safari 书签打开。</p></section>
 <section id="gw" hidden><div class="gt"><button class="pill" id="gx">收起</button><span id="gm"></span><button class="pill" id="ge">结束</button></div><div id="gl"></div><p id="gn" role="status" hidden></p>
-<div class="gb"><span id="gs" role="status"></span><button id="go2" class="off" aria-label="开始、打断或暂停"><i></i></button><button id="gc" aria-label="拍照翻译"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></button></div></section>
-<section class="sheet" id="lc" hidden><div class="top"><h2>先填口令</h2><button data-x="lc">关闭</button></div><p>就是你在 Vercel 里给 LIVE_CODE 填的那一串。只填一次，存在这台手机里。</p><form id="lcf" class="row"><input id="lci" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="口令" aria-label="口令"><button class="go">开始用</button></form><p class="src" id="lcr" role="status"></p><p class="src">点球以后，你和对方说的话会直接发给 OpenAI 翻译，按分钟从你的余额里扣。别说证件号、银行卡这类内容。</p></section>
+<div class="gb"><span id="gs" role="status"></span><button id="go2" aria-label="开始、打断或暂停"><i></i></button><button id="gc" aria-label="拍照翻译"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></button></div></section>
+<section class="sheet" id="lc" hidden><div class="top"><h2>填邀请码</h2><button data-x="lc">关闭</button></div><p>只填一次，存在这台手机里。</p><form id="lcf" class="row"><input id="lci" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="邀请码 · Mã mời" aria-label="邀请码"><button class="go">开始用</button></form><p class="src" id="lcr" role="status"></p><p class="src">点球以后，你和对方说的话会发给 OpenAI 或谷歌翻译。别说证件号、银行卡这类内容。</p></section>
 <audio id="ga" autoplay playsinline></audio>
 <button id="big" hidden aria-label="关闭大字"></button>
 <script>
@@ -152,13 +152,13 @@ const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){ret
 const SIM='点一下，直接说\nChạm vào để nói',ALL='谁说话就点谁的按钮\n点圆球：边说边翻';let IDLE=SIM;const HEAR='正在自动听 · Đang nghe',B='https://generativelanguage.googleapis.com/v1beta/';
 // 试用链接：SERVER 是中转站，密钥只在那边；网址 #t= 后面是邀请码
 const SERVER='https://fanyi-server.vercel.app';{const m=/[?#&]t=([\w-]{8,60})/.exec(location.search+location.hash);if(m)put('fy-inv',m[1])}
-const srv=()=>SERVER&&!get('fy-key','')&&get('fy-inv',''),hasKey=()=>get('fy-key','')||srv();
+const srv=()=>SERVER&&!get('fy-key','')&&(get('fy-gcode','')||get('fy-inv','')),hasKey=()=>get('fy-key','')||srv();
 const badKey=()=>srv()?'这个试用链接失效了，找发给你的人要一个新的。':'谷歌没接受这个密钥。到“设置”里检查，或重新建一个。';
-const gfetch=(path,o)=>srv()?fetch(SERVER+'/api/g?p='+encodeURIComponent(path),{...o,headers:{'Content-Type':'application/json','x-invite':srv()}}):fetch(B+path,{...o,headers:{'Content-Type':'application/json','x-goog-api-key':get('fy-key','')}});
+const gfetch=(path,o)=>srv()?fetch(SERVER+'/api/g?p='+encodeURIComponent(path),{...o,headers:{'Content-Type':'application/json','x-invite':encodeURIComponent(srv())}}):fetch(B+path,{...o,headers:{'Content-Type':'application/json','x-goog-api-key':get('fy-key','')}});
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>performance.now();
 let on=false,run=0,ctx,mic,node,an,wake,tick,conv=null,last=0;
-const say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t;$('gn').textContent=t||'';$('gn').hidden=!t},face=(t,c)=>{$('st').textContent=t;$('live').className=c;document.body.classList.toggle('on',on)};
-const ball=r=>$('orb').style.setProperty('--k',(1+Math.min(.22,r)).toFixed(3));
+const say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t;$('gn').textContent=t||'';$('gn').hidden=!t},face=(t,c)=>{$('st').textContent=t;$('live').className=c;document.body.classList.toggle('on',on);$('gh').hidden=!on&&!$('gl').querySelector('.bb')};
+const ball=r=>{const k=(1+Math.min(.22,r)).toFixed(3);$('orb').style.setProperty('--k',k);$('go2').style.setProperty('--k',k)};
 
 // —— 谷歌接口：一个模型忙或额度用完，马上换下一个
 const MODELS=[['gemini-3.8-flash','LOW'],['gemini-3.6-flash','MINIMAL'],['gemini-3.5-flash-lite',''],['gemini-3.1-flash-lite',''],['gemini-flash-latest','']],rest={},plain={},used={};
@@ -257,7 +257,7 @@ Orders and quantities: never put two items in one sentence. Give each item its o
 const past=()=>{const h=(get('fy-hist',[]).find(x=>x.id===conv)?.turns||[]).slice(-8);return h.length&&Date.now()-last<18e5?'\n\nConversation so far, context only, do not repeat it:\n'+h.map(x=>(x.k==='zh'?'Traveller: ':'Local: ')+x.src+' => '+x.out).join('\n'):''};
 let sub=false,table=false,prev='';// 实时连接：自己有密钥就直连；试用链接先领一张短期通行证再直连谷歌
 const PASS=['v1beta.GenerativeService.BidiGenerateContentConstrained','v1alpha.GenerativeService.BidiGenerateContentConstrained','v1beta.GenerativeService.BidiGenerateContent'];let passes=[],passAt=0;
-async function getPass(){const q=await fetch(SERVER+'/api/token',{method:'POST',headers:{'Content-Type':'application/json','x-invite':srv()},body:'{}'}),j=await q.json().catch(()=>({}));if(!q.ok)throw Object.assign(Error(q.status===401?'bad invite':q.status===429?'trial limit':String(j.error?.message||q.status)),{s:q.status});return{t:j.token,at:Date.now()}}
+async function getPass(){const q=await fetch(SERVER+'/api/token',{method:'POST',headers:{'Content-Type':'application/json','x-invite':encodeURIComponent(srv())},body:'{}'}),j=await q.json().catch(()=>({}));if(!q.ok)throw Object.assign(Error(q.status===401?'bad invite':q.status===429?'trial limit':String(j.error?.message||q.status)),{s:q.status});return{t:j.token,at:Date.now()}}
 const stock=()=>{passes.push(getPass().catch(e=>({e})))};
 async function usePass(){let p=null;while(passes.length&&!p){const x=await passes.shift();if(!x.e&&Date.now()-x.at<6e5)p=x}p=p||await getPass();if(!passes.length)stock();return p.t}
 class Line{constructor(){this.readyState=0;this.dead=false;this.go()}
@@ -671,7 +671,7 @@ async function start(d){
  try{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}try{ctx?.close()}catch(e){}ctx=null;audio();if(!await hook(me))return;lastVoice=lastLoud=now();tick=setInterval(()=>care(me),40);show();
   try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
  }catch(e){if(me===run)stop(e?.name==='NotAllowedError'?'麦克风没有允许。在 Safari 的“网站设置”里把麦克风改成“允许”，再点圆球。':'麦克风打不开，关掉其他正在用麦克风的 App 再试。')}}
-function stop(t){if(G)return gStop(t);cool();sub=table=false;subUi();rec=false;sentT=0;dir='';back=false;setTimeout(mark);typed='';clearInterval(typedTick);holding=pressed=false;if(L&&!L.dead){L.dead=true;try{L.w.close()}catch(e){}turnEnd(L)}L=null;hushLive();early=[];run++;on=false;clearInterval(tick);jobs=[];busy=talking=false;quiet?.();window.speechSynthesis?.cancel();reset();mic?.getTracks().forEach(x=>x.stop());mic=null;try{node?.disconnect()}catch(e){}try{ctx?.close()}catch(e){}ctx=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}try{wake?.release()}catch(e){}wake=null;ball(0);face(IDLE,'idle');say(t)}
+function stop(t){if(G)return gStop(t);const more=gHand(t);cool();sub=table=false;subUi();rec=false;sentT=0;dir='';back=false;setTimeout(mark);typed='';clearInterval(typedTick);holding=pressed=false;if(L&&!L.dead){L.dead=true;try{L.w.close()}catch(e){}turnEnd(L)}L=null;hushLive();early=[];run++;on=false;clearInterval(tick);jobs=[];busy=talking=false;quiet?.();window.speechSynthesis?.cancel();reset();mic?.getTracks().forEach(x=>x.stop());mic=null;try{node?.disconnect()}catch(e){}try{ctx?.close()}catch(e){}ctx=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}try{wake?.release()}catch(e){}wake=null;ball(0);face(IDLE,'idle');say(t);if(more)gNext(more)}
 $('live').onclick=()=>{if(didHold){didHold=false;return}if(G||!on)return gTap();if(rec)return recOff();if(replay){if(L?.duo&&L.fixing&&turn==='zh')L.stay=true;return quiet?.()}if(typed&&talking){hushLive();turnEnd(L);talking=false;return show()}if(!on)return start();if(mode==='live'){if(talking||q.length){if(dir)return after();hushLive();if(L){turnEnd(L);L.lastOut=0}talking=false;show()}else if(dir&&sentT)after();else if(L?.duo&&!dir){if(L.grace)keepOn('点球接着说');else if(turn==='zh'&&(L.outT||L.inT)){L.more=now();show()}else if(!L.fixing){if(L.outT)turnEnd(L);else{L.turnTo(flip(turn),false,'点球');$('cs').textContent=$('co').textContent=''}}}else if(!L&&!dir){early=[];link(run,Math.min(LIVE.length-1,get('fy-live',0)|0),0);show()}return}if(talking)return quiet?.();if(seg)cut()};
 $('end').onclick=()=>{stop();$('bk').hidden=true;conv=null;$('cs').textContent=$('co').textContent='';$('again').hidden=true;document.body.classList.remove('v')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop('离开页面后已暂停，点圆球继续。')});
@@ -680,10 +680,10 @@ $('co').onclick=()=>{const t=$('co').textContent;if(!t)return;$('big').textConte
 $('mo').onclick=()=>{const y=document.body.classList.toggle('sim');IDLE=y?SIM:ALL;$('mo').textContent=y?'更多':'收起';if(!on)face(IDLE,'idle')};
 new MutationObserver(()=>document.body.classList.toggle('say',$('co').lang==='vi'&&!!$('co').textContent.trim())).observe($('co'),{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['lang']});
 // 不用瞄准：没开始时，点空白处也能开始
-$('stage').addEventListener('click',e=>{if(!on&&document.body.classList.contains('sim')&&!e.target.closest('button'))gTap()});
+$('stage').addEventListener('click',e=>{if(!on&&document.body.classList.contains('sim')&&!e.target.closest('button'))go()});
 // 相机一点就拍；看完照片关掉，接着听
 let camBack=false;$('cam1').onclick=()=>{if(!hasKey())return start();camBack=on;if(on)stop();$('f1').click()};
-document.querySelector('[data-x=shot]').addEventListener('click',()=>{if(camBack&&!on){camBack=false;gStart()}});
+document.querySelector('[data-x=shot]').addEventListener('click',()=>{if(camBack&&!on){camBack=false;go()}});
 
 // —— 录演示视频：独立模块，只读取界面、mic、an，不改对话流程。Safari 不许网页录屏，所以把界面同步画到画布上再录
 {const B=$('rcb'),SKIP=new Set(['SCRIPT','STYLE','INPUT','TEXTAREA','SELECT']);let R=null,file=null;
@@ -692,7 +692,7 @@ document.querySelector('[data-x=shot]').addEventListener('click',()=>{if(camBack
  // 把看得见的元素变成一串画图指令；输入框里的内容（比如密钥）从来不画
  function scan(){const out=[],W=innerWidth,H=innerHeight,rg=document.createRange();
   const walk=e=>{if(SKIP.has(e.tagName)||e===B||e.id==='cd'||e.classList.contains('ring'))return;const c=css(e);if(c.display==='none'||c.visibility==='hidden'||+c.opacity===0)return;const b=e.getBoundingClientRect();if(b.width&&(b.bottom<0||b.top>H||b.right<0||b.left>W)&&c.overflow!=='visible')return;
-   if(e.id==='orb'||e.id==='fb')return void out.push({t:'orb',e});
+   if(e.id==='orb'||e.id==='fb'||e.id==='go2')return void out.push({t:'orb',e});
    if(e.tagName==='svg')return void out.push({t:'img',i:svgImg(e,c.stroke==='none'?c.color:c.stroke),b});
    const bg=c.backgroundColor,bw=parseFloat(c.borderTopWidth)||0,rad=Math.min(parseFloat(c.borderTopLeftRadius)||0,b.height/2,b.width/2),low=parseFloat(c.borderBottomLeftRadius)||0;if(b.width&&(bg!=='rgba(0, 0, 0, 0)'||bw))out.push({t:'box',b,bg,r:/%/.test(c.borderTopLeftRadius)?Math.min(b.width,b.height)/2:rad,flat:!low&&rad>0,bw,bc:c.borderTopColor});
    if(e.tagName==='IMG'||e.tagName==='CANVAS')return void out.push({t:'img',i:e,b,fit:c.objectFit});
@@ -748,7 +748,7 @@ document.querySelector('[data-x=shot]').addEventListener('click',()=>{if(camBack
  F.onpointerup=F.onpointercancel=()=>{d=null};F.onclick=()=>{if(drag){drag=false;return}didHold=false;if(!on){$('cs').textContent=$('co').textContent='';camBack=false}$('live').onclick()};C.onclick=()=>$('co').onclick();paint()}
 $('dg').onclick=async()=>{try{await navigator.clipboard.writeText(LOG.join('\n')||'还没有记录');$('dg').textContent='已复制'}catch(e){$('dg').textContent='复制失败，再点一次'}setTimeout(()=>$('dg').textContent='复制诊断记录',2000)};
 face(IDLE,'idle');
-$('vf').onsubmit=async e=>{e.preventDefault();const v=($('vi').value.match(/t=([\w-]{8,60})/)||[,$('vi').value.trim()])[1],old=get('fy-inv','');if(!/^[\w-]{8,60}$/.test(v))return $('vr').textContent='邀请码不对，再检查一下。';$('vr').textContent='正在检查…';put('fy-inv',v);passes=[];try{passes=[await getPass()];$('vr').textContent='';$('set').hidden=true;$('iv').hidden=true;say('可以用了，点“我说中文”开始。')}catch(x){put('fy-inv',old);$('vr').textContent=x.s===401?'邀请码不对，再检查一下。':'没连上，看一下网络再试。'}};
+$('vf').onsubmit=async e=>{e.preventDefault();const v=($('vi').value.match(/t=([\w-]{8,60})/)||[,$('vi').value.trim()])[1],old=get('fy-inv','');if(!/^[\w-]{8,60}$/.test(v))return $('vr').textContent='邀请码不对，再检查一下。';$('vr').textContent='正在检查…';put('fy-inv',v);passes=[];try{passes=[await getPass()];$('vr').textContent='';$('set').hidden=true;$('iv').hidden=true;say('可以用了，点球开始。');gAsk()}catch(x){put('fy-inv',old);$('vr').textContent=x.s===401?'邀请码不对，再检查一下。':'没连上，看一下网络再试。'}};
 $('hg').onclick=()=>{put('fy-hi',1);$('hi').hidden=true};if(srv()){if(!get('fy-hi',0))$('hi').hidden=false;stock()}
 $('hd').checked=get('fy-hand',true);$('hd').onchange=()=>put('fy-hand',$('hd').checked);
 // —— 汇率
@@ -770,7 +770,7 @@ function price(){const t=$('co').textContent||$('cs').textContent,z=[$('co').tex
 new MutationObserver(price).observe($('co'),{childList:true,characterData:true,subtree:true});new MutationObserver(price).observe($('cs'),{childList:true,characterData:true,subtree:true});
 
 // —— 拍照翻译：拍一张，把上面的字翻成中文
-$('ver').textContent='版本：GPT-Live 测试版 1（12 月 27 日）';
+$('ver').textContent='版本：测试版 2（12 月 27 日），先 GPT，不行换 Gemini';
 const PR=`你是翻译。用户是中国人，完全看不懂越南语。他会给你一张照片，或一段从照片里抄下来的越南文。把里面的文字全部翻译成简体中文：招牌、菜单、通知、包装、屏幕、小票、手写字都一样。
 规则：
 1. 每行的格式固定是：ymin xmin ymax xmax || 中文译文 || 越南语原文。最前面四个数字是这处原文在照片里的位置，0 到 1000 的整数（上、左、下、右），要紧贴原文；同一道菜的菜名和价格离得远时，只框菜名。中间必须是中文翻译，绝对不能是越南语；最后是照片上的原文，一字不差，带声调和价格。如果给你的是文字而不是照片，开头有四个数字就原样保留，没有就不写。
@@ -899,28 +899,45 @@ function typedBack(){const t=typed;typed='';clearInterval(typedTick);if(L){L.dea
  work(me).then(()=>{if(me===run&&$('co').textContent){$('tx').value='';$('ts').hidden=true}})}
 
 // —— 记录
-function record(k,src,o,lag,id){const H=get('fy-hist',[]),now=Date.now();if(!conv||now-last>18e5){conv='c'+now;H.unshift({id:conv,at:now,turns:[]})}last=now;let c=H.find(x=>x.id===conv);if(!c){c={id:conv,at:now,turns:[]};H.unshift(c)}c.turns.push({k,src,out:o,...(lag?{lag:Math.round(lag)}:{}),...(id?{id}:{})});if(!put('fy-hist',H.slice(0,200)))say('这句没存上，浏览器存储可能满了。')}
+function record(k,src,o,lag,id){gRec(k,src,o,id);const H=get('fy-hist',[]),now=Date.now();if(!conv||now-last>18e5){conv='c'+now;H.unshift({id:conv,at:now,turns:[]})}last=now;let c=H.find(x=>x.id===conv);if(!c){c={id:conv,at:now,turns:[]};H.unshift(c)}c.turns.push({k,src,out:o,...(lag?{lag:Math.round(lag)}:{}),...(id?{id}:{})});if(!put('fy-hist',H.slice(0,200)))say('这句没存上，浏览器存储可能满了。')}
 function drawPast(){const P=$('past');P.textContent='';const H=get('fy-hist',[]);if(!H.length)return P.append(el('p','src','还没有对话。记录只存在这台手机的浏览器里。'));
  H.forEach((c,i)=>{const d=el('details'),s=el('summary');d.open=i===0;s.append(el('b','',c.turns[0]?.k==='zh'?c.turns[0].src:c.turns[0]?.out),el('span','',new Date(c.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})+' · '+c.turns.length+' 句'));d.append(s);
   for(const t of c.turns){const x=el('div','turn '+t.k);x.append(el('p','src',t.src),el('p','out',t.out));if(t.lag)x.append(el('p','src','等了 '+(t.lag/1000).toFixed(1)+' 秒开口'));d.append(x)}
   const b=el('button','del','删除这段对话');b.onclick=()=>{if(!b.dataset.y){b.dataset.y=1;b.textContent='确定删除？再点一次';return}put('fy-hist',get('fy-hist',[]).filter(x=>x.id!==c.id));drawPast()};d.append(b);P.append(d)})}
 $('oh').onclick=()=>{drawPast();$('hist').hidden=false};$('os').onclick=()=>{$('key').value='';$('key').placeholder=get('fy-key','')?'已保存，粘贴新的可替换':'粘贴密钥';$('trial').hidden=!srv();$('iv').hidden=!!hasKey();$('set').hidden=false};
 $('kf').onsubmit=e=>{e.preventDefault();const v=$('key').value.trim();if(!v)return;put('fy-key',v);$('key').value='';$('set').hidden=true;say('密钥已保存，点圆球开始。')};$('kd').onclick=()=>{try{localStorage.removeItem('fy-key')}catch(e){}$('key').placeholder='粘贴密钥'};
-// —— GPT-Live：点球走这条。一条 WebRTC 直连，它自己听、自己翻、自己开口；字幕从数据通道来。
-// 密钥和口译规则都在中转站（api/live.js、live-rules.js），这里只管连接、字幕和界面
+// —— 线路：按顺序试，前一条不行就自动换下一条，对话和字幕接着走。
+// 以后接国内的接口：在这里加一条（名字、现在能不能用、怎么开），中转站的 api/lines.js 也加上它。
+// 新线路只要把听到的原话写进 cs、译文写进 co，翻完一句调一次 record()，字幕窗口和“记录”就都有了
+const LINES={gpt:{n:'GPT',ok:()=>!!gCode()&&gInfo()?.vip!==false&&!(gRest.gpt>now())&&!gUsedUp(),start:()=>gStart()},
+ gemini:{n:'Gemini',ok:()=>!!hasKey()&&!(gRest.gemini>now()),start:()=>start()}};
+let gQueue=[],gLine='',gRest={};
+const gCode=()=>get('fy-gcode','')||get('fy-inv',''),gHash=s=>[...s].reduce((h,c)=>h*31+c.charCodeAt(0)|0,0),
+ gInfo=()=>{const x=get('fy-info',null);return x&&x.c===gHash(gCode())?x:null},gOwner=()=>!!gInfo()?.vip&&!gInfo().mins;
+// 问中转站：这个码能用哪几条线路、每天几分钟。顺便把它叫醒，第一次点球能快一点
+async function gAsk(){const c=gCode();if(!c)return 0;try{const q=await fetch(SERVER+'/api/lines',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:c})}),j=await q.json();if(q.ok&&c===gCode()){put('fy-info',{c:gHash(c),vip:!!j.vip,lines:j.lines,mins:j.mins||0,at:Date.now()});gMeter()}return q.status}catch(e){return 0}}
+// 设置里可以指定先用哪个；不指定就按中转站给的顺序
+const gOrder=()=>{const a=[...gInfo()?.lines||['gpt','gemini']],f=get('fy-line','');return(LINES[f]?[f,...a.filter(k=>k!==f)]:a).filter(k=>LINES[k]?.ok())};
+function go(){if(G||on)return;gQueue=gOrder();if(!gQueue.length){gRest={};gQueue=gOrder()}if(!gQueue.length)return gCode()&&gUsedUp()?say('今天的 GPT 时间用完了，明天恢复。'):gAskCode('');const over=gInfo()?.vip&&gUsedUp()&&get('fy-line','')!=='gemini';gNext(over?'今天的 GPT 时间用完了，先用 Gemini，明天恢复。':'')}
+function gNext(why){const k=gLine=gQueue.shift();log('线路',LINES[k].n+(why?' ← '+why:''));LINES[k].start();if(why)say(why);gMeter()}
+const gAskCode=t=>{$('lcr').textContent=t;$('lc').hidden=false};
+// 谷歌那条自己停下来的时候（stop 里会问一声）：码失效就请人换码；是额度、密钥的事，后面还有线路就接着换
+function gHand(t){if(!t||sub||table||!on)return'';if(/网络不通/.test(t))gRest={};if(t===badKey()&&srv()){setTimeout(gAskCode,0,t);return''}if(!gQueue.length||!/谷歌|试用/.test(t))return'';gRest.gemini=now()+12e4;return'Gemini 暂时用不了，已换到 '+LINES[gQueue[0]].n+'，接着说就行。'}
+
+// —— GPT 线路：一条 WebRTC 直连，它自己听、自己翻、自己开口；字幕从数据通道来。
+// 密钥和口译规则都在中转站（api/live.js、live-rules.js），这里只管连接和配对
 let G=null;const GRATE=.05,GIDLE=180e3;// 每分钟美元；三分钟没人说话就断开
 const gLang=t=>{const h=count(t,/[\u3400-\u9fff]/g),w=count(t,/[a-zà-ỹđ]+/gi);return h&&h*2>=w?'zh':w?'vi':''};
-const gDay=()=>new Date().toLocaleDateString('sv'),gSpent=()=>{const x=get('fy-gsec',null);return x?.d===gDay()?x.s:0};
-const gBall=r=>{ball(r);$('go2').style.setProperty('--k',(1+Math.min(.16,r*.8)).toFixed(3))};
+const gDay=()=>new Date().toLocaleDateString('sv'),gSpent=()=>{const x=get('fy-gsec',null);return x?.d===gDay()?x.s:0},gUsedUp=()=>{const m=gInfo()?.mins||0;return m>0&&gSpent()>=m*60};
 const mmss=s=>(s/60|0)+':'+String(Math.floor(s%60)).padStart(2,'0'),usd=s=>'$'+(s/60*GRATE).toFixed(2);
-// 点球：没开就开；正在念就打断；其他时候是暂停
-function gTap(){if(!G)return gStart();if(G.loud){G.hush=true;$('ga').muted=true;log('打断');return gShow()}gStop('')}
+// 点球：没开就开；GPT 正在念就打断，其他时候是暂停
+function gTap(){if(!G)return go();if(G.loud){G.hush=true;$('ga').muted=true;log('打断');return gShow()}gStop('')}
 async function gStart(){
- if(G)return;if(on)stop();const code=get('fy-gcode','');if(!code){$('lcr').textContent='';$('lc').hidden=false;return}
- if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)return say('这个浏览器用不了实时语音。请用 Safari 打开。');
+ if(!navigator.mediaDevices?.getUserMedia)return say('这个浏览器用不了麦克风。请用 Safari 打开。');
  const g=G={u:'g'+Date.now().toString(36),n:0,tries:0,ready:false,pairs:[],cur:null,burst:null,loud:false,loudAt:0,hush:false,lastT:now(),t0:now(),sec:0,base:0,echo:0};
- run++;on=true;mode='live';L=null;talking=false;$('gh').hidden=false;say('');gShow();
- // 音频要在手指点下去的当下就启动，iPhone 才肯出声
+ if(!window.RTCPeerConnection)return gSwap('这个浏览器开不了 GPT 线路',36e5);
+ run++;on=true;mode='live';L=null;talking=false;say('');gShow();
+ // 手指点下去的当下就让音频元素响起来（先放一段空的），iPhone 之后才肯自动出声
  const A=$('ga');A.muted=false;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
  try{try{ctx?.close()}catch(e){}ctx=new(window.AudioContext||window.webkitAudioContext)();ctx.resume().catch(()=>{});try{A.srcObject=ctx.createMediaStreamDestination().stream;A.play().catch(()=>{})}catch(e){}
   const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -934,49 +951,56 @@ async function gDial(g){const id=g.dial=(g.dial||0)+1,ok=()=>g===G&&id===g.dial;
  try{pc=g.pc=new RTCPeerConnection();for(const t of mic.getAudioTracks())pc.addTrack(t,mic);
   pc.ontrack=e=>{if(!ok())return;const s=e.streams[0]||new MediaStream([e.track]),A=$('ga');A.srcObject=s;A.play().catch(()=>{});try{g.out?.disconnect();g.out=ctx.createMediaStreamSource(s);g.out.connect(an)}catch(x){log('音量表没接上',x.message)}};
   const dc=g.dc=pc.createDataChannel('oai-events');dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(ok())gOn(g,m);else if(m.type==='session.closed')gBill(g,m.usage?.seconds)};
-  dc.onopen=()=>{if(ok())gReady(g,'通道')};dc.onclose=()=>{if(ok())gLost(g,'通道断了')};pc.onconnectionstatechange=()=>{if(ok()&&pc.connectionState==='failed')gLost(g,'直连失败')};
+  // 通道一开就能说话，不死等 session.started
+  dc.onopen=()=>{if(ok())gReady(g,'通道')};dc.onclose=()=>{if(ok())gLost(g,'通道断了')};pc.onconnectionstatechange=()=>{const c=pc.connectionState;clearTimeout(g.weak);if(!ok())return;if(c==='failed')gLost(g,'直连失败');else if(c==='disconnected')g.weak=setTimeout(()=>{if(ok())gLost(g,'直连断了')},3500)};
   await pc.setLocalDescription(await pc.createOffer());
   if(pc.iceGatheringState!=='complete')await new Promise(r=>{const k=setTimeout(r,2000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(k);r()}})});
-  if(!ok())return pc.close();const t1=now();
-  let q,j;try{q=await fetch(SERVER+'/api/live',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:get('fy-gcode',''),sdp:pc.localDescription.sdp,past:past(),voice:get('fy-gv',''),eager:get('fy-ge','')})});j=await q.json().catch(()=>({}))}
-  catch(e){if(!ok())return pc.close();pc.close();return gLost(g,navigator.onLine===false?'没有网络':'没连上中转站')}
+  if(!ok())return pc.close();const t1=now();let q,j;
+  // 不带自定义请求头，手机就不用先问一次“能不能发”，少一个来回
+  try{q=await fetch(SERVER+'/api/live',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:gCode(),sdp:pc.localDescription.sdp,past:past(),voice:get('fy-gv',''),eager:get('fy-ge','')})});j=await q.json().catch(()=>({}))}
+  catch(e){pc.close();if(ok())gLost(g,'没连上中转站');return}
   if(!ok())return pc.close();if(!q.ok||!j.sdp){pc.close();return gFail(g,q.status,j.error||{})}
   log('会话',j.id+' '+j.model+' '+(j.notes||[]).join(' ')+' '+Math.round(now()-t1)+'ms');await pc.setRemoteDescription({type:'answer',sdp:j.sdp});
   setTimeout(()=>{if(ok()&&!g.ready)gLost(g,'连上了但没开始')},9000)
  }catch(e){if(ok()){log('连接出错',e.message);try{pc?.close()}catch(x){}gLost(g,'连接出错')}}}
-// 中转站或 OpenAI 说不行：这些重试也没用，直接讲清楚该做什么
-function gFail(g,s,e){const m=String(e.message||''),c=String(e.code||''),all=c+' '+m;log('开不了',s+' '+all.slice(0,200));
- if(s===401){put('fy-gcode','');gStop('');$('lcr').textContent='口令不对，和 Vercel 里的 LIVE_CODE 对一下再填。';$('lc').hidden=false;return}
- if(/OPENAI_API_KEY|LIVE_CODE/.test(m))return gStop('中转站还没读到 '+(/LIVE/.test(m)?'LIVE_CODE（至少 8 位）':'OPENAI_API_KEY')+'。在 Vercel 填好后，点一次 Redeploy。');
- if(/quota|billing|credit|balance/i.test(all))return gStop('OpenAI 的余额不够了，或者还没充值。去 Billing 看一下。');
- if(e.up===401||/api.?key/i.test(all))return gStop('OpenAI 不认这个密钥。重新建一个，填到 Vercel 再 Redeploy。');
- if(e.up===429||e.up>=500||/timeout|network/.test(m))return gLost(g,'OpenAI 这会儿太忙');
- gStop('没开成：'+(m||c||s).slice(0,160))}
-function gLost(g,why){if(g!==G)return;log('断开',why);for(const p of g.pairs)gKeep(p);g.dial++;g.sec&&(g.base+=g.sec,g.sec=0);try{g.pc?.close()}catch(e){}g.ready=false;
- if(++g.tries>(/中转站/.test(why)?2:4))return gStop(/中转站/.test(why)?'没连上中转站。网络没问题的话，就是 Vercel 还没重新部署，去点一次 Redeploy。':/直连|没开始/.test(why)?'连不上 OpenAI 的语音线路，换个网络再试，比如关掉 Wi-Fi 用流量。':why+'，连了几次都没成。点圆球再试。');
- g.again=true;gShow();setTimeout(()=>{if(g===G)gDial(g)},[300,1200,3000,5000][g.tries-1])}
-function gBill(g,s){if(!(s>g.sec))return;const d=s-g.sec;g.sec=s;put('fy-gsec',{d:gDay(),s:gSpent()+d});gMeter()}
-const gMeter=()=>{const s=G?G.base+G.sec:0,t=gSpent();$('gm').textContent=(G&&s?mmss(s)+' · ':'')+(t?'今天约 '+usd(t):'')};
-function gReady(g,by){if(g.ready)return;g.ready=true;g.again=false;g.idle=false;g.lastT=now();g.cur=g.burst=null;for(const p of g.pairs)p.old=true;log('可以说了',Math.round(now()-g.t0)+'ms '+by);if(!g.dinged){g.dinged=true;gDing()}gShow()}
+// 中转站或 OpenAI 说不行：重试也没用的，马上换线路
+function gFail(g,s,e){const m=String(e.message||''),c=String(e.code||''),all=c+' '+m;log('GPT 开不了',s+' '+all.slice(0,200));
+ if(s===401){put('fy-info',{c:gHash(gCode()),vip:false,lines:['gemini'],mins:0,at:Date.now()});if(gQueue.length)return gSwap('',0);gStop('');return gAskCode('邀请码不对，再检查一下。')}
+ if(/OPENAI_API_KEY|LIVE_CODE/.test(m))return gSwap('中转站还没填好 '+(/LIVE/.test(m)?'LIVE_CODE':'OPENAI_API_KEY'),6e5);
+ if(/rate_limit|concurren/i.test(c))return gLost(g,'GPT 这会儿太忙');
+ if(/quota|billing|credit|balance/i.test(all))return gSwap('GPT 的余额用完了',6e5);
+ if(e.up===401||/api.?key/i.test(all))return gSwap('OpenAI 的密钥不能用了',6e5);
+ if(e.up===429||e.up>=500||/timeout|network/.test(m))return gLost(g,'GPT 这会儿太忙');
+ gSwap('GPT 没开成（'+(m||c||s).slice(0,80)+'）',6e5)}
+// 断的时候还没译完的那句不能悄悄丢掉：字幕里标出来，也请人再说一遍
+const gCut=g=>{let n=0;for(const p of g.pairs){gKeep(p);if(p.echo||p.old||p.cut)continue;const half=p.out.trim()&&g.burst?.p===p&&now()-(g.outT||0)<900&&!/[.?!。？！…]\s*$/.test(p.out);if(half||!p.out.trim()&&p.src.trim().length>1){p.cut=true;p.bad=half?'断在半路，没翻完':'断了，这句没翻';gPut(p,false);n++}}return n};
+function gLost(g,why){if(g!==G)return;log('断开',why);if(gCut(g))g.miss=true;g.dial++;if(g.sec){g.base+=g.sec;g.sec=0}try{g.pc?.close()}catch(e){}g.ready=false;
+ if(++g.tries>2)return navigator.onLine===false?gStop('现在没有网络，连上以后再点圆球。'):gSwap(/没连上|直连|没开始/.test(why)?'GPT 线路连不上':why,6e4);
+ g.again=true;gShow();setTimeout(()=>{if(g===G)gDial(g)},[300,1500][g.tries-1])}
+// GPT 走不下去了：有下一条就换过去接着聊，没有才停。麦克风先不关，iPhone 才肯让新线路直接出声
+function gSwap(why,ms){const miss=gCut(G)||G.miss;gRest.gpt=now()+ms;if(!gQueue.length)return gStop(why+'。点圆球再试。');gQuit(true);
+ gNext(why&&(gOwner()||/时间用完/.test(why)?why:'GPT 暂时用不了')+'，已换到 '+LINES[gQueue[0]].n+(miss?'。刚才那句没翻完，请再说一遍。':'，接着说就行。'))}
+function gBill(g,s,est){if(!est&&!g.real){if(!(s>=0))return;put('fy-gsec',{d:gDay(),s:Math.max(0,gSpent()-g.sec)});g.sec=0;g.real=true}if(!(s>g.sec))return;const d=s-g.sec;g.sec=s;put('fy-gsec',{d:gDay(),s:gSpent()+d});gMeter()}
+function gReady(g,by){if(g.ready)return;g.ready=true;g.readyAt=g.estAt=now();g.real=false;g.again=false;g.lastT=now();g.cur=g.burst=null;for(const p of g.pairs)p.old=true;log('可以说了',Math.round(now()-g.t0)+'ms '+by);if(!g.dinged){g.dinged=true;gDing()}if(g.note||g.miss)say(g.note||'刚才断了一下，没翻完的那句请再说一遍。');g.note='';g.miss=false;gShow()}
 function gOn(g,m){const t=m.type;
  if(t==='session.started')gReady(g,'会话');
  else if(t==='session.input_transcript.delta')gIn(g,m);
  else if(t==='session.output_transcript.delta')gOut(g,m);
  else if(t==='session.usage.updated')gBill(g,m.usage?.seconds);
- else if(t==='session.paused'){g.idle=true;gShow()}else if(t==='session.resumed'){g.idle=false;gShow()}
- else if(t==='session.closed'){gBill(g,m.usage?.seconds);const r=m.reason||'';log('会话结束',r);if(r==='content')gStop('刚才那句被 OpenAI 的安全检查拦下了。点圆球继续。');else gLost(g,'会话到时间了')}
- else if(t==='error')log('GPT 报错',(m.error?.code||'')+' '+String(m.error?.message||'').slice(0,160));
+ else if(t==='session.closed'){gBill(g,m.usage?.seconds);const r=String(m.reason||'');log('会话结束',r);if(r==='content'){g.note='刚才那句被 OpenAI 的安全检查拦下了，换个说法再说一遍。';gLost(g,'GPT 停了一下')}else gMoneyOut(r)?gSwap('GPT 的余额用完了',6e5):gLost(g,'会话断了')}
+ else if(t==='error'){const x=(m.error?.code||'')+' '+String(m.error?.message||'');log('GPT 报错',x.slice(0,160));if(gMoneyOut(x))gSwap('GPT 的余额用完了',6e5)}
  else if(/delegation\.created/.test(t))log('它想查资料',JSON.stringify(m).slice(0,160))}
-// —— 字幕配对。事件里没有“第几句”，只有时间：先说的原话，配它后面出来的译文
+const gMoneyOut=t=>/quota|billing|credit|balance/i.test(t);
+// 字幕配对。事件里没有“第几句”，只有时间：先说的原话，配它后面出来的译文
 const gPair=(g,k)=>{const p={id:g.u+(++g.n),k,src:'',out:'',i0:null,i1:0,o0:null,o1:0};g.pairs.push(p);return p};
-function gIn(g,m){const d=m.delta||'';if(!d)return;const s=m.start_ms??(now()-g.t0),e=m.end_ms??s,k=gLang(d);let p=g.cur;g.lastT=g.hearT=now();g.tries=0;g.idle=false;
- // 译文开口之后才说的，是下一句；还没翻就换了一种语言，也是下一句
+function gIn(g,m){const d=m.delta||'';if(!d)return;const s=m.start_ms??(now()-g.t0),e=m.end_ms??s,k=gLang(d);let p=g.cur;g.lastT=g.hearT=now();g.tries=0;
+ // 译文开口之后才说的，是下一句；还没翻就换了一种语言，也是下一句（上一句只有一个“呃”就丢掉）；回声后面的话另起一句
  if(p&&p.out&&s>p.o0-200)p=null;else if(p&&p.echo&&s-p.i1>400)p=null;else if(p&&!p.out&&k&&p.k&&k!==p.k&&s-p.i1>250){if(p.src.trim().length>1)p=null;else{p.src='';p.i0=null}}
- if(!p){p=g.cur=gPair(g,k)}if(p.i0===null)p.i0=s;p.i1=Math.max(p.i1,e);p.src+=d;p.k=gLang(p.src)||p.k;
+ if(!p)p=g.cur=gPair(g,k);if(p.i0===null)p.i0=s;p.i1=Math.max(p.i1,e);p.src+=d;p.k=gLang(p.src)||p.k;
  // 听到的正是自己刚念的：回声，不算一句话
  const q=[...g.pairs].reverse().find(x=>x!==p&&x.out);p.echo=!!q&&p.k!==q.k&&alike(p.src,q.out,p.k);if(p.echo&&!p.told){p.told=true;log('回声',p.src);if(++g.echo===2)say('手机听到了自己的声音。把音量调小一点，或把手机拿远一点。')}
  if(g.front!==p){g.front=p;say('')}gPaint(p)}
-function gOut(g,m){const d=m.delta||'';if(!d)return;const s=m.start_ms??(now()-g.t0),e=m.end_ms??s,k=gLang(d);let b=g.burst;g.lastT=g.outT=now();g.idle=false;
+function gOut(g,m){const d=m.delta||'';if(!d)return;const s=m.start_ms??(now()-g.t0),e=m.end_ms??s,k=gLang(d);let b=g.burst;g.lastT=g.outT=now();
  const wait=g.pairs.filter(p=>!p.out&&p.src.trim()&&!p.old),flipped=b&&k&&b.k&&k!==b.k&&d.trim().length>1;
  if(!b||flipped||wait.length&&s-b.e>500){const w=wait.filter(p=>!k||!p.k||p.k!==k);let p=w.pop();
   // 同一个人连着说的几句，要是只等来一段译文，就并成一句
@@ -984,48 +1008,64 @@ function gOut(g,m){const d=m.delta||'';if(!d)return;const s=m.start_ms??(now()-g
   if(!p)p=b&&!flipped?b.p:gPair(g,k==='zh'?'vi':'zh');if(b&&b.p!==p)gKeep(b.p);b=g.burst={p,k,e:s}}
  const p=b.p;if(p.o0===null){p.o0=s;p.lag=p.src?Math.max(0,s-p.i1):0}p.out+=d;p.o1=e;b.e=e;b.k=gLang(p.out)||b.k;if(b.k)p.k=flip(b.k);
  if(!p.src.trim()&&!g.cur)g.cur=p;g.front=p;clearTimeout(p.t);p.t=setTimeout(()=>gKeep(p),1800);gPaint(p)}
-// 存进“记录”；后面又补了字就更新同一条
+// 存进“记录”；后面又补了字就更新同一条。
+// 它是边想边说的，没法先查后念；念完再用原来那套程序查一遍，数字、“不要”、忌口对不上就提醒重说
 function gKeep(p){const src=p.src.trim(),o=p.out.trim();clearTimeout(p.t);if(!o||p.echo||p.kept===src+o)return;const first=!p.kept;p.kept=src+o;
  const d=src?check(p.k==='vi'?'zh':'vi',src,o):'',w=/数字/.test(d)?'数字':/忌口/.test(d)?'忌口':/否定/.test(d)?'“不”':'';p.bad=w?w+'好像对不上，再说一遍更稳':'';if(d)log('念完查到',d);if(p.bad&&p===G?.front)say('这句的'+p.bad+'。');
  if(first){record(p.k,src,o,p.lag,p.id);log('一句',(p.lag/1000).toFixed(1)+'s '+src+' → '+o)}else{const H=get('fy-hist',[]);for(const c of H.slice(0,3)){const t=c.turns.find(x=>x.id===p.id);if(t){t.src=src;t.out=o;put('fy-hist',H);break}}}
- if(p===G?.front)gPaint(p)}
-// —— 界面
-const gMoney=z=>{if(!RT)return'';const a=[];for(const m of z.matchAll(/([\d.,，零〇一二两三四五六七八九十百千万亿半]+)\s*(?:越南)?盾/g)){const v=cn(m[1]);if(v>=500)a.push(vnd(v)+' ≈ '+yuan(v))}return[...new Set(a)].slice(0,4).join('　')};
-function gBubble(p,live){let d=document.getElementById(p.id);if(!d){d=el('button','bb');d.id=p.id;d.append(el('b'),el('i'),el('u'),el('em'));d.onclick=()=>gShowBig(p);const B=$('gl');B.querySelector('.none')?.remove();B.append(d)}
- const z=p.k==='vi'?p.out:p.src,v=p.k==='vi'?p.src:p.out;d.className='bb '+(p.k||'zh')+(live?' now':'');d.hidden=!!p.echo;if(d.children[0].textContent!==z.trim())d.children[0].textContent=z.trim();if(d.children[1].textContent!==v.trim())d.children[1].textContent=v.trim();d.children[1].lang='vi';d.children[2].textContent=gMoney(z);d.children[3].textContent=p.bad||'';return d}
-const gShowBig=p=>{const o=p.out.trim();if(!o)return;const vi=p.k!=='vi';$('big').textContent=vi?card(o):o;$('big').lang=vi?'vi':'zh-CN';$('big').style.background=vi?'#c8102e':'#0a6b4f';$('big').hidden=false};
-function gPaint(p){const B=$('gl'),near=B.scrollHeight-B.scrollTop-B.clientHeight<90;if(G)for(const x of B.querySelectorAll('.now'))if(x.id!==p.id)x.classList.remove('now');gBubble(p,!!G&&!p.kept);if(near)B.scrollTop=B.scrollHeight;
- if(p.echo)return;document.body.classList.toggle('v',p.k==='vi');$('co').lang=p.k==='vi'?'zh-CN':'vi';if($('cs').textContent!==p.src.trim())$('cs').textContent=p.src.trim();if($('co').textContent!==p.out.trim())$('co').textContent=p.out.trim();gShow()}
-function gShow(){const g=G;if(!g)return;const p=g.front,s=t=>{$('gs').textContent=t.split('\n')[0]};let t,c;
+ gPut(p,false)}
+function gPaint(p){gPut(p,!!G&&!p.kept);if(p.echo)return;document.body.classList.toggle('v',p.k==='vi');$('co').classList.remove('raw');$('co').lang=p.k==='vi'?'zh-CN':'vi';if($('cs').textContent!==p.src.trim())$('cs').textContent=p.src.trim();if($('co').textContent!==p.out.trim())$('co').textContent=p.out.trim();gShow()}
+function gShow(){const g=G;if(!g)return;const p=g.front;let t,c;
  if(!g.ready){t=g.again?'断了，正在重连':'正在连接，稍等';c='think'}
  else if(g.loud&&!g.hush){t=p?.k==='vi'?'正在念中文':'正在念越南语';c='talk'}
- else if(p&&!p.out&&!p.echo&&p.src){const fresh=now()-g.hearT<1100;t=fresh?p.k==='vi'?'正在听对方说\nĐang nghe':'正在听你说':'正在翻译 · Đang dịch';c=fresh?'hear':'think'}
+ else if(p&&!p.out&&!p.echo&&!p.cut&&p.src){const fresh=now()-g.hearT<1100;t=fresh?p.k==='vi'?'正在听对方说\nĐang nghe':'正在听你说':'正在翻译 · Đang dịch';c=fresh?'hear':'think'}
  else{t='谁先说都行，点球暂停\nAi nói trước cũng được';c='hear'}
- $('go2').classList.remove('off');if(g.face===t+c&&$('st').textContent===t)return;g.face=t+c;face(t,c);s(t)}
+ if(g.face===t+c&&$('st').textContent===t)return;g.face=t+c;face(t,c)}
 const gLoud=(a,w)=>{a.getFloatTimeDomainData(w);let q=0;for(const v of w)q+=v*v;return Math.sqrt(q/w.length)},gBuf=new Float32Array(1024);
 function gCare(g){if(g!==G)return;const t=now();if(ctx.state!=='running')ctx.resume().catch(()=>{});
+ // iPhone 上音量表有时读不到对方的声音，再看一眼接收端自己报的音量
  let o=gLoud(an,gBuf);const i=gLoud(g.mi,gBuf);if(o<.006)try{o=Math.max(o,(g.pc?.getReceivers?.()[0]?.getSynchronizationSources?.()[0]?.audioLevel||0)*.7)}catch(e){}if(o>.006)g.loudAt=t;const l=t-g.loudAt<420;if(!l&&g.hush&&t-(g.outT||0)>500){g.hush=false;$('ga').muted=false}if(l!==g.loud){g.loud=l;talking=l&&!g.hush}
- gBall(g.loud&&!g.hush?o*2.4:i*1.6);gShow();if(g.loud||!g.ready)g.lastT=Math.max(g.lastT,g.loud?t:0);if(t-g.lastT>GIDLE&&g.ready)gStop('三分钟没人说话，先停了，不再计费。点圆球继续。');else if(t-g.t0>24e5)gStop('已经连着开了 40 分钟，先停一下，免得忘了关。点圆球继续。')}
+ ball(g.loud&&!g.hush?o*2.4:i*1.6);gShow();if(g.loud)g.lastT=t;
+ if(g.ready&&!g.real&&t-g.readyAt>45e3&&t-g.estAt>5e3){g.estAt=t;gBill(g,(t-g.readyAt)/1000,true)}
+ // 今天的分钟数用完了，等它念完这句再换
+ if(g.ready&&!g.loud&&gUsedUp()&&t-(g.outT||0)>900)return gSwap('今天的 GPT 时间用完了',0);
+ if(t-g.lastT>GIDLE&&g.ready)gStop('三分钟没人说话，先停了，不再计费。点圆球继续。');else if(t-g.t0>24e5)gStop('已经连着开了 40 分钟，先停一下，免得忘了关。点圆球继续。')}
 function gDing(){try{const o=ctx.createOscillator(),a=ctx.createGain(),t=ctx.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1175,t+.09);a.gain.setValueAtTime(.16,t);a.gain.exponentialRampToValueAtTime(.001,t+.26);o.connect(a);a.connect(ctx.destination);o.start(t);o.stop(t+.27)}catch(e){}}
-// 停：先告诉 OpenAI 关掉会话（少算钱），再断开
-function gStop(t){const g=G;if(!g)return;for(const p of g.pairs)gKeep(p);G=null;run++;on=false;talking=false;clearInterval(g.tick);const{pc,dc}=g,A=$('ga');A.muted=true;
+// 收线：先告诉 OpenAI 关掉会话（少算钱），再断开
+function gQuit(keepMic){const g=G;if(!g)return;for(const p of g.pairs)gKeep(p);G=null;run++;on=false;talking=false;clearInterval(g.tick);const{pc,dc}=g,A=$('ga');A.muted=true;
  let sent=false;try{if(dc?.readyState==='open'){dc.send(JSON.stringify({type:'session.close',event_id:'bye'}));sent=true}}catch(e){}
- mic?.getTracks().forEach(x=>{x.onended=null;x.stop()});mic=null;setTimeout(()=>{try{pc?.close()}catch(e){}if(!G)A.srcObject=null},sent?3500:0);
- try{ctx?.close()}catch(e){}ctx=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}try{wake?.release()}catch(e){}wake=null;for(const x of document.querySelectorAll('.now'))x.classList.remove('now');
- gBall(0);face(IDLE,'idle');$('gs').textContent=t||'已暂停，点球继续';$('go2').classList.add('off');say(t);gMeter()}
-// 字幕窗口：打开时把这段对话前面的句子也补上
-function gOpen(){const B=$('gl');if(!B.querySelector('.bb')){B.textContent='';const T=get('fy-hist',[]).find(x=>x.id===conv)?.turns||[];for(const x of T.slice(-40))gBubble({id:x.id||'h'+Math.random().toString(36).slice(2),k:x.k,src:x.src,out:x.out},false);for(const p of G?.pairs||[])gBubble(p,p===G.front&&!p.kept);if(!B.children.length)B.append(el('p','none','点下面的球开始。\n你说中文，对方说越南语，\n两边的话都会出现在这里。'))}
- if(!G)$('gs').textContent='点球开始';gMeter();$('gw').hidden=false;B.scrollTop=B.scrollHeight}
-const gEnd=()=>{gStop('');conv=null;$('gw').hidden=true;$('gl').textContent='';$('cs').textContent=$('co').textContent='';$('gh').hidden=true;$('msg').hidden=true;document.body.classList.remove('v')};
-$('gh').onclick=$('cs').onclick=gOpen;$('gx').onclick=()=>{$('gw').hidden=true};$('ge').onclick=gEnd;{const o=$('end').onclick;$('end').onclick=()=>{o();gEnd()}}$('go2').onclick=gTap;$('gc').onclick=()=>{$('gw').hidden=true;$('cam1').onclick()};
-$('lcf').onsubmit=e=>{e.preventDefault();const v=$('lci').value.trim();if(v.length<8)return void($('lcr').textContent='口令至少 8 位。');put('fy-gcode',v);$('lci').value='';$('lc').hidden=true;gStart()};
-// 还在用谷歌的那些功能（更多里的按钮、打字），点了就先停掉这边
+ setTimeout(()=>{try{pc?.close()}catch(e){}if(!G)A.srcObject=null},sent?3500:0);if(!keepMic){mic?.getTracks().forEach(x=>{x.onended=null;x.stop()});mic=null;try{ctx?.close()}catch(e){}ctx=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}
+ try{wake?.release()}catch(e){}wake=null;for(const x of document.querySelectorAll('.now'))x.classList.remove('now')}
+function gStop(t){if(!G)return;gQuit(false);ball(0);face(IDLE,'idle');say(t);gMeter()}
+
+// —— 字幕窗口：所有线路共用
+const gMoney=z=>{if(!RT)return'';const a=[];for(const m of z.matchAll(/([\d.,，零〇一二两三四五六七八九十百千万亿半]+)\s*(?:越南)?盾/g)){const v=cn(m[1]);if(v>=500)a.push(vnd(v)+' ≈ '+yuan(v))}return[...new Set(a)].slice(0,4).join('　')};
+function gPut(p,live){const B=$('gl'),near=B.scrollHeight-B.scrollTop-B.clientHeight<90;let d=document.getElementById(p.id);if(!d){d=el('button','bb');d.id=p.id;d.append(el('b'),el('i'),el('u'),el('em'));d.onclick=()=>gShowBig(p);B.querySelector('.none')?.remove();B.append(d)}
+ const z=(p.k==='vi'?p.out:p.src).trim(),v=(p.k==='vi'?p.src:p.out).trim(),[b,i,u,m]=d.children;if(live)for(const x of B.querySelectorAll('.now'))if(x!==d)x.classList.remove('now');
+ d.className='bb '+(p.k||'zh')+(live?' now':'')+(live&&p.raw?' raw':'');d.hidden=!!p.echo;if(b.textContent!==z)b.textContent=z;if(i.textContent!==v)i.textContent=v;i.lang='vi';u.textContent=gMoney(z);m.textContent=p.bad||'';if(near)B.scrollTop=B.scrollHeight}
+const gShowBig=p=>{const o=p.out.trim();if(!o)return;const vi=p.k!=='vi';$('big').textContent=vi?card(o):o;$('big').lang=vi?'vi':'zh-CN';$('big').style.background=vi?'#c8102e':'#0a6b4f';$('big').hidden=false};
+// 谷歌和以后别的线路：屏幕上正在出的字照着搬；一句翻完、存进“记录”时定下来
+let gLv=null,gLast={s:'',o:''},gRn=0;const gDropLv=()=>{if(gLv){document.getElementById(gLv.id)?.remove();gLv=null}};
+function gMirror(){if(G)return;const s=$('cs').textContent.trim(),o=$('co').textContent.trim();
+ if(!on||sub||table||!s&&!o||s&&s===gLast.s||o&&o===gLast.o)return gDropLv();
+ gLv=gLv||{id:'lv'+(++gRn)};Object.assign(gLv,{k:o?$('co').lang==='vi'?'zh':'vi':tongue(s)||turn,src:s,out:o,raw:$('co').classList.contains('raw')});gPut(gLv,true)}
+function gRec(k,src,o,id){gLast={s:src.trim(),o:o.trim()};if(G||id&&document.getElementById(id))return;gDropLv();gPut({id:id||'r'+(++gRn),k,src,out:o},false)}
+for(const[i,a]of[['cs',{}],['co',{attributes:true,attributeFilter:['class','lang']}]])new MutationObserver(gMirror).observe($(i),{childList:true,characterData:true,subtree:true,...a});
+new MutationObserver(()=>{$('gs').textContent=$('st').textContent.split('\n')[0]}).observe($('st'),{childList:true,characterData:true,subtree:true});
+const gMeter=()=>{const i=gInfo(),d=gSpent(),s=G?G.base+G.sec:0,own=!i?.mins;
+ $('gm').textContent=G?'GPT'+(own?(s?' · '+mmss(s):'')+(d?' · 今天约 '+usd(d):''):' · 今天还剩 '+Math.max(0,Math.ceil((i.mins*60-d)/60))+' 分钟'):on?gLine!=='gpt'&&LINES[gLine]?.n||'Gemini':own&&d?'今天约 '+usd(d):''};
+function gOpen(){const B=$('gl');if(!B.children.length)B.append(el('p','none','点下面的球开始。\n你说中文，对方说越南语，\n两边的话都会出现在这里。'));$('gs').textContent=$('st').textContent.split('\n')[0];gMeter();$('gw').hidden=false;B.scrollTop=B.scrollHeight}
+const gEnd=()=>{if(on)stop('');conv=null;gLv=null;gLast={s:'',o:''};$('gw').hidden=true;$('gl').textContent='';$('cs').textContent=$('co').textContent='';$('msg').hidden=true;document.body.classList.remove('v');face($('st').textContent,$('live').className);gMeter()};
+$('gh').onclick=$('cs').onclick=gOpen;$('gx').onclick=()=>{$('gw').hidden=true};$('ge').onclick=gEnd;{const o=$('end').onclick;$('end').onclick=()=>{o();gEnd()}}$('go2').onclick=()=>{didHold=false;$('live').onclick()};$('gc').onclick=()=>{$('gw').hidden=true;$('cam1').onclick()};
+// 邀请码：高级、普通都填这一个框，能用哪条线路由后台认
+$('lcf').onsubmit=e=>{e.preventDefault();const v=($('lci').value.match(/t=([\w-]{8,60})/)||[,$('lci').value.trim()])[1];if(v.length<8)return void($('lcr').textContent='邀请码至少 8 位。');put('fy-inv',v);put('fy-gcode','');passes=[];gRest={};$('lci').value='';$('lc').hidden=true;if(on)stop('');go();
+ // 一边连一边核对：码不对就马上说，不用等线路自己失败
+ gAsk().then(q=>{if(q===401&&gCode()===v){gQueue=[];if(on)stop('');gAskCode('邀请码不对，再检查一下。')}})};
+// 更多里的按钮、打字还走谷歌那条，点了就先停掉 GPT
 for(const i of['aid','two','tf'])$(i).addEventListener('pointerdown',()=>{if(G)gStop('')},true);
-// 设置里的两样：声音、等多久开口
-const gPick=(box,key,list,def)=>{const B=$(box),draw=()=>{B.textContent='';for(const[v,n]of list){const b=el('button',(get(key,'')||def)===v?'on':'',n);b.onclick=()=>{put(key,v);draw();if(G)gStop('已换，点圆球继续。')};B.append(b)}};draw()};
-gPick('gvs','fy-gv',[['','默认'],['bailin','白林·中文'],['tanyang','潭阳·中文'],['vesper','Vesper'],['willow','Willow'],['stone','Stone']],'');gPick('ges','fy-ge',[['low','慢一点'],['medium','正常'],['high','快一点']],'medium');
-if(get('fy-gcode',''))fetch(SERVER+'/api/live',{mode:'no-cors'}).catch(()=>{});
-$('lcx').onclick=()=>{$('set').hidden=true;$('lcr').textContent='';$('lc').hidden=false};gMeter();globalThis.FY.live=()=>G;globalThis.FY.check=check;
+const gPick=(box,key,list,def)=>{const B=$(box),draw=()=>{B.textContent='';for(const[v,n]of list){const b=el('button',(get(key,'')||def)===v?'on':'',n);b.onclick=()=>{put(key,v);gRest={};draw();if(on)stop('已换，点圆球继续。')};B.append(b)}};draw()};
+gPick('gls','fy-line',[['','自动'],...Object.entries(LINES).map(([k,x])=>[k,x.n])],'');gPick('gvs','fy-gv',[['','默认'],['bailin','白林·中文'],['tanyang','潭阳·中文'],['vesper','Vesper'],['willow','Willow'],['stone','Stone']],'');gPick('ges','fy-ge',[['low','慢一点'],['medium','正常'],['high','快一点']],'medium');
+$('lcx').onclick=()=>{$('set').hidden=true;gAskCode('')};if(/[?#&]t=[\w-]{8,60}/.test(location.search+location.hash))put('fy-gcode','');gAsk();gMeter();globalThis.FY.live=()=>G;globalThis.FY.check=check;
 for(const x of document.querySelectorAll('[data-x]'))x.onclick=()=>{$(x.dataset.x).hidden=true};
 }
 </script></body></html>

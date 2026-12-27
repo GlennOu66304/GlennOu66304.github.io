@@ -1,4 +1,5 @@
 // 中转站：谷歌密钥只放在 Vercel 的环境变量 GEMINI_KEY 里，不写进代码，也不会发给浏览器。
+import { vip, basic } from './codes.js';
 const ORIGINS = ['https://glennou66304.github.io'];
 const BASE = process.env.GBASE || 'https://generativelanguage.googleapis.com/v1beta/';
 const hits = new Map();
@@ -20,9 +21,10 @@ export const fail = (req, status, message) =>
 // 检查来源、邀请码和每小时次数。计数只在单个实例的内存里，是粗略的刹车；真正的上限靠谷歌那边的消费上限。
 export function gate(req, kind, perHour) {
   if (!cors(req)['Access-Control-Allow-Origin']) return fail(req, 403, 'origin');
-  const codes = (process.env.INVITE || '').split(',').map((x) => x.trim()).filter((x) => x.length >= 8);
-  const code = req.headers.get('x-invite') || '';
-  if (!codes.includes(code)) return fail(req, 401, 'invite');
+  // 请求头里只能放英文，码里有中文时页面会先转一道
+  let code = req.headers.get('x-invite') || '';
+  try { code = decodeURIComponent(code); } catch {}
+  if (!basic(code) && !vip(code)) return fail(req, 401, 'invite');
   if (!process.env.GEMINI_KEY) return fail(req, 500, 'GEMINI_KEY missing');
   const slot = `${kind}|${code}|${Math.floor(Date.now() / 36e5)}`;
   if (hits.size > 500) hits.clear();
