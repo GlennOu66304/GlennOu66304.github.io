@@ -628,6 +628,7 @@ const HRULE=`A Chinese traveller sits at a table in Tuy Hòa, Vietnam, and wants
 const TMARK={'\u0300':'M5 12Q20 14 41 24','\u0301':'M5 22Q24 20 41 4','\u0309':'M5 8Q20 34 41 10','\u0303':'M5 17Q12 23 18 20M28 14L41 3','\u0323':'M14 9Q22 13 25 25'};
 // 每个词上面画出声调怎么走，按拼写画的示意图
 function tones(v){const B=el('span','tn');for(const w of v.split(/\s+/)){const i=el('i'),m=[...w.normalize('NFD')].find(c=>TMARK[c]);if(/\p{L}/u.test(w))i.innerHTML='<svg viewBox="0 0 46 28" aria-hidden="true"><path d="'+(m?TMARK[m]:'M5 13H41')+'"/></svg>';i.append(w);B.append(i)}return B}
+const PAIR=[[/刷卡/,/thẻ/i],[/转账|扫码/,/chuyển khoản|quét/i],[/现金/,/tiền mặt/i],[/辣/,/cay|ớt/i]];
 function hintPut(a){hints=a;hintAt=0;hintDraw()}
 function hintDraw(){const h=hints[hintAt];$('hint').hidden=!h||!table;if(!h)return;$('hz').textContent=h[2]||h[0];$('hv').replaceChildren(tones(h[1]));$('hn').hidden=hints.length<2}
 const hintSwap=()=>{if(hints.length>1){hintAt=(hintAt+1)%hints.length;hintDraw()}};
@@ -640,7 +641,7 @@ async function hintFor(src){const n=++hintNo,t0=now(),talk=(get('fy-hist',[]).fi
  // 先问一个，1.8 秒没回来再问一个，谁先答用谁
  const o=await new Promise(ok=>{const P=[2,3,1,0].map(i=>MODELS[i]).filter(m=>!off(m[0])).slice(0,3);let left=P.length,done=false;const end=v=>{if(!done){done=true;ok(v)}};if(!left)end(null);
   P.forEach((m,i)=>setTimeout(()=>{if(done||n!==hintNo)return end(null);once(m,body,7000,o=>Array.isArray(o.replies)).then(a=>{if(a.o)return end(a.o);log('提示没回来',m[0]+' '+a.why);if(!--left)end(null)},()=>{if(!--left)end(null)})},i*1800))});
- const a=(o?.replies||[]).map(r=>[String(r.zh||'').trim(),String(r.vi||'').trim()]).filter(r=>r[0]&&r[1]&&words(r[1]).length<=12&&!/[一-鿿]/.test(r[1])&&!/không mình(?!\p{L})|gửi mình|(?<!\p{L})(mày|tao)(?!\p{L})/iu.test(r[1])&&!check2('vi',r[0],r[1])).slice(0,2);if(n!==hintNo)return;
+ const a=(o?.replies||[]).map(r=>[String(r.zh||'').trim(),String(r.vi||'').trim()]).filter(r=>r[0]&&r[1]&&words(r[1]).length<=12&&!/[一-鿿]/.test(r[1])&&!/không mình(?!\p{L})|gửi mình|(?<!\p{L})(mày|tao)(?!\p{L})/iu.test(r[1])&&!check2('vi',r[0],r[1])&&PAIR.every(([z,v])=>z.test(r[0])===v.test(r[1]))).slice(0,2);if(n!==hintNo)return;
  log('提示',o?Math.round(now()-t0)+'ms '+a.map(x=>x[1]).join(' / '):'没有');await wait(Math.max(0,HWAIT-(now()-t0)));if(n===hintNo&&table)hintPut(a)}
 // 桌上的耳朵：只把越南语听写成字，整句再交给文字模型翻。直接听声音出中文的线路常把越南语原样写出来，不用它
 function deskLine(me,n=0){const x={desk:true,i:0,bare:0,ready:false,dead:false,inT:'',outT:'',next:'',fin:'',int:'',cut:'',t0:0,lastIn:0};L=x;const at=earAt,mo=earM,w=x.w=new Line;let ok1=false;
