@@ -566,7 +566,7 @@ function barge(r,dt){if(!talkAt){talkAt=now();echoPk=.012;overMs=0}if(now()-talk
  overMs+=dt;if(overMs<240)return;const more=now()-talkAt<1600,who=turn;talkAt=0;const x=L,join=more&&x.sure&&!x.cut;log(more?'还没说完':'插话');quiet?.();talking=replay=false;x.deaf={k:x.win,till:now()+900};
  // 念得太早，他还在说：前半句不算完，跟后面的并成一句重翻，不然对方只听到半截
  if(join){x.turnTo(who,true,'接着说');x.outT='…';x.cut=1}else{turnEnd(x);if(more&&(turn!==who||x.grace))x.turnTo(who,false,'接着说')}lastLoud=now();for(const b of ring)give(b);ring=[];show()}
-function link(me,i,bare){if(!dir&&!sub&&!typed&&!noDuo)return duo(me);$('co').classList.remove('raw');const m=LIVE[i],x={i,bare,ready:false,dead:false,inT:'',outT:'',t0:0,lag:0,lastIn:0,lastOut:0,done:false,asked:0};L=x;Object.assign(x,{next:'',skip:false});
+function link(me,i,bare){if(table&&!dir&&!typed)return deskLine(me);if(!dir&&!sub&&!typed&&!noDuo)return duo(me);$('co').classList.remove('raw');const m=LIVE[i],x={i,bare,ready:false,dead:false,inT:'',outT:'',t0:0,lag:0,lastIn:0,lastOut:0,done:false,asked:0};L=x;Object.assign(x,{next:'',skip:false});
  const w=x.w=new Line;w.binaryType='arraybuffer';const slow=setTimeout(()=>{if(!x.ready)w.close()},9000);
  w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+m,generationConfig:{responseModalities:['AUDIO'],...(!bare&&get('fy-voice','')?{speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:get('fy-voice','')}}}}:{})},systemInstruction:{parts:[{text:LRULE+'\n\n'+PLACE+(dir||sub?'\n\n'+DIR[dir||(table?'table':'sub')]:'')+past()}]},inputAudioTranscription:bare?{}:{languageCodes:['zh-Hans','vi']},outputAudioTranscription:{},...(bare>1?{}:{realtimeInputConfig:{automaticActivityDetection:{silenceDurationMs:autoEnd?1500:800,prefixPaddingMs:200},activityHandling:'NO_INTERRUPTION'},contextWindowCompression:{slidingWindow:{}},...(dir||typed?{}:{sessionResumption:handle?{handle}:{}})})}}));
  w.onmessage=e=>{if(me!==run||x.dead)return;let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
@@ -589,12 +589,12 @@ function link(me,i,bare){if(!dir&&!sub&&!typed&&!noDuo)return duo(me);$('co').cl
 function push(b){let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));if(L.w.readyState===1)L.w.send(JSON.stringify({realtimeInput:{audio:{data:btoa(t),mimeType:'audio/pcm;rate=16000'}}}))}
 function hushLive(){q=[];for(const n of srcs)try{n.onended=null;n.stop()}catch(e){}srcs.clear();playEnd=0;playWall=0}
 // 圆球：原话和译文只取同一次翻译请求里的一对，没翻过的不记
-function turnEnd(x){const S=x.duo?x.sure||(x.pre?.out?x.pre:null):{src:x.inT.trim(),out:x.outT.trim()},i=S?S.src:'',o=S?S.out:'',any=o||x.outT.trim();if(nowPcm.length){lastPcm=nowPcm;nowPcm=[]}if(o)$('again').hidden=false;const own=o&&table&&!dir&&hintMine(i);if(own){record('zh',own[0],own[1],0,x.id);hintNo++;hintPut([])}else if(o)record(/[\u4e00-\u9fff]/.test(o)?'vi':'zh',i,o,x.lag,x.id);if(o&&table){if(!own&&!dir)hintFor(i,o);roll(own||dir==='zh'?'zh':'vi',own?'我：'+own[0]:dir==='zh'?'我：'+i:o);$('cs').textContent=$('co').textContent='';prev=''}x.inT=x.next;x.next=x.outT='';x.t0=x.lag=0;x.done=false;x.held=null;x.asked=0;x.win='';if(x.duo&&!x.dead){x.cut=0;if(any&&turn==='zh'){x.turnTo('zh',false,'念完了，等你补充');x.grace=now()+GRACE;x.soft=true;show()}else x.turnTo(any?flip(turn):turn,false,any?'上一句翻完了':'重来')}if(typed&&o)typedDone()}
+function turnEnd(x){const S=x.duo?x.sure||(x.pre?.out?x.pre:null):{src:x.inT.trim(),out:x.outT.trim()},i=S?S.src:'',o=S?S.out:'',any=o||x.outT.trim();if(nowPcm.length){lastPcm=nowPcm;nowPcm=[]}if(o)$('again').hidden=false;if(o)record(/[\u4e00-\u9fff]/.test(o)?'vi':'zh',i,o,x.lag,x.id);if(o&&table){roll(dir==='zh'?'zh':'vi',dir==='zh'?'我：'+i:o);$('cs').textContent=$('co').textContent='';prev=''}x.inT=x.next;x.next=x.outT='';x.t0=x.lag=0;x.done=false;x.held=null;x.asked=0;x.win='';if(x.duo&&!x.dead){x.cut=0;if(any&&turn==='zh'){x.turnTo('zh',false,'念完了，等你补充');x.grace=now()+GRACE;x.soft=true;show()}else x.turnTo(any?flip(turn):turn,false,any?'上一句翻完了':'重来')}if(typed&&o)typedDone()}
 // 我说的话用自己的音色念：等译文齐了再合成；合成不了就放原来的声音
 const glue=h=>{const f=new Float32Array(h.reduce((a,b)=>a+b.length,0));let k=0;for(const b of h){f.set(b,k);k+=b.length}return f};
 async function mineSay(x,h){const me=run,t=x.outT.trim();replay=true;const p=await Promise.race([mine(t),wait(6000).then(()=>null)]);replay=false;if(me!==run||L!==x||rec)return;if(!p)say('自己的音色这句没用上，先用普通声音。'+(mineWhy?'（'+mineWhy.trim()+'）':''));
  const f=p||{f:glue(h),rate:24000};x.lag=Math.max(0,now()-(sentT||lastLoud));sentT=0;nowPcm=[f];await sound(f,t,'vi');if(me!==run||L!==x)return;turnEnd(x);if(dir)next();else show()}
-function liveTick(){const x=L,t=now();if(!x||mode!=='live'||replay)return;if(x.duo&&!holding)x.tick(t);if(rec&&autoEnd){if(x.t0||x.outT){rec=holding=false;sentT=t;lastLoud=t-1000;mark()}else if(heardMs<=300&&t-recT>15000){cancel();return say('对方还没说话。她要说的时候，点“对方说”。')}}if(dir&&sentT&&!x.outT&&!q.length&&!talking&&t-sentT>10000){say('没听清，靠近一点再说一遍。');return after()}
+function liveTick(){const x=L,t=now();if(!x||mode!=='live'||replay)return;if(x.desk)return x.tick(t);if(x.duo&&!holding)x.tick(t);if(rec&&autoEnd){if(x.t0||x.outT){rec=holding=false;sentT=t;lastLoud=t-1000;mark()}else if(heardMs<=300&&t-recT>15000){cancel();return say('对方还没说话。她要说的时候，点“对方说”。')}}if(dir&&sentT&&!x.outT&&!q.length&&!talking&&t-sentT>10000){say('没听清，靠近一点再说一遍。');return after()}
  if(holding){lastLoud=lastVoice=t;return}
   if(x.held?.length&&x.done&&!x.skip){const h=x.held;x.held=null;if(/[\u4e00-\u9fff]/.test(x.outT)||!x.outT.trim()){q.push(...h);nowPcm.push(...h)}else return void mineSay(x,h)}
  if(q.length&&(talking||t-lastLoud>450||t-x.t0>5000)){if(!talking){talking=true;face($('co').lang==='vi'?'正在念越南语':'正在念中文','talk')}
@@ -607,7 +607,7 @@ function liveTick(){const x=L,t=now();if(!x||mode!=='live'||replay)return;if(x.d
 // 只看字幕：一直听越南语，只出中文字，不出声
 const subUi=()=>{const a=sub&&!table;$('sb1').classList.toggle('act1',a);$('sb1').setAttribute('aria-pressed',a);$('tb').classList.toggle('act1',table);$('tb').setAttribute('aria-pressed',table);if(!table){hintNo++;hintPut([])}document.body.classList.toggle('tb',table);$('roll').hidden=!table};
 // 放桌上：不出声，一直出中文字幕；对方说完，亮一句你可以自己说的
-const roll=(k,t)=>{const R=$('roll');R.append(el('p',k==='zh'?'me':'',t));while(R.children.length>60)R.firstChild.remove();R.scrollTop=R.scrollHeight};
+const roll=(k,t)=>{const R=$('roll'),e=el('p',k==='zh'?'me':'',t);R.append(e);while(R.children.length>60)R.firstChild.remove();R.scrollTop=R.scrollHeight;return e};
 $('tb').onclick=async()=>{if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;return}if(table)return stop();if(rec)cancel();quiet?.();unlock();if(on)stop();await start('none');if(!on)return;const me=run;
  $('roll').textContent=prev='';document.body.classList.remove('v');$('gw').hidden=true;
  $('cs').textContent=$('co').textContent='';sub=table=true;back=false;subUi();early=[];link(run,Math.min(LIVE.length-1,get('fy-live',0)|0),0);show();
@@ -618,8 +618,8 @@ const HELLO=['手机在帮我听和翻译。','Điện thoại này nghe và d�
 const HRULE=`A Chinese traveller sits at a table in Tuy Hòa, Vietnam, and wants to answer in Vietnamese himself. A local has just spoken. Give him up to two different short replies he could plausibly say next.
 - "vi": natural spoken southern Vietnamese, at most 8 words, easy to pronounce, polite. Call himself "mình", or "con" / "em" if the conversation shows the listener is clearly older / a little older. "zh": the same meaning in short everyday Chinese.
 - You do not know his wishes or facts. Never make up a number, price, name, place, reason, promise or health fact. For a yes-or-no question give one yes and one no. For an open question about him, give replies that need no made-up fact, or a natural question back.
-- When the words are known to him already, prefer them.
-- If the locals are talking among themselves, or nothing needs a reply, return an empty list.`,
+- Prefer words he already knows, but only when they fit what was just said.
+- A question to him, a price, or news about his order always gets replies. Only when the locals are clearly talking among themselves return an empty list.`,
  HSCH={type:'OBJECT',properties:{replies:{type:'ARRAY',items:{type:'OBJECT',properties:{zh:{type:'STRING'},vi:{type:'STRING'}},required:['zh','vi']}}},required:['replies']};
 const TMARK={'\u0300':'M5 12Q20 14 41 24','\u0301':'M5 22Q24 20 41 4','\u0309':'M5 8Q20 34 41 10','\u0303':'M5 17Q12 23 18 20M28 14L41 3','\u0323':'M14 9Q22 13 25 25'};
 // 每个词上面画出声调怎么走，按拼写画的示意图
@@ -630,11 +630,34 @@ const hintSwap=()=>{if(hints.length>1){hintAt=(hintAt+1)%hints.length;hintDraw()
 // 刚听到的是不是你照着提示说的：六成以上的词对得上就算
 const words=t=>low(t).match(/[\p{L}\d]+/gu)||[];
 const hintMine=t=>{const W=words(t);return hints.find(h=>{const V=words(h[1]);return V.length>1&&V.filter(w=>W.includes(w)).length>=V.length*.6&&W.length<=V.length*1.8})};
-async function hintFor(src,out){const n=++hintNo,t0=now(),H=get('fy-hist',[]),talk=(H.find(h=>h.id===conv)?.turns||[]).slice(-8).map(h=>(h.k==='zh'?'Traveller: ':'Local: ')+(h.k==='zh'?h.out+' ('+h.src+')':h.src+' ('+h.out+')')).join('\n');hintPut([]);
- const known=[...new Set([...mySaid().map(x=>x[1]),...PH.flatMap(p=>p[1].map(x=>x[1]))])].slice(0,40).join('\n');
- try{const o=await ask(HRULE,[{text:'Conversation:\n'+talk+'\n\nVietnamese he already knows:\n'+known+'\n\nThe local just said: '+(src||out)+(src?' ('+out+')':'')}],HSCH,7000,o=>Array.isArray(o.replies),'');
-  const a=o.replies.map(r=>[String(r.zh||'').trim(),String(r.vi||'').trim()]).filter(r=>r[0]&&r[1]&&words(r[1]).length<=12&&!/[一-鿿]/.test(r[1])).slice(0,2);await wait(Math.max(0,HWAIT-(now()-t0)));if(n===hintNo&&table)hintPut(a)}
- catch(e){log('提示没出来',e.message)}}
+async function hintFor(src){const n=++hintNo,t0=now(),talk=(get('fy-hist',[]).find(h=>h.id===conv)?.turns||[]).slice(-6).map(h=>(h.k==='zh'?'Traveller: '+h.out+' ('+h.src:'Local: '+h.src+' ('+h.out)+')').join('\n');hintPut([]);
+ const known=[...new Set([...mySaid().map(x=>x[1]),...PH.flatMap(p=>p[1].map(x=>x[1]))])].slice(0,40).join('\n'),
+  body=prep(HRULE,[{text:(talk?'Conversation so far:\n'+talk+'\n\n':'')+'Vietnamese he already knows:\n'+known+'\n\nThe local just said: '+src}],HSCH);
+ // 先问一个，1.8 秒没回来再问一个，谁先答用谁
+ const o=await new Promise(ok=>{const P=FAST.filter(m=>!off(m[0])).slice(0,3);let left=P.length,done=false;const end=v=>{if(!done){done=true;ok(v)}};if(!left)end(null);
+  P.forEach((m,i)=>setTimeout(()=>{if(done||n!==hintNo)return end(null);once(m,body,7000,o=>Array.isArray(o.replies)).then(a=>{if(a.o)return end(a.o);log('提示没回来',m[0]+' '+a.why);if(!--left)end(null)},()=>{if(!--left)end(null)})},i*1800))});
+ const a=(o?.replies||[]).map(r=>[String(r.zh||'').trim(),String(r.vi||'').trim()]).filter(r=>r[0]&&r[1]&&words(r[1]).length<=12&&!/[一-鿿]/.test(r[1])).slice(0,2);if(n!==hintNo)return;
+ log('提示',o?Math.round(now()-t0)+'ms '+a.map(x=>x[1]).join(' / '):'没有');await wait(Math.max(0,HWAIT-(now()-t0)));if(n===hintNo&&table)hintPut(a)}
+// 桌上的耳朵：只把越南语听写成字，整句再交给文字模型翻。直接听声音出中文的线路常把越南语原样写出来，不用它
+function deskLine(me,n=0){const x={desk:true,i:0,bare:0,ready:false,dead:false,inT:'',outT:'',next:'',fin:'',int:'',cut:'',t0:0,lastIn:0};L=x;const at=earAt,mo=earM,w=x.w=new Line;let ok1=false;
+ const slow=setTimeout(()=>{if(!x.ready)w.close()},9000);
+ w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+EARM[mo],generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:EARS[at]('vi')}}));
+ w.onmessage=e=>{if(me!==run||x.dead)return;let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
+  if(d.setupComplete){ok1=x.ready=true;clearTimeout(slow);say('');log('桌上听写已连上',EARM[mo]+' 方案'+at);for(const b of early)push(b);early=[];return show()}
+  if(d.goAway)x.bye=true;const c=d.serverContent;if(!c)return;const m=c.interimInputTranscription?.text,f=c.inputTranscription?.text,t=now();if(!m&&!f)return;
+  // 刚才等不及、已经拿草稿翻过的那句，定稿晚到就不再翻一遍
+  if(f&&x.cut){const A=words(f),B=words(x.cut);x.cut='';if(A.length&&A.filter(v=>B.includes(v)).length>=A.length*.6){x.int='';return}}
+  if(f){log('桌上听到',f);x.fin+=f;x.int=''}else x.int=m;if(!x.t0)x.t0=t;x.lastIn=lastVoice=t};
+ w.onclose=e=>{clearTimeout(slow);if(me!==run||x.dead||L!==x)return;x.dead=true;const y=String(e.reason||'');log('桌上听写断线',(e.code||'')+' '+y.slice(0,120));if(/bad invite/.test(y)||/api.?key/i.test(y)&&!/tier/i.test(y))return stop(badKey());
+  if(!ok1&&at===earAt&&mo===earM){if(e.code===1007&&!/not found/i.test(y)&&at+1<EARS.length)earAt++;else if((e.code===1007||e.code===1008||/not found|not supported|permission|model/i.test(y))&&mo+1<EARM.length){earM++;earAt=0}}
+  const k=ok1?0:n+1;if(k>6)return stop(e.code===1006?'网络不通，看一下信号，再点“放桌上”。':'字幕连不上，过一会儿再试。');if(k>1)say('字幕还没接好，正在重连…');const rest=x.fin+x.int;if(rest.trim())deskTurn(rest,x.t0);setTimeout(()=>{if(me===run&&L===x&&table&&!dir)deskLine(me,k)},(/quota/i.test(y)?1500:300)*Math.max(1,k))};
+ x.tick=t=>{const gap=t-x.lastIn,s=(x.fin+x.int).trim();
+  if(s&&(x.int?gap>1500:gap>900||gap>300&&t-lastLoud>600||s.length>160)){x.cut=x.int;x.fin=x.int='';const t0=x.t0;x.t0=0;deskTurn(s,t0)}
+  if(x.bye&&!s&&t-lastLoud>700){x.dead=true;x.w.close();deskLine(me)}}}
+async function deskTurn(src){const t0=now(),own=hintMine(src);if(own){hintNo++;hintPut([]);record('zh',own[0],own[1]);return void roll('zh','我：'+own[0])}
+ if(tongue(src)==='zh'||!words(src).length)return;const me=run,line=roll('vi','…');hintFor(src);
+ const o=await duet('zh',src,'',false,()=>me===run&&table).catch(e=>{log('桌上没翻成',e.message);return null}),out=o?.out?.trim();if(me!==run)return line.remove();
+ if(!out){line.textContent='（这句没听清）';return}line.textContent=out;$('roll').scrollTop=$('roll').scrollHeight;log('桌上一句',Math.round(now()-t0)+'ms '+src+' → '+out);record('vi',src,out)}
 {let sx=null,moved=false;const h=$('hint');h.onpointerdown=e=>{sx=e.clientX;moved=false};h.onpointerup=e=>{if(sx!==null&&Math.abs(e.clientX-sx)>40){moved=true;hintSwap()}sx=null};h.onpointercancel=()=>{sx=null};$('hn').onclick=()=>{if(!moved)hintSwap();moved=false};
  $('hv').onclick=()=>{if(moved){moved=false;return}const v=hints[hintAt]?.[1];if(!v)return;$('big').textContent=card(v);$('big').lang='vi';$('big').style.background='#c8102e';$('big').classList.add('flip');$('big').hidden=false}}
 $('sb1').onclick=async()=>{if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;return}if(rec)cancel();quiet?.();

@@ -48,8 +48,8 @@ async function main() {
       const t0 = Date.now(); let cap = null, tip = null, out = '', hint = '';
       while (Date.now() - t0 < 16000 && tip === null) {
         const l = await lines();
-        if (cap === null && l.length > before) { cap = Date.now() - t0; out = l.slice(before).join(' / '); }
-        if (cap !== null) { out = l.slice(before).join(' / '); const h = await text('hint'); if (h && !/先跟大家说/.test(h)) { tip = Date.now() - t0; await page.click('#hn').catch(() => {}); hint = h + ' ｜ ' + (await text('hint')); } }
+        if (cap === null && l.length > before && !l.slice(before).includes('…')) { cap = Date.now() - t0; out = l.slice(before).join(' / '); }
+        if (cap !== null) { out = l.slice(before).join(' / '); const h = await text('hint'); if (h && !/先跟大家说/.test(h)) { tip = Date.now() - t0; hint = h; if (await page.isVisible('#hn')) { await page.click('#hn'); hint += ' ｜ ' + (await text('hint')); } hint = hint.replace(/换一句/g, ''); } }
         await page.waitForTimeout(150);
       }
       const ok = c.must.every((m) => RegExp(m, 'i').test(out)) && !c.not.some((m) => RegExp(m, 'i').test(out));
@@ -59,7 +59,7 @@ async function main() {
       await page.waitForTimeout(1500);
     }
     note(`\n字幕错 ${bad} 句，共 ${CASES.length} 句。`);
-    console.log(await page.evaluate(() => { try { return (window.FY?.log || []).join('\n'); } catch (e) { return ''; } }));
+    console.log(await page.evaluate(() => { try { return (window.FY.LOG).join('\n'); } catch (e) { return ''; } }));
   } finally { await browser.close(); }
 }
 main().catch((e) => { note('**' + e.message + '**'); process.exit(1); });
