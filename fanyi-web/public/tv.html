@@ -19,7 +19,7 @@ footer{border-top:1px solid var(--line);padding:10px calc(18px + var(--r)) calc(
 #iv input{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:17px;margin:0 0 8px}
 @media (orientation:landscape) and (max-height:520px){footer{display:flex;align-items:center;gap:10px;padding-top:6px;padding-bottom:calc(6px + var(--b))}#st{flex:1;margin:0}#go{width:auto;min-height:44px;padding:0 24px;font-size:16px}#op{margin:0}#op button{flex:none;padding:0 14px}#iv input{width:180px;height:44px;margin:0}}
 </style></head><body>
-<main id="ls"><p id="em" hidden></p><div id="tip"><p>手机放在电视旁边，点“开始”。<br>说越南语出中文字幕，说中文出越南语字幕。不出声。</p><p class="m">声音会发给谷歌识别和翻译，免费额度下谷歌可能拿去改进产品。旁边有人聊天的话，先跟他们说一声。</p></div></main>
+<main id="ls"><p id="em" hidden></p><div id="tip"><p>手机放到电视喇叭跟前，越近越准，再点“开始”。<br>说越南语出中文字幕，说中文出越南语字幕。不出声。</p><p class="m">声音会发给谷歌识别和翻译，免费额度下谷歌可能拿去改进产品。旁边有人聊天的话，先跟他们说一声。</p></div></main>
 <footer>
 <p id="st"><span id="lv" hidden><i></i></span><span id="sx" role="status"></span></p>
 <form id="iv" hidden><input id="ic" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="邀请码或邀请链接" aria-label="邀请码或邀请链接"></form>
@@ -28,7 +28,7 @@ footer{border-top:1px solid var(--line);padding:10px calc(18px + var(--r)) calc(
 </footer>
 <script>
 {
-const VER='第 4 版（12 月 29 日，放大声音）',SERVER='https://fanyi-server.vercel.app',GOOG='generativelanguage.googleapis.com',T=globalThis.TV_TEST||{};
+const VER='第 5 版（12 月 29 日，回声里也听得出人声）',SERVER='https://fanyi-server.vercel.app',GOOG='generativelanguage.googleapis.com',T=globalThis.TV_TEST||{};
 const $=i=>document.getElementById(i),now=()=>performance.now(),el=(c,t)=>{const e=document.createElement('div');e.className=c;if(t)e.textContent=t;return e},say=t=>{if($('sx').textContent!==(t||''))$('sx').textContent=t||''},big=t=>{const e=$('em');e.hidden=!t;if(t&&e.textContent!==t)e.textContent=t};// 还没有字幕时，屏幕中间写明现在怎么样
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const LOG=[],log=(a,b)=>{LOG.push(new Date().toTimeString().slice(0,8)+' '+a+(b?' '+b:''));if(LOG.length>600)LOG.shift()};
@@ -97,18 +97,20 @@ async function pump(me){if(full){if(Date.now()<full){while(queue.length)setRow(q
  finally{if(me===run)asking=false}}
 
 /* —— 听写：谷歌一条连接最长 10 分钟，到点前先接好下一条，趁没人说话时换过去 —— */
-const PASS=['v1beta.GenerativeService.BidiGenerateContentConstrained','v1alpha.GenerativeService.BidiGenerateContentConstrained','v1beta.GenerativeService.BidiGenerateContent'],SETS=[{languageCodes:['vi-VN','cmn-Hans-CN']},{languageCodes:[]},{}],ROT=T.rot||8.5*6e4,END='{"realtimeInput":{"audioStreamEnd":true}}';
+const PASS=['v1beta.GenerativeService.BidiGenerateContentConstrained','v1alpha.GenerativeService.BidiGenerateContentConstrained','v1beta.GenerativeService.BidiGenerateContent'],SETS=[[{languageCodes:['vi-VN','cmn-Hans-CN']},1],[{languageCodes:['vi-VN','cmn-Hans-CN']}],[{languageCodes:[]}],[{}]],ROT=T.rot||8.5*6e4,END='{"realtimeInput":{"audioStreamEnd":true}}';
+// 房间有回声时，谷歌默认听不出有人开口，一个字都不写，所以调到最灵敏。它不收这个设置就退回默认
+const KEEN={realtimeInputConfig:{automaticActivityDetection:{startOfSpeechSensitivity:'START_SENSITIVITY_HIGH'}}};
 // 先用谷歌 12 月 10 日出的新一代听写，连不上就自动退回上一代
 const EARM=['gemini-transcribe-live-1','gemini-3.5-transcribe-live'];let earM=0;
-let setAt=0,cur=null,next=null,nextTry=0,tape=[],taped=0,cutAt=0,fails=0,dulls=0,odd=0,heard='',heardAt=0,endAt=0,lastText=0;// tape：上一句定稿之后的录音，换线、断线时补发给新连接
+let setAt=0,cur=null,next=null,nextTry=0,tape=[],taped=0,cutAt=0,fails=0,dulls=0,odd=0,heard='',heardAt=0,endAt=0,lastText=0,voices=0;// tape：上一句定稿之后的录音，换线、断线时补发给新连接
 async function pass(){const q=await fetch(SERVER+'/api/token',{method:'POST',headers:{'Content-Type':'application/json','x-invite':encodeURIComponent(code())},body:'{}'}),j=await q.json().catch(()=>({}));if(q.status===401)throw new Stop(BAD());if(!q.ok)throw Error(q.status+' '+String(j.error?.message||''));return j.token}
 // 新一代的草稿有时先带着上一句的最后几个词，光是这几个词就不当成新话
 const bare=t=>t.toLowerCase().normalize('NFC').replace(/[^\p{L}\d]+/gu,' ').trim(),echo=t=>bare(rows.at(-1)?.src||'').endsWith(bare(t));
 function ear(me){const mo=earM,at=setAt,e={ok:false,dead:false,old:false,t0:0,w:null,mo},older=()=>{if(mo===earM&&mo+1<EARM.length){earM++;setAt=0;fails=0;log('听写换回',EARM[earM])}},over=y=>{if(e.dead)return;e.ok=false;e.dead=true;log('听写断线',y);if(me===run)drop(e,y,me)};
  const dial=(url,again)=>{if(e.dead)return;let up=false;const w=e.w=new WebSocket(url),slow=setTimeout(()=>{if(!e.ok&&!e.dead){try{w.close()}catch(x){}if(up)older();over('一直没回应')}},9000);w.binaryType='arraybuffer';
-  w.onopen=()=>{up=true;w.send(JSON.stringify({setup:{model:'models/'+EARM[mo],generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:SETS[at]}}))};
+  w.onopen=()=>{up=true;w.send(JSON.stringify({setup:{model:'models/'+EARM[mo],generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:SETS[at][0],...(SETS[at][1]?KEEN:{})}}))};
   w.onmessage=m=>{if(me!==run||e.dead)return;let d;try{d=JSON.parse(typeof m.data==='string'?m.data:new TextDecoder().decode(m.data))}catch(z){return}
-   if(d.setupComplete){clearTimeout(slow);e.ok=true;e.t0=now();if(e===cur)ready();return}if(d.goAway)e.old=true;const c=d.serverContent?.inputTranscription,f=c?.text,i=d.serverContent?.interimInputTranscription?.text;if(!f&&!i&&odd++<6)log('谷歌回话',JSON.stringify(d).slice(0,160));
+   if(d.setupComplete){clearTimeout(slow);e.ok=true;e.t0=now();if(e===cur)ready();return}if(d.goAway)e.old=true;if(d.voiceActivity?.type==='ACTIVITY_START'&&!voices++)log('谷歌听出有人说话');const c=d.serverContent?.inputTranscription,f=c?.text,i=d.serverContent?.interimInputTranscription?.text;if(!f&&!i&&!d.voiceActivity&&odd++<6)log('谷歌回话',JSON.stringify(d).slice(0,160));
    if(f||i)dulls=0;if(f)settle(e,f,c.languageCode);else if(i&&e===cur&&!echo(i)){lastText=now();if(!heard)heardAt=now();heard=i.trim();setDraft(heard)}};
   w.onclose=x=>{if(me!==run||e.dead)return clearTimeout(slow);if(!up&&again){clearTimeout(slow);return again()}clearTimeout(slow);const y=String(x.reason||'');if(!e.t0&&mo===earM&&at===setAt&&!/api.?key|quota/i.test(y)){if(x.code===1007&&!/not found/i.test(y)&&at+1<SETS.length)setAt++;else if(x.code===1007||x.code===1008||/not found|not supported|permission|model/i.test(y))older()}over(x.code+' '+String(x.reason||'').slice(0,120))}};
  (async()=>{try{if(own())return dial('wss://'+GOOG+'/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(own()));const t=await pass(),hop=n=>dial('wss://'+GOOG+'/ws/google.ai.generativelanguage.'+PASS[n]+'?access_token='+encodeURIComponent(t),n+1<PASS.length?()=>hop(n+1):null);hop(0)}
@@ -145,14 +147,14 @@ async function care(me){if(me!==run)return;const t=now();if(ctx.state!=='running
  // 一停嘴就请它把这句定下来；一直不停的，满七秒后找个小停顿，满十二秒就直接断
  if(heard&&cur?.ok&&t>endAt&&(hush>420||t-heardAt>7000&&hush>130||t-heardAt>12e3)){send(cur,END);endAt=t+3000;cutAt=taped}
  if(heard&&hush>3000&&t-lastText>4000)blank();// 安静了还没定稿，草稿就擦掉
- if(t>levelAt&&lv.length>40){levelAt=t+(lastText>started?6e4:t-started<12e3?3e3:1e4);log('音量','最响 '+top1.toFixed(4)+'，底噪 '+low1.toFixed(4)+'，放大 '+gain.toFixed(0)+' 倍，送出 '+Math.min(1,top1*gain).toFixed(2))}
+ if(t>levelAt&&lv.length>40){levelAt=t+(lastText>started?6e4:t-started<12e3?3e3:1e4);log('音量','最响 '+top1.toFixed(4)+'，底噪 '+low1.toFixed(4)+'，放大 '+gain.toFixed(0)+' 倍，送出 '+Math.min(1,top1*gain).toFixed(2)+'，谷歌听出人声 '+voices+' 次')}
  swap(me);pump(me);if(me!==run)return;
  if(!fixing&&t-lastFeed>2500*2**redo){fixing=true;redo=Math.min(redo+1,4);log('收音停了，重开');try{await open(me)}catch(e){if(me===run)stop('麦克风被别的 App 占用了，关掉它再点开始。')}fixing=false;return}
  if(t-lastText>(T.idle||10*6e4))return stop('十分钟没听到有人说话，先停下了。');
- if(!cur?.ok||full)return;const since=t-Math.max(lastText,cur.t0),low=lv.length>40&&top1<QUIET;if(since>8e3)say(low?'声音太小，靠近电视一点':'没听到有人说话，还在听');else if(/^(没听到|声音太小)/.test($('sx').textContent))say('正在听');
- if(!rows.length&&!draft)big(since<8e3?'正在听。\n电视一说话，这里就出字幕。':low?'声音太小。\n手机再靠近电视一点，或者把电视调大声。':'手机听到声音了，但还没认出说话。\n放音乐或杂音大的时候会这样，换到有人说话的地方试试。')}
+ if(!cur?.ok||full)return;const since=t-Math.max(lastText,cur.t0),low=lv.length>40&&top1<QUIET;if(since>8e3)say(low?'声音太小，靠近电视一点':'没听出有人说话，手机再靠近喇叭一点');else if(/^(没听出|声音太小)/.test($('sx').textContent))say('正在听');
+ if(!rows.length&&!draft)big(since<8e3?'正在听。\n电视一说话，这里就出字幕。':low?'声音太小。\n手机放到电视喇叭跟前，或者把电视调大声。':'听到声音了，但还没认出说话。\n手机放到电视喇叭跟前，回声小了才认得出。放音乐时也会这样。')}
 async function start(){if(!own()&&!code())return need('先填邀请码，跟翻译页用同一个。');if(!navigator.mediaDevices?.getUserMedia)return say('这个浏览器用不了麦克风。请用 Safari 打开。');
- const me=++run;on=true;$('tip')?.remove();$('iv').hidden=true;$('go').textContent='停止';$('go').classList.add('on');$('lv').hidden=false;say('正在连接');if(!rows.length)big('正在连接……');tape=[];taped=cutAt=0;queue=[];acc=[];accN=0;fails=nextAt=nextTry=redo=dulls=0;asking=fixing=false;cur=next=null;odd=levelAt=0;lastText=started=now();blank();
+ const me=++run;on=true;$('tip')?.remove();$('iv').hidden=true;$('go').textContent='停止';$('go').classList.add('on');$('lv').hidden=false;say('正在连接');if(!rows.length)big('正在连接……');tape=[];taped=cutAt=0;queue=[];acc=[];accN=0;fails=nextAt=nextTry=redo=dulls=0;asking=fixing=false;cur=next=null;odd=levelAt=voices=0;lastText=started=now();blank();
  try{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}ctx=new(window.AudioContext||webkitAudioContext);ctx.resume().catch(()=>{});await open(me);if(me!==run)return;cur=ear(me);tick=setInterval(()=>care(me),100);const w=await navigator.wakeLock?.request('screen').catch(()=>null);if(me===run)wake=w;else w?.release()}
  catch(e){log('开不了',e?.name+' '+e?.message);if(me===run)stop(e?.name==='NotAllowedError'?'麦克风没有允许。在 Safari 的“网站设置”里把麦克风改成“允许”，再点开始。':'麦克风打不开，关掉其他正在用麦克风的 App 再试。')}}
 function stop(t,again){const last=heard;run++;on=false;clearInterval(tick);for(const e of[cur,next])if(e){e.dead=true;try{e.w?.close()}catch(x){}}cur=next=null;hang();try{ctx?.close()}catch(e){}ctx=null;try{wake?.release()}catch(e){}wake=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}
