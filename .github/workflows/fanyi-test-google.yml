@@ -1,5 +1,5 @@
 # 谷歌备用线的录音测试：同一批录音，新旧两种听写各跑一遍。只在改了这个文件时自动跑，平时可以手动跑
-# 用的是仓库 Secrets 里的 FANYI_TEST_CODE。不会用到 GPT
+# 用的是仓库 Secrets 里的 FANYI_TEST_CODE。不会用到 GPT。
 name: 录音测试（谷歌备用线）
 on:
   push:
