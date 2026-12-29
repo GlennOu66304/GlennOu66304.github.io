@@ -1,0 +1,28 @@
+# 录音测试：在 claude/ 开头的分支上改了翻译网页或测试，就自动跑一遍 GPT 版（每次约 0.4 美元）
+# 要用仓库 Secrets 里的 FANYI_TEST_CODE（高级邀请码）。别人 fork 的仓库拿不到它
+name: 录音测试
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['fanyi/test.html', 'fanyi/test/**', 'fanyi-web/public/index.html', '.github/workflows/fanyi-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fanyi-test
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 装 Playwright（用机器自带的 Chrome）
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.63.0
+      - name: 跑录音测试
+        run: node fanyi/test/run.js
+        env:
+          CHROME_CHANNEL: chrome
+          FANYI_TEST_CODE: ${{ secrets.FANYI_TEST_CODE }}
