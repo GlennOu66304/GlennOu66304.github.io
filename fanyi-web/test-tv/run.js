@@ -11,8 +11,8 @@ const note = (t) => { console.log(t); if (process.env.GITHUB_STEP_SUMMARY) fs.ap
 // 语言设置。page = 网页自己怎么填就怎么来，不插手
 const SETS = { vi: ['vi-VN'], zh: ['cmn-Hans-CN'], both: ['vi-VN', 'cmn-Hans-CN'], none: [], page: null };
 const SETN = { vi: '只填越南语', zh: '只填中文', both: '两个都填', none: '留空', page: '网页原样' };
-// 谁来判断“有人开始说话”：auto 谷歌默认，high 谷歌调到最灵敏，manual 不让谷歌判断、一直算在说
-const VADN = { auto: '谷歌判断', high: '谷歌判断，最灵敏', manual: '不靠谷歌判断' };
+// 谁来判断“有人开始说话”：auto 网页自己怎么设就怎么来，high 谷歌调到最灵敏，manual 不让谷歌判断、一直算在说
+const VADN = { auto: '网页原样', high: '谷歌判断，最灵敏', manual: '不靠谷歌判断' };
 // music = 配乐有说话的几成响。说话最响多少、底噪多少（跟网页记录里的“最响”“底噪”同一种算法）；room = 加上房间回声
 const VOLS = { normal: { hi: 0.1, lo: 0.0003, name: '正常音量' }, phone: { hi: 0.001, lo: 0.0003, name: '手机音量' }, room: { hi: 0.001, lo: 0.0003, room: 1, name: '手机音量＋房间回声' }, low: { hi: 0.0007, lo: 0.0003, room: 1, name: '最轻＋房间回声' }, music: { hi: 0.001, lo: 0.0003, room: 1, music: 0.5, name: '手机音量＋回声＋配乐' } };
 // “节目”：同一种话连着播
@@ -83,6 +83,6 @@ async function one(browser, k, setK, volK, vad) {
     }
   } finally { await browser.close(); }
   note('## 电视字幕录音测试\n\n| 音量 | 开口判断 | 语言设置 | 节目 | 认出 | 最早出字 | 听写 |\n|---|---|---|---|---|---|---|');
-  for (const o of out) note(`| ${VOLS[o.volK].name} | ${VADN[o.vad]} | ${SETN[o.setK]} | ${SHOWN[o.k]} | ${o.hit}/${o.n} | ${o.first == null ? '没有' : (o.first / 1000).toFixed(1) + ' 秒'} | ${(o.txt || '（没有）').replace(/\|/g, '/').replace(/\s+/g, ' ')} |`);
+  for (const o of out) note(`| ${VOLS[o.volK].name} | ${VADN[o.vad]} | ${SETN[o.setK]} | ${SHOWN[o.k]} | ${o.hit}/${o.n} | ${o.first == null ? '没有' : (o.first / 1000).toFixed(1) + ' 秒'} | ${((process.env.TV_MT ? o.r.rows.map((x) => x.vi + ' ⇒ ' + (x.zh || '（没译出）')).join('；') : o.txt) || '（没有）').replace(/\|/g, '/').replace(/\s+/g, ' ')} |`);
   if (!MOCK && !out.some((o) => o.r.X.msg.some((m) => /setupComplete/.test(m.o || '')))) throw Error('一次都没连上谷歌，结果不算数');
 })().catch((e) => { note('**' + e.message + '**'); process.exit(1); });

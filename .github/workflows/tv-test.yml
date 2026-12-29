@@ -1,10 +1,10 @@
-# 电视字幕网页（fanyi-web/public/tv.html）的录音测试：真的谷歌听写，翻译用假的，不占文字模型次数，也不用 GPT
-# 只在改了这个测试时自动跑，平时可以手动跑。用的是仓库 Secrets 里的 FANYI_TEST_CODE
+# 电视字幕网页（fanyi-web/public/tv.html）的录音测试：真的谷歌听写，不用 GPT。只有正常音量那一项用真翻译（十来次），其余用假的，省文字模型的次数
+# 只在改了 tv.html 或这个测试时自动跑，平时可以手动跑。用的是仓库 Secrets 里的 FANYI_TEST_CODE
 name: 录音测试（电视字幕）
 on:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/tv-test.yml', 'fanyi-web/test-tv/**']
+    paths: ['.github/workflows/tv-test.yml', 'fanyi-web/test-tv/**', 'fanyi-web/public/tv.html']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,12 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        vol: [room, low, music]
+        include:
+          - { vol: normal, sets: page, mt: '1' }
+          - { vol: phone, sets: 'page,page' }
+          - { vol: room, sets: 'page,page' }
+          - { vol: low, sets: 'page,page' }
+          - { vol: music, sets: 'page,page' }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,6 +36,6 @@ jobs:
         env:
           CHROME_CHANNEL: chrome
           TV_VOLS: ${{ matrix.vol }}
-          TV_SETS: page,none
-          TV_VAD: high,manual
+          TV_SETS: ${{ matrix.sets }}
+          TV_MT: ${{ matrix.mt }}
           FANYI_TEST_CODE: ${{ secrets.FANYI_TEST_CODE }}
