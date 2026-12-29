@@ -31,3 +31,9 @@ export async function enter(req, x) {
 }
 // GPT 没开成，把刚占的名额还回去
 export const leave = async (x) => { if (x?.fresh) { x.fresh = false; await db(['SREM', 'free:all:' + today(), x.code]); } };
+// 连接票一天能领几张：付费码 60 张；免费手机每台 12 张，全站是名额的三倍。领完了页面就走老办法，点球再连
+export async function tickets(x) {
+  const d = today(), k = `tick:${x.code}:${d}`, all = 'tick:free:' + d;
+  const [n, , m] = await db(['INCR', k], ['EXPIRE', k, KEEP], ...(x.free ? [['INCR', all], ['EXPIRE', all, KEEP]] : []));
+  return x.free ? n <= 12 && m <= conf().seats * 3 : n <= 60;
+}
