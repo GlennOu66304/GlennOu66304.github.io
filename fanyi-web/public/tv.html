@@ -129,8 +129,8 @@ function swap(me){if(!cur?.ok)return;const t=now(),dull=t-Math.max(lastText,cur.
 const QUIET=.0003;
 let mic=null,ctx=null,src=null,node=null,tick=0,wake=null,on=false,fixing=false,lastFeed=0,redo=0,acc=[],accN=0,lv=[],hush=0,thr=0,gain=40,top1=0,low1=0,levelAt=0;
 function feed(f){const st=ctx.sampleRate/16000,n=Math.floor(f.length/st),o=new Float32Array(n);let q=0;for(let i=0;i<n;i++){const a=Math.floor(i*st),b=Math.max(a+1,Math.floor((i+1)*st));let t=0;for(let j=a;j<b;j++)t+=f[j]||0;o[i]=t/(b-a);q+=o[i]*o[i]}
- // 全是零，就是麦克风被电话或别的 App 拿走了，不算收到声音
- if(q>0){lastFeed=now();redo=0}const r=Math.sqrt(q/n);lv.push(r);if(lv.length>100)lv.shift();if(lv.length%10===0||lv.length===100){const s=[...lv].sort((a,b)=>a-b),lo=s[s.length*.12|0],hi=s[s.length*.95|0];thr=lo+(hi-lo)*.22;top1=hi;low1=lo;
+ // 全是零，就是麦克风被电话或别的 App 拿走了，不算收到声音。忽然很响就马上调小，免得破音
+ if(q>0){lastFeed=now();redo=0}const r=Math.sqrt(q/n);if(r*gain>.35)gain=.2/r;lv.push(r);if(lv.length>100)lv.shift();if(lv.length%10===0||lv.length===100){const s=[...lv].sort((a,b)=>a-b),lo=s[s.length*.12|0],hi=s[s.length*.95|0];thr=lo+(hi-lo)*.22;top1=hi;low1=lo;
   // iPhone 关掉人声处理后录得非常轻：真机上电视说话最响才 0.001 左右（满格是 1），要放大一百倍上下谷歌才听得见
   const want=Math.max(1,Math.min(hi<QUIET?40:150,.12/Math.max(hi,1e-5)));gain+=(want-gain)*(lv.length<100?.5:.1)}
  hush=r<thr?hush+f.length/ctx.sampleRate*1000:0;$('lv').firstChild.style.transform='scaleX('+Math.min(1,Math.sqrt(r*gain*4)).toFixed(2)+')';
