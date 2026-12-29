@@ -1,0 +1,35 @@
+# 谷歌备用线的录音测试：同一批录音，新旧两种听写各跑一遍。只在改了这个文件时自动跑，平时可以手动跑
+# 用的是仓库 Secrets 里的 FANYI_TEST_CODE。不会用到 GPT
+name: 录音测试（谷歌备用线）
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/fanyi-test-google.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fanyi-test-google
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        ear: [new, old]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 装 Playwright（用机器自带的 Chrome）
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.63.0
+      - name: 跑录音测试
+        run: node fanyi/test/run.js
+        env:
+          CHROME_CHANNEL: chrome
+          FANYI_TEST_LINE: gemini
+          FANYI_TEST_EAR: ${{ matrix.ear }}
+          FANYI_TEST_CODE: ${{ secrets.FANYI_TEST_CODE }}

@@ -16,7 +16,8 @@ iframe{width:100%;height:300px;border:1px solid #2b3a35;border-radius:16px;backg
 // 用法：不改产品代码。把 index.html 原样放进框里，只把麦克风换成录音，然后像用户一样点圆球
 // 不写 p 就测现在的 GPT 版（fanyi-web/public/index.html），只测 GPT，不许它悄悄换成谷歌。改完推到 claude/ 开头的分支，GitHub 会自动跑（.github/workflows/fanyi-test.yml）
 // ?p=index.html 测旧的谷歌版，也可以写同目录下别的文件名；&n=0,5,9 只跑其中几条；&c=0 不跑对照组；&g=20000 每段之间歇几毫秒（免费额度一分钟开不了几条线）；&n=28 是一次连线里连着聊 12 句
-const OLD=/[?&]p=([\w-]+\.html)/.exec(location.search)?.[1],GPT=!OLD,PAGE=OLD||'../fanyi-web/public/index.html',GAP=+(/[?&]g=(\d+)/.exec(location.search)?.[1]||0),PICK=/[?&]n=([\d,]+)/.exec(location.search)?.[1].split(',').map(Number);
+// ?line=gemini 测同一个网页里的谷歌备用线，关掉 GPT；再加 &ear=old 用上一代听写，&ear=new 用新的，两种都不许中途换
+const OLD=/[?&]p=([\w-]+\.html)/.exec(location.search)?.[1],GEM=!OLD&&/[?&]line=gemini/.test(location.search),EAR=/[?&]ear=(old|new)/.exec(location.search)?.[1],GPT=!OLD&&!GEM,PAGE=OLD||'../fanyi-web/public/index.html',GAP=+(/[?&]g=(\d+)/.exec(location.search)?.[1]||0),PICK=/[?&]n=([\d,]+)/.exec(location.search)?.[1].split(',').map(Number);
 const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms)),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
 const RIG=()=>{const now=()=>performance.now(),md=navigator.mediaDevices,real=md?.getUserMedia?.bind(md);let C,D;const G={t1:0,out:[],fail:''};window.RIG=G;
  // GPT 的声音从 WebRTC 直接来，不经过上面那种播放：在这里单独听一路，记下每段声音从什么时候响到什么时候
@@ -32,7 +33,7 @@ const RIG=()=>{const now=()=>performance.now(),md=navigator.mediaDevices,real=md
 let F=null,rep=[],busy=false;
 async function open(){$('box').textContent='';F=el('iframe');let h=await(await fetch('./'+PAGE+'?'+Date.now(),{cache:'no-store'})).text();
  // 测 GPT 版时把谷歌那条线关掉：GPT 不行就直说不行，不让它悄悄换过去。产品代码包在一对大括号里，要插在最后那个括号前面
- if(GPT){const i=h.lastIndexOf('}\n<\/script>');if(i<0||!h.includes('const LINES={'))throw Error('翻译页面的结构变了，测试页要跟着改');h=h.slice(0,i)+';LINES.gemini.ok=()=>false;\n'+h.slice(i)}
+ if(GPT||GEM){const i=h.lastIndexOf('}\n<\/script>');if(i<0||!h.includes('const LINES={'))throw Error('翻译页面的结构变了，测试页要跟着改');h=h.slice(0,i)+(GPT?';LINES.gemini.ok=()=>false;\n':';LINES.gpt.ok=()=>false;'+(EAR?'EARM.splice('+(EAR==='old'?'0,1':'1')+');':'')+'\n')+h.slice(i)}
  F.srcdoc=h.replace('<script>',()=>'<script>('+RIG+')()<\/script><script>');F.allow='microphone; autoplay';const up=new Promise(r=>F.onload=r);$('box').append(F);await up;const w=F.contentWindow;for(const id of['hi','set'])w.document.getElementById(id).hidden=true;return w}
 // 每条记录带上所在对话的编号，新旧分得清
 const hist=()=>{try{return JSON.parse(localStorage.getItem('fy-hist')||'[]').flatMap(c=>c.turns.map((t,i)=>({...t,key:c.id+'#'+i})))}catch(e){return[]}};
@@ -63,11 +64,11 @@ async function run(list){if(busy)return;busy=true;window.TEST={done:false};let e
  if(bak===null)localStorage.removeItem('fy-hist');else localStorage.setItem('fy-hist',bak);busy=false;for(const b of['one','all'])$(b).disabled=false;window.TEST={done:true,err,score:score(),rep:rep.map(({id,k,text,src,out,ok,ms,lost,log})=>({id,k,text,src,out,ok,ms,lost,log}))}}
 // 这台设备还没存过密钥或邀请码：先填一次，存法和翻译页面一样
 const has=k=>{try{return!!JSON.parse(localStorage.getItem(k)||'""')}catch(e){return false}};$('pf').hidden=!GPT&&has('fy-key')||has('fy-inv')||GPT&&has('fy-gcode');
-$('pf').onsubmit=async e=>{e.preventDefault();const v=$('pw').value.trim();if(GPT?v.length<8:!/^[\w-]{8,60}$/.test(v))return $('pr').textContent='邀请码不对，再检查一下。';$('pr').textContent='正在检查…';
+$('pf').onsubmit=async e=>{e.preventDefault();const v=$('pw').value.trim();if(GPT||GEM?v.length<8:!/^[\w-]{8,60}$/.test(v))return $('pr').textContent='邀请码不对，再检查一下。';$('pr').textContent='正在检查…';
  if(GPT)try{const q=await fetch('https://fanyi-server.vercel.app/api/lines',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:v})}),j=await q.json().catch(()=>({}));if(!q.ok)return $('pr').textContent=q.status===401?'邀请码不对，再检查一下。':'没连上（'+q.status+'），过一会儿再试。';if(!j.lines?.includes('gpt'))return $('pr').textContent=j.vip?'中转站没开 GPT 线路，检查 OPENAI_API_KEY 和 LINES。':'这是普通邀请码，用不了 GPT。请填高级邀请码。';
   localStorage.setItem('fy-inv',JSON.stringify(v));$('pw').value='';$('pf').hidden=true;$('sum').textContent='邀请码存好了，可以开始测。'+(j.mins?'这个码每天只有 '+j.mins+' 分钟，全部跑完可能不够。':'');return}catch(x){return $('pr').textContent='没连上，看一下网络再试。'}
- try{const q=await fetch('https://fanyi-server.vercel.app/api/token',{method:'POST',headers:{'Content-Type':'application/json','x-invite':v},body:'{}'});if(!q.ok)return $('pr').textContent=q.status===401?'邀请码不对，再检查一下。':'没连上（'+q.status+'），过一会儿再试。';localStorage.setItem('fy-inv',JSON.stringify(v));$('pw').value='';$('pf').hidden=true;$('sum').textContent='邀请码存好了，可以开始测。'}catch(x){$('pr').textContent='没连上，看一下网络再试。'}};
-$('pg').textContent=GPT?'GPT 版':PAGE;$('one').onclick=()=>run([0]);$('all').onclick=()=>run(PICK);
+ try{const q=await fetch('https://fanyi-server.vercel.app/api/token',{method:'POST',headers:{'Content-Type':'application/json','x-invite':encodeURIComponent(v)},body:'{}'});if(!q.ok)return $('pr').textContent=q.status===401?'邀请码不对，再检查一下。':'没连上（'+q.status+'），过一会儿再试。';localStorage.setItem('fy-inv',JSON.stringify(v));$('pw').value='';$('pf').hidden=true;$('sum').textContent='邀请码存好了，可以开始测。'}catch(x){$('pr').textContent='没连上，看一下网络再试。'}};
+$('pg').textContent=GPT?'GPT 版':GEM?'谷歌备用线'+(EAR?EAR==='old'?'（旧听写）':'（新听写）':''):PAGE;$('one').onclick=()=>run([0]);$('all').onclick=()=>run(PICK);
 $('cp').onclick=async()=>{const t=$('sum').textContent+'\n\n'+rep.map(r=>[(r.lost?'— 没测成 '+r.lost+' ':r.ok?'✓ ':'✗ ')+r.id+' ['+r.ids+']','原话 '+r.text,'听写 '+r.src,...GPT?[]:['同传草稿 '+(r.dok?'':'(错) ')+r.draft,'先念出口的 '+(r.sok?'':'(错) ')+r.spoke],'最后记下的 '+(r.out||r.msg),'开口 '+s1(r.ms),...r.log].join('\n')).join('\n\n');try{await navigator.clipboard.writeText(t);$('cp').textContent='已复制'}catch(e){$('cp').textContent='复制失败，再点一次'}setTimeout(()=>$('cp').textContent='复制报告',2000)};
 }
 </script></body></html>
