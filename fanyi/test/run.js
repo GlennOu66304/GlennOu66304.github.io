@@ -5,6 +5,9 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '../..'), SITE = 'https://glennou66304.github.io';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.mp3': 'audio/mpeg', '.png': 'image/png' };
+// FANYI_TEST_LINE=gemini 测谷歌备用线；FANYI_TEST_EAR=old 或 new 选听写用哪一代
+const GEM = process.env.FANYI_TEST_LINE === 'gemini', EAR = process.env.FANYI_TEST_EAR || '';
+const NAME = GEM ? '谷歌备用线' + ({ old: '，旧听写', new: '，新听写' }[EAR] || '') : 'GPT 版';
 const code = (process.env.FANYI_TEST_CODE || '').trim();
 const sec = (ms) => (ms == null ? '没出声' : ms < 0 ? '没等说完就开口' : (ms / 1000).toFixed(1) + ' 秒');
 const note = (t) => { console.log(t); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, t + '\n'); };
@@ -26,7 +29,7 @@ async function main(hook) {
     if (hook) await hook.setup(ctx);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => console.log('页面报错', e.message));
-    await page.goto(SITE + '/fanyi/test.html' + (process.env.FANYI_TEST_PICK ? '?n=' + process.env.FANYI_TEST_PICK : ''));
+    await page.goto(SITE + '/fanyi/test.html?c=0' + (GEM ? '&line=gemini&g=15000' + (EAR ? '&ear=' + EAR : '') : '') + (process.env.FANYI_TEST_PICK ? '&n=' + process.env.FANYI_TEST_PICK : ''));
     await page.fill('#pw', code);
     await page.click('#pf button');
     await page.waitForFunction(() => { const t = document.getElementById('pr').textContent; return document.getElementById('pf').hidden || (t && !/正在检查/.test(t)); }, null, { timeout: 40000 });
@@ -38,10 +41,10 @@ async function main(hook) {
       return page.evaluate(() => window.TEST);
     };
     const one = await go('#one', 3);
-    if (one.err || one.score.n < 1) { console.log(one.rep.flatMap((r) => r.log).join('\n')); throw Error('试跑 1 句没通：' + (one.err || one.rep[0]?.lost || '没有结果')); }
+    if (one.err || one.score.n < 1 || (GEM && !one.rep[0].out)) { console.log(one.rep.flatMap((r) => r.log).join('\n')); throw Error('试跑 1 句没通：' + (one.err || one.rep[0]?.lost || '没有结果')); }
     console.log('试跑 1 句通了，' + sec(one.rep[0].ms) + '，' + one.rep[0].out);
-    const all = await go('#all', 25), s = all.score;
-    note(`## 录音测试（GPT 版）\n\n**错 ${s.bad} 句，共 ${s.n} 句。** 说完到开口：一半在 ${sec(s.mid)} 内，九成在 ${sec(s.p90)} 内。`);
+    const all = await go('#all', GEM ? 45 : 25), s = all.score;
+    note(`## 录音测试（${NAME}）\n\n**错 ${s.bad} 句，共 ${s.n} 句。** 说完到开口：一半在 ${sec(s.mid)} 内，九成在 ${sec(s.p90)} 内。`);
     note(`没出声 ${s.mute} 句，没等说完就开口 ${s.early} 句，掉线没测成 ${s.lost} 句。\n`);
     note('| | 原话 | 听写 | 译文 | 开口 |\n|---|---|---|---|---|');
     const cell = (x) => String(x || '（没有）').replace(/\|/g, '/').replace(/\s+/g, ' ');

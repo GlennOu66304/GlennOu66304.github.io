@@ -290,6 +290,8 @@ let L=null,mode='live',lnFail=0,handle='',srcs=new Set,q=[],playEnd=0,playWall=0
 const DUOS=[{m:'gemini-3.5-live-translate-preview'},{m:'gemini-3.5-live-translate-preview',top:1},{m:'gemini-4-live-translate',top:1,tip:1},{m:'gemini-4-live-translate',top:1}];let duoAt=0,noDuo=false,earAt=0;
 const VOCAB={zh:['陈兴道','雄王','阮惠','黎利'],vi:['Tuy Hòa','Phú Yên','nghìn','chục','trăm','cà phê sữa đá','trà','hải sản','tính tiền','chuyển khoản','mang về']};
 const EARS=[k=>({languageCodes:[k==='zh'?'cmn-Hans-CN':'vi-VN'],customVocabulary:VOCAB[k]}),k=>({languageCodes:[k==='zh'?'cmn-Hans-CN':'vi-VN']}),()=>({languageCodes:[]})];
+// 听写先用谷歌新版，连不上就自动退回上一代
+const EARM=['gemini-transcribe-live-1','gemini-3.5-transcribe-live'];let earM=0;
 let turn='zh',fresh=false;// fresh：刚打开，谁先说都行
 const GRACE=3000;// 你说完、念完后，留几秒给你补充，再换对方
 // 轮到谁：红=你说中文，绿=对方说越南语。只有说完、点球、或两条线路都证明猜错时才换
@@ -533,11 +535,11 @@ function duo(me){$('bk').hidden=true;const none=()=>({src:turn,fin:'',int:''}),x
   // 两只耳朵各写各的，同传又都没出声：量过的录音里，这样的多半是越南话（中文那只三次有一次会直接写成译文）
   if(turn==='zh'&&x.is!=='zh'&&mine1&&his&&!x.outT&&!w.pt&&!talking&&lines.every(l=>l.ok)&&t-x.lastIn>1500)x.turnTo('vi',true,'两只耳朵写的不一样')};
  // 两只耳朵，一只只听中文，一只只听越南语
- function listen(ear){if(ear.n>=9||x.dead)return;ear.ok=false;const w=ear.w=new Line;let ok1=false;
-  w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/gemini-3.5-transcribe-live',generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:EARS[earAt](ear.k)}}));
-  w.onclose=e=>{if(me!==run||x.dead||ear.w!==w)return;ear.ok=false;const y=String(e.reason||'');log('字幕断线',ear.k+' '+(e.code||'')+' '+y.slice(0,120));if(/bad invite/.test(y)||/api.?key/i.test(y)&&!/tier/i.test(y))return stop(badKey());if(!ok1&&e.code===1007&&earAt+1<EARS.length)earAt++;if(ok1)ear.n=0;const full1=/quota/i.test(y);if(++ear.n<(full1?8:5)&&!(full1&&!x.ready&&ear.n>2&&ears.every(a=>!a.ok))){if(ear.n>1&&x.ready)say((ear.k==='vi'?'越南语':'中文')+'听写还没接好，正在重连…');setTimeout(()=>listen(ear),full1?Math.min(6000,1500*ear.n):300*ear.n)}else{ear.n=9;ear.buf=[];log('字幕线路不可用',ear.k);if(ears.every(a=>a.n>=9))return lost(e.code,y);up()}};
+ function listen(ear){if(ear.n>=9||x.dead)return;ear.ok=false;const w=ear.w=new Line,at=earAt,mo=earM;let ok1=false;
+  w.onopen=()=>w.send(JSON.stringify({setup:{model:'models/'+EARM[mo],generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:EARS[at](ear.k)}}));
+  w.onclose=e=>{if(me!==run||x.dead||ear.w!==w)return;ear.ok=false;const y=String(e.reason||'');log('字幕断线',ear.k+' '+(e.code||'')+' '+y.slice(0,120));if(/bad invite/.test(y)||/api.?key/i.test(y)&&!/tier/i.test(y))return stop(badKey());if(!ok1&&at===earAt&&mo===earM){const no=/not found|not supported|permission|model/i.test(y);if(e.code===1007&&!/not found/i.test(y)&&at+1<EARS.length)earAt++;else if((no||e.code===1007||e.code===1008)&&mo+1<EARM.length){earM++;earAt=0;ear.n=0;log('听写换回',EARM[earM])}}if(ok1)ear.n=0;const full1=/quota/i.test(y);if(++ear.n<(full1?8:5)&&!(full1&&!x.ready&&ear.n>2&&ears.every(a=>!a.ok))){if(ear.n>1&&x.ready)say((ear.k==='vi'?'越南语':'中文')+'听写还没接好，正在重连…');setTimeout(()=>listen(ear),full1?Math.min(6000,1500*ear.n):300*ear.n)}else{ear.n=9;ear.buf=[];log('字幕线路不可用',ear.k);if(ears.every(a=>a.n>=9))return lost(e.code,y);up()}};
   w.onmessage=e=>{if(me!==run||x.dead)return;let d;try{d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch(z){return}
-   if(d.setupComplete){ok1=true;ear.ok=true;if(ear.n)say('');log('字幕已连上',ear.k+' 方案'+earAt);for(const b of ear.buf)w.send(b);ear.buf=[];return up()}
+   if(d.setupComplete){ok1=true;ear.ok=true;if(ear.n)say('');log('字幕已连上',ear.k+' '+EARM[mo]+' 方案'+at);for(const b of ear.buf)w.send(b);ear.buf=[];return up()}
    const c=d.serverContent;if(!c)return;const m=c.interimInputTranscription?.text,f=c.inputTranscription?.text;if(f){log('听到',(ear.k===turn?'':'(旁) ')+f);heard(ear,f,true)}else if(m)heard(ear,m,false)}}
  ears.forEach(listen);
  function assist(l){if(l.n>=9||x.dead)return;const w=l.w=new Line;let ok1=false;
