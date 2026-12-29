@@ -2,11 +2,12 @@ import { cors, fail } from '../lib.js';
 import { RULES } from '../live-rules.js';
 import { vip, basic, vips, tired, miss } from '../codes.js';
 import { hasDb } from '../db.js';
-import { look, opened } from '../cards.js';
+import { look, opened, isFree } from '../cards.js';
+import { peek, enter, leave } from '../free.js';
 // 开一次 GPT-Live 会话：浏览器给连接信息（SDP），中转站带上密钥和口译规则，替它向 OpenAI 换回应。
 // 声音走浏览器和 OpenAI 之间的直连，不经过这里。
 // 环境变量：OPENAI_API_KEY 是密钥；LIVE_CODE 是高级邀请码，只有填了高级码的手机才能用（按分钟花钱），见 codes.js。
-// 付费的开通码也能用，到期和每天的分钟数由后台管，见 cards.js。
+// 付费的开通码也能用，到期和每天的分钟数由后台管，见 cards.js。没有码的手机每天送几分钟，见 free.js。
 const API = (process.env.OBASE || 'https://api.openai.com') + '/v1/live/sessions';
 export const OPTIONS = (req) => new Response(null, { status: 204, headers: cors(req) });
 export async function POST(req) {
@@ -19,12 +20,18 @@ export async function POST(req) {
   try { b = JSON.parse(await req.text()) || {}; } catch (e) { return fail(req, 400, 'json'); }
   let c = null;
   if (!vip(b.code)) {
-    try { c = await look(b.code); } catch (e) { return fail(req, 503, 'db'); }
-    if (!c) { if (!basic(b.code)) miss(req); return fail(req, 401, 'code'); }
-    if (!c.ok) return fail(req, 402, 'expired');
+    try { c = isFree(b.code) ? await peek(b.code) : await look(b.code); } catch (e) { return fail(req, 503, 'db'); }
+    if (!c) { if (!basic(b.code) && !isFree(b.code)) miss(req); return fail(req, 401, 'code'); }
+    if (!c.free && !c.ok) return fail(req, 402, 'expired');
     if (c.used >= c.v.m * 60) return fail(req, 402, 'used up');
   }
   if (typeof b.sdp !== 'string' || !b.sdp.startsWith('v=0') || b.sdp.length > 65536) return fail(req, 400, 'sdp');
+  if (c?.free) {
+    let no;
+    try { no = await enter(req, c); } catch (e) { return fail(req, 503, 'db'); }
+    if (no) return fail(req, 402, no);
+  }
+  const back = () => leave(c).catch((e) => console.error('leave', e.message));
   const past = typeof b.past === 'string' ? b.past.trim().slice(-3000) : '';
   const session = {
     model: process.env.LIVE_MODEL || 'gpt-live-1.2',
@@ -47,20 +54,23 @@ export async function POST(req) {
       });
       j = await r.json().catch(() => ({}));
     } catch (e) {
+      await back();
       return fail(req, 504, 'openai ' + (e.name === 'TimeoutError' ? 'timeout' : 'network'));
     }
     if (r.ok && j.transport?.sdp) {
       const id = j.session?.id || (c ? 'x' + crypto.randomUUID() : '');
       // 会话已经开了（也开始收钱了），这时数据库出错就先让他用
       if (c) try { await opened(c, id); } catch (e) { console.error('opened', e.message); }
-      return new Response(JSON.stringify({ id, sdp: j.transport.sdp, model: session.model, notes, ...(c ? { used: c.used, exp: c.v.exp } : {}) }), { headers: { ...cors(req), 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ id, sdp: j.transport.sdp, model: session.model, notes, ...(c ? { used: c.used, ...(c.free ? {} : { exp: c.v.exp }) } : {}) }), { headers: { ...cors(req), 'Content-Type': 'application/json' } });
     }
     const e = j.error || {}, at = String(e.param || '') + ' ' + String(e.message || '');
     // 某个可选设置它不认，就去掉再开；只在“请求写得不对”时重试，这种情况不收费
     const bad = r.status === 400 && Object.keys(drop).find((k) => k in session && at.includes(k === 'audio' ? 'voice' : k));
     if (bad) { delete session[bad]; if (bad === 'wake_policy') delete session.idle_timeout_s; notes.push('no ' + bad); continue; }
     if (session.model !== 'gpt-live-1.1' && /model/i.test(at + (e.code || '')) && [400, 403, 404].includes(r.status)) { session.model = 'gpt-live-1.1'; notes.push('1.1'); continue; }
+    await back();
     return new Response(JSON.stringify({ error: { message: String(e.message || 'openai ' + r.status).slice(0, 300), code: String(e.code || e.type || ''), up: r.status } }), { status: 502, headers: { ...cors(req), 'Content-Type': 'application/json' } });
   }
+  await back();
   return fail(req, 502, 'openai refused');
 }
