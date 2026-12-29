@@ -10,7 +10,7 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:p
 #ls{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top,0px)) calc(18px + var(--r)) 10px calc(18px + var(--l))}
 .l{padding:9px 0}.z{font-size:25px;line-height:1.42;font-weight:600;overflow-wrap:anywhere}.v{font-size:15px;color:var(--mut);overflow-wrap:anywhere}.d{opacity:.6}.w{font-size:14px;color:#ffd58a}
 .big .z{font-size:36px;line-height:1.35}.big .v{font-size:18px}
-#tip{min-height:100%;display:flex;flex-direction:column;justify-content:center;font-size:20px;line-height:1.6}#tip p{margin:0 0 12px}#tip .m{font-size:15px;color:var(--mut)}
+#em{white-space:pre-line;margin:0;padding:22vh 0 0;font-size:24px;line-height:1.5;font-weight:600;color:var(--mut)}#tip{min-height:100%;display:flex;flex-direction:column;justify-content:center;font-size:20px;line-height:1.6}#tip p{margin:0 0 12px}#tip .m{font-size:15px;color:var(--mut)}
 footer{border-top:1px solid var(--line);padding:10px calc(18px + var(--r)) calc(12px + var(--b)) calc(18px + var(--l))}
 #st{min-height:24px;font-size:15px;color:var(--mut);margin:0 0 8px;display:flex;align-items:center;gap:10px}
 #lv{flex:none;width:54px;height:6px;border-radius:3px;background:var(--panel);overflow:hidden}#lv i{display:block;height:100%;background:#7fd6bd;transform:scaleX(0);transform-origin:left}
@@ -19,7 +19,7 @@ footer{border-top:1px solid var(--line);padding:10px calc(18px + var(--r)) calc(
 #iv input{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:17px;margin:0 0 8px}
 @media (orientation:landscape) and (max-height:520px){footer{display:flex;align-items:center;gap:10px;padding-top:6px;padding-bottom:calc(6px + var(--b))}#st{flex:1;margin:0}#go{width:auto;min-height:44px;padding:0 24px;font-size:16px}#op{margin:0}#op button{flex:none;padding:0 14px}#iv input{width:180px;height:44px;margin:0}}
 </style></head><body>
-<main id="ls"><div id="tip"><p>手机放在电视旁边，点“开始”。<br>说越南语出中文字幕，说中文出越南语字幕。不出声。</p><p class="m">声音会发给谷歌识别和翻译，免费额度下谷歌可能拿去改进产品。旁边有人聊天的话，先跟他们说一声。</p></div></main>
+<main id="ls"><p id="em" hidden></p><div id="tip"><p>手机放在电视旁边，点“开始”。<br>说越南语出中文字幕，说中文出越南语字幕。不出声。</p><p class="m">声音会发给谷歌识别和翻译，免费额度下谷歌可能拿去改进产品。旁边有人聊天的话，先跟他们说一声。</p></div></main>
 <footer>
 <p id="st"><span id="lv" hidden><i></i></span><span id="sx" role="status"></span></p>
 <form id="iv" hidden><input id="ic" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="邀请码或邀请链接" aria-label="邀请码或邀请链接"></form>
@@ -28,8 +28,8 @@ footer{border-top:1px solid var(--line);padding:10px calc(18px + var(--r)) calc(
 </footer>
 <script>
 {
-const VER='第 3 版（12 月 29 日，中越双向）',SERVER='https://fanyi-server.vercel.app',GOOG='generativelanguage.googleapis.com',T=globalThis.TV_TEST||{};
-const $=i=>document.getElementById(i),now=()=>performance.now(),el=(c,t)=>{const e=document.createElement('div');e.className=c;if(t)e.textContent=t;return e},say=t=>{if($('sx').textContent!==(t||''))$('sx').textContent=t||''};
+const VER='第 4 版（12 月 29 日，放大声音）',SERVER='https://fanyi-server.vercel.app',GOOG='generativelanguage.googleapis.com',T=globalThis.TV_TEST||{};
+const $=i=>document.getElementById(i),now=()=>performance.now(),el=(c,t)=>{const e=document.createElement('div');e.className=c;if(t)e.textContent=t;return e},say=t=>{if($('sx').textContent!==(t||''))$('sx').textContent=t||''},big=t=>{const e=$('em');e.hidden=!t;if(t&&e.textContent!==t)e.textContent=t};// 还没有字幕时，屏幕中间写明现在怎么样
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const LOG=[],log=(a,b)=>{LOG.push(new Date().toTimeString().slice(0,8)+' '+a+(b?' '+b:''));if(LOG.length>600)LOG.shift()};
 // 邀请码：这一页填过的先用，没填过就用翻译页里存着的。翻译页存的东西只读不改
@@ -54,10 +54,10 @@ const han=t=>(t.match(/[\u4e00-\u9fff]/g)||[]).length,tongue=(t,c)=>{const h=han
 /* —— 字幕 —— */
 const LS=$('ls');let rows=[],draft=null;
 const near=()=>LS.scrollHeight-LS.scrollTop-LS.clientHeight<140,down=y=>{if(y)LS.scrollTop=LS.scrollHeight};// 往上翻着看的时候不拽他下来
-function addRow(src,c){const y=near(),d=el('l'),z=el('z d','…'),v=el('v',src),to=tongue(src,c)==='zh'?'vi':'zh';z.lang=to==='zh'?'zh-CN':'vi';v.lang=to==='zh'?'vi':'zh-CN';d.append(z,v);draft?draft.before(d):LS.append(d);const r={src,out:'',to,d,z,at:now(),tries:0,st:0};rows.push(r);while(LS.children.length>240)LS.firstChild.remove();if(rows.length>400)rows=rows.slice(-300);down(y);return r}
+function addRow(src,c){big('');const y=near(),d=el('l'),z=el('z d','…'),v=el('v',src),to=tongue(src,c)==='zh'?'vi':'zh';z.lang=to==='zh'?'zh-CN':'vi';v.lang=to==='zh'?'vi':'zh-CN';d.append(z,v);draft?draft.before(d):LS.append(d);const r={src,out:'',to,d,z,at:now(),tries:0,st:0};rows.push(r);while(LS.children.length>240)LS.children[1].remove();if(rows.length>400)rows=rows.slice(-300);down(y);return r}
 // 译文是空的：这句没什么意思，或者没翻出来。两种都留着原话，不悄悄删掉
 function setRow(r,out,tip){if(r.st===2)return;const y=near();r.st=2;r.out=out||'';if(out){r.z.className='z';r.z.textContent=out}else r.z.remove();if(tip)r.d.append(el('w',tip));down(y)}
-function setDraft(t){const y=near();if(!t){draft?.remove();draft=null;return}if(!draft){draft=el('l');draft.append(el('v d'));LS.append(draft)}draft.firstChild.lang=tongue(t)==='zh'?'zh-CN':'vi';draft.firstChild.textContent=t;down(y)}
+function setDraft(t){const y=near();if(!t){draft?.remove();draft=null;return}big('');if(!draft){draft=el('l');draft.append(el('v d'));LS.append(draft)}draft.firstChild.lang=tongue(t)==='zh'?'zh-CN':'vi';draft.firstChild.textContent=t;down(y)}
 // 一段听写里有好几句就拆开，太短的并到前一句
 const size=t=>t.length+han(t)*1.5,split=t=>t.trim().replace(/([。？！]+[”』」]*)\s*/g,'$1\n').replace(/([.?!…]+)\s+/g,'$1\n').split('\n').reduce((a,s)=>{const p=a.at(-1);if(!s)return a;if(p&&(size(p)<18||size(s)<6)&&tongue(p)===tongue(s))a[a.length-1]+=(han(p)?'':' ')+s;else a.push(s);return a},[]);
 
@@ -121,39 +121,42 @@ function drop(e,y,me){if(e===next){next=null;nextTry=now()+15e3;return}if(e!==cu
  say('断了一下，正在接回');setTimeout(()=>{if(me===run&&cur===e)cur=ear(me)},/quota|limit/i.test(y)?8000:Math.min(6000,250*2**(fails-1)))}
 function settle(e,t,c){lastText=now();fails=0;if(e===cur){blank();tape=tape.slice(-(cutAt?Math.max(1,taped-cutAt):4));cutAt=0}for(const s of split(t)){const r=addRow(s,c);full?setRow(r,''):queue.push(r)}log('听到',(c?c+' ':'')+t)}
 // 有声音却一直没字幕，也可能是连接卡死了，换一条试试；放音乐时也会这样，所以越换越慢
-function swap(me){if(!cur?.ok)return;const t=now(),dull=t-Math.max(lastText,cur.t0)>2e4*2**dulls&&Math.max(0,...lv)>.0015;if(!next&&t>nextTry&&(cur.old||dull||t-cur.t0>ROT)){next=ear(me);log('准备换线',dull?'一直没字幕':'')}
+function swap(me){if(!cur?.ok)return;const t=now(),dull=t-Math.max(lastText,cur.t0)>2e4*2**dulls&&top1>QUIET;if(!next&&t>nextTry&&(cur.old||dull||t-cur.t0>ROT)){next=ear(me);log('准备换线',dull?'一直没字幕':'')}
  if(!next?.ok||heard&&!dull&&t-next.t0<15e3)return;if(dull)dulls=Math.min(dulls+1,4);cur.dead=true;try{cur.w.close()}catch(e){}cur=next;next=null;blank();log('换线');ready()}
 
 /* —— 收音 —— */
-let mic=null,ctx=null,src=null,node=null,tick=0,wake=null,on=false,fixing=false,lastFeed=0,redo=0,acc=[],accN=0,lv=[],hush=0,thr=0,gain=1,top1=0,low1=0,levelAt=0;
+// 比这还小，就是真的没什么声音
+const QUIET=.0003;
+let mic=null,ctx=null,src=null,node=null,tick=0,wake=null,on=false,fixing=false,lastFeed=0,redo=0,acc=[],accN=0,lv=[],hush=0,thr=0,gain=40,top1=0,low1=0,levelAt=0;
 function feed(f){const st=ctx.sampleRate/16000,n=Math.floor(f.length/st),o=new Float32Array(n);let q=0;for(let i=0;i<n;i++){const a=Math.floor(i*st),b=Math.max(a+1,Math.floor((i+1)*st));let t=0;for(let j=a;j<b;j++)t+=f[j]||0;o[i]=t/(b-a);q+=o[i]*o[i]}
  // 全是零，就是麦克风被电话或别的 App 拿走了，不算收到声音
  if(q>0){lastFeed=now();redo=0}const r=Math.sqrt(q/n);lv.push(r);if(lv.length>100)lv.shift();if(lv.length%10===0||lv.length===100){const s=[...lv].sort((a,b)=>a-b),lo=s[s.length*.12|0],hi=s[s.length*.95|0];thr=lo+(hi-lo)*.22;top1=hi;low1=lo;
-  // 关掉系统的回声消除后，远处的声音录下来很小，先放大再送。太安静时少放一点，免得把底噪当成人话
-  gain+=(Math.max(1,Math.min(hi<.002?4:16,.1/Math.max(hi,1e-4)))-gain)*(lv.length<100?.4:.1)}
+  // iPhone 关掉人声处理后录得非常轻：真机上电视说话最响才 0.001 左右（满格是 1），要放大一百倍上下谷歌才听得见
+  const want=Math.max(1,Math.min(hi<QUIET?40:150,.12/Math.max(hi,1e-5)));gain+=(want-gain)*(lv.length<100?.5:.1)}
  hush=r<thr?hush+f.length/ctx.sampleRate*1000:0;$('lv').firstChild.style.transform='scaleX('+Math.min(1,Math.sqrt(r*gain*4)).toFixed(2)+')';
  acc.push(o);accN+=n;if(accN<1600)return;const p=new Int16Array(accN);let k=0;for(const a of acc)for(const v of a)p[k++]=Math.tanh(v*gain)*32767;acc=[];accN=0;
  const u=new Uint8Array(p.buffer);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));const m='{"realtimeInput":{"audio":{"data":"'+btoa(b)+'","mimeType":"audio/pcm;rate=16000"}}}';tape.push(m);taped++;if(tape.length>150)tape.shift();if(cur?.ok)send(cur,m)}
 function hang(){mic?.getTracks().forEach(t=>t.stop());mic=null;try{src?.disconnect();node?.disconnect()}catch(e){}src=node=null}
-// 不要系统的人声处理，它会把电视当成杂音压掉
+// 不要系统的人声处理，它会把电视当成杂音压掉。自己滤掉风扇、空调的低频嗡嗡声就行
 async function open(me){hang();const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});if(me!==run)return s.getTracks().forEach(t=>t.stop());mic=s;{const a=s.getAudioTracks()[0];log('收音','回声消除 '+a.getSettings().echoCancellation+'，'+ctx.sampleRate+'，'+a.label)}
  if(!ctx.wk){const u=URL.createObjectURL(new Blob(["registerProcessor('m',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}process(i){const c=i[0][0];if(c)for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===2048){this.port.postMessage(this.b.slice());this.n=0}}return true}})"],{type:'text/javascript'}));await ctx.audioWorklet.addModule(u);URL.revokeObjectURL(u);ctx.wk=true}
- if(me!==run)return;node=new AudioWorkletNode(ctx,'m');src=ctx.createMediaStreamSource(mic);src.connect(node);node.port.onmessage=x=>{if(on&&me===run)feed(x.data)};lastFeed=now();lv=[];gain=1}
+ if(me!==run)return;node=new AudioWorkletNode(ctx,'m');src=ctx.createMediaStreamSource(mic);let from=src;for(let k=0;k<2;k++){const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=120;f.Q.value=.7;from.connect(f);from=f}from.connect(node);node.port.onmessage=x=>{if(on&&me===run)feed(x.data)};lastFeed=now();lv=[]}
 async function care(me){if(me!==run)return;const t=now();if(ctx.state!=='running'&&t-(ctx.woke||0)>1000){ctx.woke=t;ctx.resume().catch(()=>{})}
  // 一停嘴就请它把这句定下来；一直不停的，满七秒后找个小停顿，满十二秒就直接断
  if(heard&&cur?.ok&&t>endAt&&(hush>420||t-heardAt>7000&&hush>130||t-heardAt>12e3)){send(cur,END);endAt=t+3000;cutAt=taped}
  if(heard&&hush>3000&&t-lastText>4000)blank();// 安静了还没定稿，草稿就擦掉
- if(t>levelAt&&lv.length>40){levelAt=t+(lastText>started?6e4:1e4);log('音量','最响 '+top1.toFixed(4)+'，底噪 '+low1.toFixed(4)+'，放大 '+gain.toFixed(1)+' 倍')}
+ if(t>levelAt&&lv.length>40){levelAt=t+(lastText>started?6e4:t-started<12e3?3e3:1e4);log('音量','最响 '+top1.toFixed(4)+'，底噪 '+low1.toFixed(4)+'，放大 '+gain.toFixed(0)+' 倍，送出 '+Math.min(1,top1*gain).toFixed(2))}
  swap(me);pump(me);if(me!==run)return;
  if(!fixing&&t-lastFeed>2500*2**redo){fixing=true;redo=Math.min(redo+1,4);log('收音停了，重开');try{await open(me)}catch(e){if(me===run)stop('麦克风被别的 App 占用了，关掉它再点开始。')}fixing=false;return}
  if(t-lastText>(T.idle||10*6e4))return stop('十分钟没听到有人说话，先停下了。');
- if(!cur?.ok||full)return;if(t-lastText>12e3&&t-cur.t0>12e3)say(lv.length>20&&Math.max(...lv)<.0015?'声音太小，靠近电视一点':'没听到有人说话，还在听');else if(/^(没听到|声音太小)/.test($('sx').textContent))say('正在听')}
+ if(!cur?.ok||full)return;const since=t-Math.max(lastText,cur.t0),low=lv.length>40&&top1<QUIET;if(since>8e3)say(low?'声音太小，靠近电视一点':'没听到有人说话，还在听');else if(/^(没听到|声音太小)/.test($('sx').textContent))say('正在听');
+ if(!rows.length&&!draft)big(since<8e3?'正在听。\n电视一说话，这里就出字幕。':low?'声音太小。\n手机再靠近电视一点，或者把电视调大声。':'手机听到声音了，但还没认出说话。\n放音乐或杂音大的时候会这样，换到有人说话的地方试试。')}
 async function start(){if(!own()&&!code())return need('先填邀请码，跟翻译页用同一个。');if(!navigator.mediaDevices?.getUserMedia)return say('这个浏览器用不了麦克风。请用 Safari 打开。');
- const me=++run;on=true;$('tip')?.remove();$('iv').hidden=true;$('go').textContent='停止';$('go').classList.add('on');$('lv').hidden=false;say('正在连接');tape=[];taped=cutAt=0;queue=[];acc=[];accN=0;fails=nextAt=nextTry=redo=dulls=0;asking=fixing=false;cur=next=null;odd=levelAt=0;lastText=started=now();blank();
+ const me=++run;on=true;$('tip')?.remove();$('iv').hidden=true;$('go').textContent='停止';$('go').classList.add('on');$('lv').hidden=false;say('正在连接');if(!rows.length)big('正在连接……');tape=[];taped=cutAt=0;queue=[];acc=[];accN=0;fails=nextAt=nextTry=redo=dulls=0;asking=fixing=false;cur=next=null;odd=levelAt=0;lastText=started=now();blank();
  try{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}ctx=new(window.AudioContext||webkitAudioContext);ctx.resume().catch(()=>{});await open(me);if(me!==run)return;cur=ear(me);tick=setInterval(()=>care(me),100);const w=await navigator.wakeLock?.request('screen').catch(()=>null);if(me===run)wake=w;else w?.release()}
  catch(e){log('开不了',e?.name+' '+e?.message);if(me===run)stop(e?.name==='NotAllowedError'?'麦克风没有允许。在 Safari 的“网站设置”里把麦克风改成“允许”，再点开始。':'麦克风打不开，关掉其他正在用麦克风的 App 再试。')}}
 function stop(t,again){const last=heard;run++;on=false;clearInterval(tick);for(const e of[cur,next])if(e){e.dead=true;try{e.w?.close()}catch(x){}}cur=next=null;hang();try{ctx?.close()}catch(e){}ctx=null;try{wake?.release()}catch(e){}wake=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}
- blank();if(last)queue.push(addRow(last));$('go').textContent='开始';$('go').classList.remove('on');$('lv').hidden=true;say(t);log('停止',t);
+ big('');blank();if(last)queue.push(addRow(last));$('go').textContent='开始';$('go').classList.remove('on');$('lv').hidden=true;say(t);log('停止',t);
  const left=queue.splice(0);if(again||full)for(const r of left)setRow(r,'');else if(left.length){for(const r of left)r.st=1;ask(left).then(z=>place(left,z)).catch(()=>{for(const r of left)setRow(r,'','这句没翻出来')})}// 停下时还没翻的几句，翻完它
  if(again)need(t)}
 function need(t){put('fy-tv-code','');$('iv').hidden=false;$('ic').value='';$('ic').focus();say(t)}
