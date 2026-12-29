@@ -1026,30 +1026,62 @@ async function gStart(){
  // 手指点下去的当下就让音频元素响起来（先放一段空的），iPhone 之后才肯自动出声
  const A=$('ga');A.muted=false;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
  try{try{ctx?.close()}catch(e){}ctx=new(window.AudioContext||window.webkitAudioContext)();ctx.resume().catch(()=>{});try{A.srcObject=ctx.createMediaStreamDestination().stream;A.play().catch(()=>{})}catch(e){}
+  an=ctx.createAnalyser();an.fftSize=1024;
+  // 以前允许过麦克风、又已经提前连好：开麦克风和接通同时做
+  if(get('fy-mic',0)&&gPreOk())gDial(g);
   const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  if(g!==G)return st.getTracks().forEach(t=>t.stop());mic=st;st.getAudioTracks()[0].onended=()=>{if(g===G)gStop('麦克风被别的 App 占用了，点圆球继续。')};
-  g.mi=ctx.createAnalyser();g.mi.fftSize=1024;ctx.createMediaStreamSource(st).connect(g.mi);an=ctx.createAnalyser();an.fftSize=1024;
+  if(g!==G)return st.getTracks().forEach(t=>t.stop());mic=st;put('fy-mic',1);st.getAudioTracks()[0].onended=()=>{if(g===G)gStop('麦克风被别的 App 占用了，点圆球继续。')};
+  g.mi=ctx.createAnalyser();g.mi.fftSize=1024;ctx.createMediaStreamSource(st).connect(g.mi);
   g.tick=setInterval(()=>gCare(g),60);navigator.wakeLock?.request('screen').then(w=>{if(g===G)wake=w;else w.release()}).catch(()=>{});
- }catch(e){return void(g===G&&gStop(e?.name==='NotAllowedError'?micHelp():'麦克风打不开，关掉其他正在用麦克风的 App 再试。'))}
- gDial(g)}
+ }catch(e){put('fy-mic',0);return void(g===G&&gStop(e?.name==='NotAllowedError'?micHelp():'麦克风打不开，关掉其他正在用麦克风的 App 再试。'))}
+ g.miced=true;if(!g.dial||g.wait)return gDial(g);
+ if(g.sender)try{await g.sender.replaceTrack(mic.getAudioTracks()[0])}catch(e){if(g===G&&g.sender){log('麦克风没接上',e.message);g.sender=null;gDial(g)}return}
+ if(g===G&&g.open)gReady(g,g.open)}
+// 提前连好：页面一打开就领一张连接票（中转站向 OpenAI 要的），点球时拿它直接连，不用再等中转站。
+// 没领到、过期、连不上，都走 gDial 里的老办法。票有数量限制，所以没人碰页面就不一直续
+let gPre=null,gPreBusy=false,gPreN=0,gPreOff=0,gPreT=0;
+const gPreKey=()=>gHash([gCode(),get('fy-gv',''),get('fy-ge',''),past()].join('|')),gPreOk=()=>!!gPre&&gPre.k===gPreKey()&&gPre.exp-Date.now()>4e3,
+ gPreDrop=()=>{clearTimeout(gPreT);try{gPre?.pc.close()}catch(e){}gPre=null},
+ gIce=pc=>pc.iceGatheringState==='complete'?0:new Promise(r=>{const k=setTimeout(r,2000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(k);r()}})});
+async function gPrep(){if(gPreBusy||G||on||document.hidden||gPreOff>now()||!window.RTCPeerConnection||gOrder()[0]!=='gpt'||gPreOk())return;gPreDrop();gPreBusy=true;let pc;const cut=new AbortController,late=setTimeout(()=>cut.abort(),12e3);
+ try{const k=gPreKey(),t=now();pc=new RTCPeerConnection();const dc=pc.createDataChannel('oai-events'),sender=pc.addTransceiver('audio').sender;await pc.setLocalDescription(await pc.createOffer());await gIce(pc);
+  const q=await fetch(SERVER+'/api/live',{method:'POST',signal:cut.signal,headers:{'Content-Type':'text/plain'},body:JSON.stringify({pre:1,code:gCode(),sdp:pc.localDescription.sdp,past:past(),voice:get('fy-gv',''),eager:get('fy-ge','')})}),j=await q.json();
+  if(!q.ok||!j.sdp||!j.exp){gPreOff=now()+6e5;throw Error(q.status+' '+(j.error?.message||''))}
+  if(G||on||document.hidden){pc.close();return}
+  gPre={pc,dc,sender,sdp:j.sdp,exp:j.exp*1e3,k};log('提前连好',Math.round(now()-t)+'ms '+j.model);
+  gPreT=setTimeout(()=>{gPreDrop();if(++gPreN<4)gPrep()},Math.min(2e9,Math.max(3e3,gPre.exp-Date.now()-6e3)))
+ }catch(e){try{pc?.close()}catch(x){}log('没能提前连',e.message)}finally{clearTimeout(late);gPreBusy=false}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)gPreDrop();else{gPreN=0;gPrep()}});
+addEventListener('online',()=>{gPreDrop();gPrep()});
+document.addEventListener('pointerdown',e=>{gPreN=0;if(!e.target.closest?.('#stage,#hg,#go2'))gPrep()},true);
+// 后台记着今天用了几秒
+const gUsed=j=>{if(j.used>=0){put('fy-gsec',{d:gDay(),s:j.used});const i=gInfo();if(i&&j.exp)put('fy-info',{...i,exp:j.exp})}};
+// 用票连上的会话，编号要等 OpenAI 说；拿到了再向中转站报到，从这时开始记时间
+async function gBegan(g,id){if(g.id||!id)return;g.id=id;g.told=0;g.toldAt=now();log('会话',id);if(!gInfo()?.paid&&!gIsFree())return;
+ try{const q=await fetch(SERVER+'/api/live',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:gCode(),began:id})}),j=await q.json().catch(()=>({}));if(g!==G||g.id!==id)return;if(!q.ok&&q.status<500)return gFail(g,q.status,j.error||{});if(q.ok)gUsed(j)}catch(e){log('没报到',e.message)}}
 // 连一次。断线重连也走这里，字幕和麦克风都留着
-async function gDial(g){const id=g.dial=(g.dial||0)+1,_=g.dialAt=now(),ok=()=>g===G&&id===g.dial;g.ready=false;gShow();let pc;
- try{pc=g.pc=new RTCPeerConnection();for(const t of mic.getAudioTracks())pc.addTrack(t,mic);
-  pc.ontrack=e=>{if(!ok())return;const s=e.streams[0]||new MediaStream([e.track]),A=$('ga');A.srcObject=s;A.play().catch(()=>{});try{g.out?.disconnect();g.out=ctx.createMediaStreamSource(s);g.out.connect(an)}catch(x){log('音量表没接上',x.message)}};
-  const dc=g.dc=pc.createDataChannel('oai-events');dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(ok())gOn(g,m);else if(m.type==='session.closed')gBill(g,m.usage?.seconds)};
-  // 通道一开就能说话，不死等 session.started
-  dc.onopen=()=>{if(ok())gReady(g,'通道')};dc.onclose=()=>{if(ok())gLost(g,'通道断了')};pc.onconnectionstatechange=()=>{const c=pc.connectionState;clearTimeout(g.weak);if(!ok())return;if(c==='failed')gLost(g,'直连失败');else if(c==='disconnected')g.weak=setTimeout(()=>{if(ok())gLost(g,'直连断了')},3500)};
-  await pc.setLocalDescription(await pc.createOffer());
-  if(pc.iceGatheringState!=='complete')await new Promise(r=>{const k=setTimeout(r,2000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(k);r()}})});
+async function gDial(g){const id=g.dial=(g.dial||0)+1,_=g.dialAt=now(),ok=()=>g===G&&id===g.dial;g.ready=false;g.open='';g.sender=null;g.id='';gShow();let pc;
+ if(!g.pre&&gPreOk()){g.pre=true;const x=gPre;gPre=null;clearTimeout(gPreT);const slow=why=>{if(!ok()||g.open)return;clearTimeout(k);log('票没用上',why);try{x.pc.close()}catch(e){}g.sender=null;if(g.miced)gDial(g);else{g.dial++;g.wait=true}},k=setTimeout(slow,3500,'太慢');
+  g.pc=x.pc;g.sender=x.sender;gWire(g,x.pc,x.dc,ok);
+  try{if(g.miced)await x.sender.replaceTrack(mic.getAudioTracks()[0]);await x.pc.setRemoteDescription({type:'answer',sdp:x.sdp})}catch(e){slow(e.message)}
+  setTimeout(()=>{if(ok()&&!g.id&&(gInfo()?.paid||gIsFree()))gLost(g,'连上了但没开始')},9000);return}
+ try{pc=g.pc=new RTCPeerConnection();for(const t of mic.getAudioTracks())pc.addTrack(t,mic);gWire(g,pc,pc.createDataChannel('oai-events'),ok);
+  await pc.setLocalDescription(await pc.createOffer());await gIce(pc);
   if(!ok())return pc.close();const t1=now();let q,j;const cut=new AbortController,late=setTimeout(()=>cut.abort(),12e3);
   // 不带自定义请求头，手机就不用先问一次“能不能发”，少一个来回
   try{q=await fetch(SERVER+'/api/live',{method:'POST',signal:cut.signal,headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:gCode(),sdp:pc.localDescription.sdp,past:past(),voice:get('fy-gv',''),eager:get('fy-ge','')})});j=await q.json().catch(()=>({}))}
   catch(e){pc.close();if(ok()){if(e.name==='AbortError')g.tries++;gLost(g,'没连上中转站')}return}finally{clearTimeout(late)}
   if(!ok())return pc.close();if(!q.ok||!j.sdp){pc.close();return gFail(g,q.status,j.error||{})}
-  g.id=j.id;g.told=0;g.toldAt=now();if(j.used>=0){put('fy-gsec',{d:gDay(),s:j.used});const i=gInfo();if(i&&j.exp)put('fy-info',{...i,exp:j.exp})}
+  g.id=j.id;g.told=0;g.toldAt=now();gUsed(j);
   log('会话',j.id+' '+j.model+' '+(j.notes||[]).join(' ')+' '+Math.round(now()-t1)+'ms');await pc.setRemoteDescription({type:'answer',sdp:j.sdp});
   setTimeout(()=>{if(ok()&&!g.ready)gLost(g,'连上了但没开始')},9000)
  }catch(e){if(ok()){log('连接出错',e.message);try{pc?.close()}catch(x){}gLost(g,'连接出错')}}}
+// 声音、字幕通道、断线，接到这次对话上
+function gWire(g,pc,dc,ok){
+  pc.ontrack=e=>{if(!ok())return;const s=e.streams[0]||new MediaStream([e.track]),A=$('ga');A.srcObject=s;A.play().catch(()=>{});try{g.out?.disconnect();g.out=ctx.createMediaStreamSource(s);g.out.connect(an)}catch(x){log('音量表没接上',x.message)}};
+  g.dc=dc;dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(ok())gOn(g,m);else if(m.type==='session.closed')gBill(g,m.usage?.seconds)};
+  // 通道一开就能说话，不死等 session.started
+  dc.onopen=()=>{if(ok()){g.open='通道';gReady(g,'通道')}};dc.onclose=()=>{if(ok())gLost(g,'通道断了')};pc.onconnectionstatechange=()=>{const c=pc.connectionState;clearTimeout(g.weak);if(!ok())return;if(c==='failed')gLost(g,'直连失败');else if(c==='disconnected')g.weak=setTimeout(()=>{if(ok())gLost(g,'直连断了')},3500)};}
 // 中转站或 OpenAI 说不行：重试也没用的，马上换线路
 function gFail(g,s,e){const m=String(e.message||''),c=String(e.code||''),all=c+' '+m;log('GPT 开不了',s+' '+all.slice(0,200));
  if(s===402&&/used/.test(m)){put('fy-gsec',{d:gDay(),s:(gInfo()?.mins||0)*60});return gSwap('今天的 GPT 时间用完了',0)}
@@ -1075,9 +1107,9 @@ function gBill(g,s,est){if(!est&&!g.real){if(!(s>=0))return;put('fy-gsec',{d:gDa
 function gTell(g,end){const t=now(),s=Math.ceil(g.sec);if(!g.id||!gInfo()?.paid&&!gIsFree()||s<=(g.told||0)||!end&&t-g.toldAt<2e4)return;g.told=s;g.toldAt=t;const id=g.id,body=JSON.stringify({code:gCode(),id,s});
  if(end)try{if(navigator.sendBeacon(SERVER+'/api/meter',new Blob([body],{type:'text/plain'})))return}catch(e){}
  fetch(SERVER+'/api/meter',{method:'POST',headers:{'Content-Type':'text/plain'},body,keepalive:true}).then(q=>q.json()).then(j=>{if(j.used>=0&&g===G&&g.id===id){put('fy-gsec',{d:gDay(),s:j.used+Math.max(0,g.sec-s)});gMeter()}}).catch(()=>{})}
-function gReady(g,by){if(g.ready)return;g.ready=true;g.readyAt=g.estAt=now();g.real=false;g.again=false;g.lastT=now();g.cur=g.burst=null;for(const p of g.pairs)p.old=true;log('可以说了',Math.round(now()-g.t0)+'ms '+by);if(!g.dinged){g.dinged=true;gDing()}if(g.note||g.miss)say(g.note||'刚才断了一下，没翻完的那句请再说一遍。');g.note='';g.miss=false;gShow()}
+function gReady(g,by){if(g.ready||!g.miced)return;g.ready=true;g.readyAt=g.estAt=now();g.real=false;g.again=false;g.lastT=now();g.cur=g.burst=null;for(const p of g.pairs)p.old=true;log('可以说了',Math.round(now()-g.t0)+'ms '+by);if(!g.dinged){g.dinged=true;gDing()}if(g.note||g.miss)say(g.note||'刚才断了一下，没翻完的那句请再说一遍。');g.note='';g.miss=false;gShow()}
 function gOn(g,m){const t=m.type;
- if(t==='session.started')gReady(g,'会话');
+ if(t==='session.started'){g.open=g.open||'会话';gBegan(g,m.session?.id);gReady(g,'会话')}
  else if(t==='session.input_transcript.delta')gIn(g,m);
  else if(t==='session.output_transcript.delta')gOut(g,m);
  else if(t==='session.usage.updated')gBill(g,m.usage?.seconds);
@@ -1130,7 +1162,7 @@ function gQuit(keepMic){const g=G;if(!g)return;for(const p of g.pairs)gKeep(p);G
  let sent=false;try{if(dc?.readyState==='open'){dc.send(JSON.stringify({type:'session.close',event_id:'bye'}));sent=true}}catch(e){}
  setTimeout(()=>{try{pc?.close()}catch(e){}if(!G)A.srcObject=null},sent?3500:0);if(!keepMic){mic?.getTracks().forEach(x=>{x.onended=null;x.stop()});mic=null;try{ctx?.close()}catch(e){}ctx=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}
  try{wake?.release()}catch(e){}wake=null;for(const x of document.querySelectorAll('.now'))x.classList.remove('now')}
-function gStop(t){if(!G)return;gQuit(false);ball(0);face(IDLE,'idle');say(t);gMeter()}
+function gStop(t){if(!G)return;gQuit(false);setTimeout(gPrep,1500);ball(0);face(IDLE,'idle');say(t);gMeter()}
 
 // —— 字幕窗口：所有线路共用
 const gMoney=z=>{if(!RT)return'';const a=[];for(const m of z.matchAll(/([\d.,，零〇一二两三四五六七八九十百千万亿半]+)\s*(?:越南)?盾/g)){const v=cn(m[1]);if(v>=500)a.push(vnd(v)+' ≈ '+yuan(v))}return[...new Set(a)].slice(0,4).join('　')};
@@ -1159,7 +1191,7 @@ $('lcf').onsubmit=e=>{e.preventDefault();const v=($('lci').value.match(/t=([\w-]
 for(const i of['aid','two','tf'])$(i).addEventListener('pointerdown',()=>{if(G)gStop('')},true);
 const gPick=(box,key,list,def)=>{const B=$(box),draw=()=>{B.textContent='';for(const[v,n]of list){const b=el('button',(get(key,'')||def)===v?'on':'',n);b.onclick=()=>{put(key,v);gRest={};draw();if(on)stop('已换，点圆球继续。')};B.append(b)}};draw()};
 gPick('gls','fy-line',[['','自动'],...Object.entries(LINES).map(([k,x])=>[k,x.n])],'');gPick('gvs','fy-gv',[['','默认'],['bailin','白林·中文'],['tanyang','潭阳·中文'],['vesper','Vesper'],['willow','Willow'],['stone','Stone']],'');gPick('ges','fy-ge',[['low','慢一点'],['medium','正常'],['high','快一点']],'medium');
-$('lcx').onclick=()=>{$('set').hidden=true;gAskCode('')};if(/[?#&]t=[\w-]{8,60}/.test(location.search+location.hash))put('fy-gcode','');gAsk();gMeter();globalThis.FY.live=()=>G;globalThis.FY.check=check;
+$('lcx').onclick=()=>{$('set').hidden=true;gAskCode('')};if(/[?#&]t=[\w-]{8,60}/.test(location.search+location.hash))put('fy-gcode','');gAsk().then(gPrep);gMeter();globalThis.FY.live=()=>G;globalThis.FY.check=check;
 // —— 开通：有哪些套餐、怎么收款都由后台给（fanyi-server/api/pay.js）。后台没配好，这里什么都不显示
 let PAY=null,payPick='',payBusy=false;
 const payApi=async o=>{const q=await fetch(SERVER+'/api/pay',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}),j=await q.json().catch(()=>({}));if(!q.ok)throw Object.assign(Error(String(j.error?.message||q.status)),{s:q.status});return j},
