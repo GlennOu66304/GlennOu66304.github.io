@@ -1,0 +1,27 @@
+# “放桌上”的测试：越南语录音放进去，看字幕和提示句。走谷歌线路，不用 GPT。
+name: 录音测试（放桌上）
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/fanyi-test-desk.yml', 'fanyi/desk-test.js', 'fanyi-web/public/index.html']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fanyi-test-desk
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 装 Playwright（用机器自带的 Chrome）
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.63.0
+      - name: 跑
+        run: node fanyi/desk-test.js
+        env:
+          CHROME_CHANNEL: chrome
+          FANYI_TEST_CODE: ${{ secrets.FANYI_TEST_CODE }}
