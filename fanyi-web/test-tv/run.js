@@ -11,8 +11,8 @@ const note = (t) => { console.log(t); if (process.env.GITHUB_STEP_SUMMARY) fs.ap
 // 语言设置。page = 网页自己怎么填就怎么来，不插手
 const SETS = { vi: ['vi-VN'], zh: ['cmn-Hans-CN'], both: ['vi-VN', 'cmn-Hans-CN'], none: [], page: null };
 const SETN = { vi: '只填越南语', zh: '只填中文', both: '两个都填', none: '留空', page: '网页原样' };
-// 说话最响多少、底噪多少（跟网页记录里的“最响”“底噪”同一种算法）；room = 加上房间回声
-const VOLS = { normal: { hi: 0.1, lo: 0.0003, name: '正常音量' }, phone: { hi: 0.001, lo: 0.0003, name: '手机音量' }, room: { hi: 0.001, lo: 0.0003, room: 1, name: '手机音量＋房间回声' }, low: { hi: 0.0007, lo: 0.0003, room: 1, name: '最轻＋房间回声' } };
+// music = 配乐有说话的几成响。说话最响多少、底噪多少（跟网页记录里的“最响”“底噪”同一种算法）；room = 加上房间回声
+const VOLS = { normal: { hi: 0.1, lo: 0.0003, name: '正常音量' }, phone: { hi: 0.001, lo: 0.0003, name: '手机音量' }, room: { hi: 0.001, lo: 0.0003, room: 1, name: '手机音量＋房间回声' }, low: { hi: 0.0007, lo: 0.0003, room: 1, name: '最轻＋房间回声' }, music: { hi: 0.001, lo: 0.0003, room: 1, music: 0.5, name: '手机音量＋回声＋配乐' } };
 // “节目”：同一种话连着播
 const SHOWS = { vi: ['22', '23', '24', '25', '26b', '27b'], zh: ['02', '03', '05', '11', '14', '18'] }, SHOWN = { vi: '越南语节目', zh: '中文节目' };
 
@@ -40,6 +40,7 @@ function inject({ clips, vol, set, code }) {
     { let k = 0; for (const p of parts) { buf.copyToChannel(p, 0, k); k += p.length; } }
     // 跟网页一样滤掉低频再量音量；回声用半秒衰减的随机响应
     const src = off.createBufferSource(); src.buffer = buf; let from = src;
+    if (vol.music) { const x = buf.getChannelData(0); let e = 0; for (const v of x) e += v * v; const g = Math.sqrt(e / n) * vol.music; for (let i = 0; i < n; i++) { const t = i / R, c = [[220, 277, 330], [196, 247, 294], [175, 220, 262], [165, 208, 247]][(t / 1.5 | 0) % 4], a = Math.exp(-2 * (t % 0.375)); for (const f of c) for (const h of [1, 2, 3]) x[i] += g * a * Math.sin(6.2832 * f * h * t) / h; } }
     if (vol.room) { const ir = off.createBuffer(1, R * 0.5 | 0, R), h = ir.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = (Math.random() * 2 - 1) * Math.exp(-6.9 * i / h.length) * 0.05; h[0] = 1; const cv = off.createConvolver(); cv.normalize = false; cv.buffer = ir; from.connect(cv); from = cv; }
     from.connect(off.destination); src.start(); const s = (await off.startRendering()).getChannelData(0).slice();
     const nz = new Float32Array(n); { let a = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; a = a * 0.9 + w * 0.1; nz[i] = a; } }
