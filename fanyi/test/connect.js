@@ -28,7 +28,7 @@ const SITE = 'https://glennou66304.github.io', code = (process.env.FANYI_TEST_CO
     return { 麦克风: t1 - t | 0, 准备: t2 - t1 | 0, 后端: t3 - t2 | 0, 直连: x.w.open - t3 | 0, 一共: x.w.open - t | 0, 会话开始: x.w.started - t | 0, model: j.model, 用量: x.w.closed?.usage, err: x.w.error };
   })));
   for (let i = 0; i < 3; i++) console.log('提前连好', JSON.stringify(await run(async (i) => {
-    const t0 = performance.now(), x = await make(), j = await api({ pre: 1, sdp: x.pc.localDescription.sdp }), t1 = performance.now();
+    const t0 = performance.now(), x = await make(), j = await api({ pre: 1, sdp: x.pc.localDescription.sdp }), t1 = performance.now(); if (!j.exp) { x.pc.close(); throw Error('后端还不会发连接票'); }
     await new Promise((r) => setTimeout(r, 2000 + i * 9000)); const left = j.exp - Date.now() / 1000 | 0;
     const t = performance.now(); const [, mic] = await Promise.all([x.pc.setRemoteDescription({ type: 'answer', sdp: j.sdp }), navigator.mediaDevices.getUserMedia({ audio: true })]); await x.sender.replaceTrack(mic.getAudioTracks()[0]); const t2 = performance.now(); await done(x);
     return { 提前准备: t1 - t0 | 0, 票还剩几秒: left, 麦克风接上: t2 - t | 0, 一共: Math.max(x.w.open, t2) - t | 0, 会话开始: x.w.started - t | 0, id: String(x.w.id).slice(0, 8), 方向: x.pc.getTransceivers?.()[0]?.currentDirection, model: j.model, notes: j.notes, 用量: x.w.closed?.usage, ev: x.ev, err: x.w.error };

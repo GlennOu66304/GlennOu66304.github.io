@@ -17,11 +17,8 @@ jobs:
           persist-credentials: false
       - name: 装 Playwright（用机器自带的 Chrome）
         run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.63.0
-      - name: 等后端的测试版部署好
-        run: sleep 60
       - name: 量
         run: node fanyi/test/connect.js
         env:
           CHROME_CHANNEL: chrome
-          FANYI_SERVER: https://fanyi-server-git-claude-pr-ef289d-1564468177glen-3461s-projects.vercel.app
           FANYI_TEST_CODE: ${{ secrets.FANYI_TEST_CODE }}
