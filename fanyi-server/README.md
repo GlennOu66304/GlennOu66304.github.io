@@ -51,6 +51,8 @@ GPT 每分钟成本 0.05 美元，改套餐时先算一下：天数加一天（�
 
 改环境变量以后，要在 Vercel 里 Redeploy 一次才生效。找不到按钮的话，往 `main` 推一次改动也会重新部署。改代码不用管，推到 GitHub 会自己部署。
 
+换掉 `LIVE_CODE` 里的码时，GitHub 仓库 Secrets 里的 `FANYI_TEST_CODE` 也要一起换，不然录音测试会说“邀请码不对”。
+
 ## 文件
 
 - `live-rules.js`：GPT 怎么翻、什么时候开口。
