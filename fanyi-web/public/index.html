@@ -131,7 +131,7 @@ body.sim.say{background:#c8102e}body.sim.say.v{background:#0a6b4f}body.sim.say #
 <p class="src" id="fi"></p><p class="src"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p></section>
 <section class="sheet" id="hi" hidden><div class="top"><h2>中越对话翻译</h2></div>
 <p>你说中文，它说越南语；对方说越南语，它说中文。还能拍菜单、看价格。</p><p lang="vi">Bạn nói tiếng Trung, máy dịch sang tiếng Việt, và ngược lại.</p>
-<ol><li>点一下球，直接说中文，说完它会念越南语。</li><li>对方直接说越南语，它会念中文。</li><li>点“看全部字幕”，两边说的话都在里面。翻错了，截图告诉我正确的说法。</li></ol>
+<ol><li>点下面的按钮，直接说中文，说完它会念越南语。以后点球就行。</li><li>对方直接说越南语，它会念中文。</li><li>点“看全部字幕”，两边说的话都在里面。翻错了，截图告诉我正确的说法。</li></ol>
 <p class="src">你说的话会发给 OpenAI 或谷歌翻译，拍的照片发给谷歌；免费额度下谷歌可能用来改进产品。别说证件号、银行卡和隐私的事。记录只存在你自己的手机里，我看不到。<br><span lang="vi">Lời nói được gửi đến OpenAI hoặc Google, ảnh gửi đến Google để dịch. Đừng nói thông tin riêng tư.</span></p><button class="go" id="hg">知道了，开始 · Bắt đầu</button></section>
 <section class="sheet" id="set" hidden><div class="top"><h2>设置</h2><button data-x="set">关闭</button></div>
 <h3>先用哪个模型</h3><p class="src">“自动”是先用 GPT，用不了就自动换 Gemini，对话接着走。</p><div id="gls" class="seg"></div><button class="go" id="lcx" style="background:#25332e;color:#fff;margin:0 0 8px">换邀请码</button><p class="src" id="payE" hidden></p><button class="go" id="payX" style="margin:0 0 8px" hidden>开通高级版</button><h3>GPT 的声音</h3><p class="src">下次点球生效。哪个念越南语最顺，用耳朵挑。</p><div id="gvs" class="seg"></div><h3>GPT 等多久开始翻</h3><p class="src">总是抢话就选“慢一点”，觉得等太久就选“快一点”。</p><div id="ges" class="seg"></div>
@@ -163,6 +163,13 @@ const SIM='点一下，直接说\nChạm vào để nói',ALL='谁说话就点�
 // 试用链接：SERVER 是中转站，密钥只在那边；网址 #t= 后面是邀请码
 const SERVER='https://fanyi-server.vercel.app';{const m=/[?#&]t=([\w-]{8,60})/.exec(location.search+location.hash);if(m)put('fy-inv',m[1])}
 const srv=()=>SERVER&&!get('fy-key','')&&(get('fy-gcode','')||get('fy-inv','')),hasKey=()=>get('fy-key','')||srv();
+// 麦克风用不了：按手机和浏览器说清楚去哪里开
+const micHelp=no=>{const u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1,and=/Android/.test(u);
+ if(/MicroMessenger/i.test(u))return'微信里用不了麦克风。点右上角“…”，选“'+(ios?'在 Safari 中打开':'在浏览器打开')+'”，再点圆球。';
+ if(no)return'这个浏览器用不了麦克风。请用 '+(ios?'Safari':'Chrome')+' 打开。';
+ if(and)return'麦克风没有允许。点网址左边的小图标 →“权限”→“麦克风”→“允许”，再点圆球。还不行，就到手机设置里允许浏览器用麦克风。';
+ if(ios&&/CriOS|EdgiOS|FxiOS/.test(u))return'麦克风没有允许。到 iPhone“设置”里找到这个浏览器，打开“麦克风”，再点圆球。';
+ return ios?'麦克风没有允许。点地址栏旁的页面菜单 →“网站设置”→“麦克风”→“允许”，再点圆球。':'麦克风没有允许。点网址左边的小图标，把麦克风改成“允许”，再点圆球。'};
 const badKey=()=>srv()?gInfo()?.over?'开通码到期了，续一下就能接着用。':'这个试用链接失效了，找发给你的人要一个新的。':'谷歌没接受这个密钥。到“设置”里检查，或重新建一个。';
 const gfetch=(path,o)=>srv()?fetch(SERVER+'/api/g?p='+encodeURIComponent(path),{...o,headers:{'Content-Type':'application/json','x-invite':encodeURIComponent(srv())}}):fetch(B+path,{...o,headers:{'Content-Type':'application/json','x-goog-api-key':get('fy-key','')}});
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>performance.now();
@@ -676,11 +683,11 @@ async function care(me){if(!on||me!==run)return;const t=now();liveTick();if(!on)
  if(t-lastVoice>3e5&&!busy)stop('五分钟没人说话，先停下了。点圆球继续。')}
 async function start(d){
  if(!hasKey()){$('iv').hidden=false;$('trial').hidden=true;$('set').hidden=false;$('key').focus();return}
- if(!navigator.mediaDevices?.getUserMedia)return say('这个浏览器用不了麦克风。请用 Safari 打开。');
+ if(!navigator.mediaDevices?.getUserMedia)return say(micHelp(true));
  const me=++run;on=true;noDuo=false;turn='zh';fresh=true;jobs=[];busy=talking=false;levels=[];reset();say('');unlock();dir=d==='none'||d==='sub'?'':d||'';back=false;face('正在连接','think');mode='live';lnFail=0;early=[];handle='';hushLive();L=null;if(d!=='none')link(me,Math.min(LIVE.length-1,get('fy-live',0)|0),0);
  try{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}try{ctx?.close()}catch(e){}ctx=null;audio();if(!await hook(me))return;lastVoice=lastLoud=now();tick=setInterval(()=>care(me),40);show();
   try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
- }catch(e){if(me===run)stop(e?.name==='NotAllowedError'?'麦克风没有允许。在 Safari 的“网站设置”里把麦克风改成“允许”，再点圆球。':'麦克风打不开，关掉其他正在用麦克风的 App 再试。')}}
+ }catch(e){if(me===run)stop(e?.name==='NotAllowedError'?micHelp():'麦克风打不开，关掉其他正在用麦克风的 App 再试。')}}
 function stop(t){if(G)return gStop(t);const more=gHand(t);cool();sub=table=false;subUi();rec=false;sentT=0;dir='';back=false;setTimeout(mark);typed='';clearInterval(typedTick);holding=pressed=false;if(L&&!L.dead){L.dead=true;try{L.w.close()}catch(e){}turnEnd(L)}L=null;hushLive();early=[];run++;on=false;clearInterval(tick);jobs=[];busy=talking=false;quiet?.();window.speechSynthesis?.cancel();reset();mic?.getTracks().forEach(x=>x.stop());mic=null;try{node?.disconnect()}catch(e){}try{ctx?.close()}catch(e){}ctx=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}try{wake?.release()}catch(e){}wake=null;ball(0);face(IDLE,'idle');say(t);if(more)gNext(more)}
 $('live').onclick=()=>{if(didHold){didHold=false;return}if(G||!on)return gTap();if(rec)return recOff();if(replay){if(L?.duo&&L.fixing&&turn==='zh')L.stay=true;return quiet?.()}if(typed&&talking){hushLive();turnEnd(L);talking=false;return show()}if(!on)return start();if(mode==='live'){if(talking||q.length){if(dir)return after();hushLive();if(L){turnEnd(L);L.lastOut=0}talking=false;show()}else if(dir&&sentT)after();else if(L?.duo&&!dir){if(L.grace)keepOn('点球接着说');else if(turn==='zh'&&(L.outT||L.inT)){L.more=now();show()}else if(!L.fixing){if(L.outT)turnEnd(L);else{L.turnTo(flip(turn),false,'点球');$('cs').textContent=$('co').textContent=''}}}else if(!L&&!dir){early=[];link(run,Math.min(LIVE.length-1,get('fy-live',0)|0),0);show()}return}if(talking)return quiet?.();if(seg)cut()};
 $('end').onclick=()=>{stop();$('bk').hidden=true;conv=null;$('cs').textContent=$('co').textContent='';$('again').hidden=true;document.body.classList.remove('v')};
@@ -692,7 +699,7 @@ new MutationObserver(()=>document.body.classList.toggle('say',$('co').lang==='vi
 // 不用瞄准：没开始时，点空白处也能开始
 $('stage').addEventListener('click',e=>{if(!on&&document.body.classList.contains('sim')&&!e.target.closest('button'))go()});
 // 相机一点就拍；看完照片关掉，接着听
-let camBack=false;$('cam1').onclick=()=>{if(!hasKey())return start();camBack=on;if(on)stop();$('f1').click()};
+let camBack=false;$('cam1').onclick=()=>{if(!hasKey())return gAskCode('拍照翻译要填邀请码才能用。');camBack=on;if(on)stop();$('f1').click()};
 document.querySelector('[data-x=shot]').addEventListener('click',()=>{if(camBack&&!on){camBack=false;go()}});
 
 // —— 录演示视频：独立模块，只读取界面、mic、an，不改对话流程。Safari 不许网页录屏，所以把界面同步画到画布上再录
@@ -759,7 +766,8 @@ document.querySelector('[data-x=shot]').addEventListener('click',()=>{if(camBack
 $('dg').onclick=async()=>{try{await navigator.clipboard.writeText(LOG.join('\n')||'还没有记录');$('dg').textContent='已复制'}catch(e){$('dg').textContent='复制失败，再点一次'}setTimeout(()=>$('dg').textContent='复制诊断记录',2000)};
 face(IDLE,'idle');
 $('vf').onsubmit=async e=>{e.preventDefault();const v=($('vi').value.match(/t=([\w-]{8,60})/)||[,$('vi').value.trim()])[1],old=get('fy-inv','');if(!/^[\w-]{8,60}$/.test(v))return $('vr').textContent='邀请码不对，再检查一下。';$('vr').textContent='正在检查…';put('fy-inv',v);passes=[];try{passes=[await getPass()];$('vr').textContent='';$('set').hidden=true;$('iv').hidden=true;say('可以用了，点球开始。');gAsk()}catch(x){put('fy-inv',old);$('vr').textContent=x.s===401?'邀请码不对，再检查一下。':'没连上，看一下网络再试。'}};
-$('hg').onclick=()=>{put('fy-hi',1);$('hi').hidden=true};if(srv()){if(!get('fy-hi',0))$('hi').hidden=false;stock()}
+// 这一下就当作点球：直接开始听，不用再点一次
+$('hg').onclick=()=>{put('fy-hi',1);$('hi').hidden=true;go()};if(srv()||!get('fy-key','')){if(!get('fy-hi',0))$('hi').hidden=false;if(srv())stock()}
 $('hd').checked=get('fy-hand',true);$('hd').onchange=()=>put('fy-hand',$('hd').checked);
 // —— 汇率
 let RT=get('fy-rate',null);const vnd=n=>n>=1e4?(+(n/1e4).toFixed(2))+' 万盾':n.toLocaleString('en-US')+' 盾',yuan=n=>RT?'¥'+(n/RT.v<10?(n/RT.v).toFixed(2):n/RT.v<1000?(n/RT.v).toFixed(1):Math.round(n/RT.v).toLocaleString('en-US')):'';
@@ -922,15 +930,19 @@ $('kf').onsubmit=e=>{e.preventDefault();const v=$('key').value.trim();if(!v)retu
 const LINES={gpt:{n:'GPT',ok:()=>!!gCode()&&gInfo()?.vip!==false&&!(gRest.gpt>now())&&!gUsedUp(),start:()=>gStart()},
  gemini:{n:'Gemini',ok:()=>!!hasKey()&&!(gRest.gemini>now()),start:()=>start()}};
 let gQueue=[],gLine='',gRest={};
-const gCode=()=>get('fy-gcode','')||get('fy-inv',''),gHash=s=>[...s].reduce((h,c)=>h*31+c.charCodeAt(0)|0,0),
+// 没有码：这台手机自己生成一个编号（fr 开头），每天送几分钟 GPT，名额由中转站管（fanyi-server/free.js）
+let gFr='';const gFree=()=>{if(!gFr)gFr=get('fy-free','');if(!/^fr[0-9a-f]{24}$/.test(gFr)){gFr='fr'+[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');put('fy-free',gFr)}return gFr};
+const gCode=()=>get('fy-gcode','')||get('fy-inv','')||(get('fy-key','')?'':gFree()),gIsFree=()=>!!gFr&&gCode()===gFr,gHash=s=>[...s].reduce((h,c)=>h*31+c.charCodeAt(0)|0,0),
  gInfo=()=>{const x=get('fy-info',null);return x&&x.c===gHash(gCode())?x:null},gOwner=()=>!!gInfo()?.vip&&!gInfo().mins;
 // 问中转站：这个码能用哪几条线路、每天几分钟。顺便把它叫醒，第一次点球能快一点
-async function gAsk(){const c=gCode();if(!c)return 0;try{const q=await fetch(SERVER+'/api/lines',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:c})}),j=await q.json();if(q.ok&&c===gCode()){put('fy-info',{c:gHash(c),vip:!!j.vip,lines:j.lines,mins:j.mins||0,at:Date.now(),...(j.paid?{paid:true,exp:j.exp||0,days:j.days}:{})});if(j.paid&&!G)put('fy-gsec',{d:gDay(),s:j.used||0});gMeter();payUi()}else if(q.status===402&&c===gCode()){gOver();payUi()}return q.status}catch(e){return 0}}
+async function gAsk(){const c=gCode();if(!c)return 0;try{const q=await fetch(SERVER+'/api/lines',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:c})}),j=await q.json();if(q.ok&&c===gCode()){put('fy-info',{c:gHash(c),vip:!!j.vip,lines:j.lines,mins:j.mins||0,at:Date.now(),...(j.paid?{paid:true,exp:j.exp||0,days:j.days}:{})});if((j.paid||j.free)&&!G)put('fy-gsec',{d:gDay(),s:j.used||0});gMeter();payUi()}else if(q.status===402&&c===gCode()){gOver();payUi()}return q.status}catch(e){return 0}}
 const gOver=()=>put('fy-info',{c:gHash(gCode()),vip:false,lines:[],mins:0,at:Date.now(),paid:true,over:true});
 // 设置里可以指定先用哪个；不指定就按中转站给的顺序
 const gOrder=()=>{const a=[...gInfo()?.lines||['gpt','gemini']],f=get('fy-line','');return(LINES[f]?[f,...a.filter(k=>k!==f)]:a).filter(k=>LINES[k]?.ok())};
-function go(){if(G||on)return;if(gInfo()?.over){gAsk();return payOpen('开通码到期了，续一下就能接着用。')}gQueue=gOrder();if(!gQueue.length){gRest={};gQueue=gOrder()}if(!gQueue.length)return gCode()&&gUsedUp()?say('今天的 GPT 时间用完了，明天恢复。'):gCode()||!PAY?.on?gAskCode(''):payOpen('');if(gInfo()?.paid&&gUsedUp())gAsk();const over=gInfo()?.vip&&gUsedUp()&&get('fy-line','')!=='gemini';gNext(over?'今天的 GPT 时间用完了，先用 Gemini，明天恢复。':'')}
+function go(){if(G||on)return;if(gInfo()?.over){gAsk();return payOpen('开通码到期了，续一下就能接着用。')}gQueue=gOrder();if(!gQueue.length){gRest={};gQueue=gOrder()}if(!gQueue.length)return gIsFree()?gUsedUp()?gFreeEnd():gAskCode(''):gCode()&&gUsedUp()?say('今天的 GPT 时间用完了，明天恢复。'):gCode()||!PAY?.on?gAskCode(''):payOpen('');if(gInfo()?.paid&&gUsedUp())gAsk();const over=gInfo()?.vip&&gUsedUp()&&get('fy-line','')!=='gemini';gNext(over?'今天的 GPT 时间用完了，先用 Gemini，明天恢复。':'')}
 function gNext(why){const k=gLine=gQueue.shift();log('线路',LINES[k].n+(why?' ← '+why:''));LINES[k].start();if(why)say(why);gMeter()}
+// 免费的用完了：能收款就给他看套餐，不能就请他填码
+const gFreeEnd=t=>payOpen(t||'今天免费的 GPT 时间用完了，明天还有。想接着用，请'+(PAY?.on?'选个套餐，或':'')+'填邀请码。');
 const gAskCode=t=>{$('lcr').textContent=t;$('lc').hidden=false};
 // 谷歌那条自己停下来的时候（stop 里会问一声）：码失效就请人换码；是额度、密钥的事，后面还有线路就接着换
 function gHand(t){if(!t||sub||table||!on)return'';if(/网络不通/.test(t))gRest={};if(t===badKey()&&srv()){setTimeout(gAskCode,0,t);return''}if(!gQueue.length||!/谷歌|试用/.test(t))return'';gRest.gemini=now()+12e4;return'Gemini 暂时用不了，已换到 '+LINES[gQueue[0]].n+'，接着说就行。'}
@@ -944,7 +956,7 @@ const mmss=s=>(s/60|0)+':'+String(Math.floor(s%60)).padStart(2,'0'),usd=s=>'$'+(
 // 点球：没开就开；GPT 正在念就打断，其他时候是暂停
 function gTap(){if(!G)return go();if(G.loud){G.hush=true;$('ga').muted=true;log('打断');return gShow()}gStop('')}
 async function gStart(){
- if(!navigator.mediaDevices?.getUserMedia)return say('这个浏览器用不了麦克风。请用 Safari 打开。');
+ if(!navigator.mediaDevices?.getUserMedia)return say(micHelp(true));
  const g=G={u:'g'+Date.now().toString(36),n:0,tries:0,ready:false,pairs:[],cur:null,burst:null,loud:false,loudAt:0,hush:false,lastT:now(),t0:now(),sec:0,base:0,echo:0};
  if(!window.RTCPeerConnection)return gSwap('这个浏览器开不了 GPT 线路',36e5);
  run++;on=true;mode='live';L=null;talking=false;say('');gShow();
@@ -955,10 +967,10 @@ async function gStart(){
   if(g!==G)return st.getTracks().forEach(t=>t.stop());mic=st;st.getAudioTracks()[0].onended=()=>{if(g===G)gStop('麦克风被别的 App 占用了，点圆球继续。')};
   g.mi=ctx.createAnalyser();g.mi.fftSize=1024;ctx.createMediaStreamSource(st).connect(g.mi);an=ctx.createAnalyser();an.fftSize=1024;
   g.tick=setInterval(()=>gCare(g),60);navigator.wakeLock?.request('screen').then(w=>{if(g===G)wake=w;else w.release()}).catch(()=>{});
- }catch(e){return void(g===G&&gStop(e?.name==='NotAllowedError'?'麦克风没有允许。在 Safari 的“网站设置”里把麦克风改成“允许”，再点圆球。':'麦克风打不开，关掉其他正在用麦克风的 App 再试。'))}
+ }catch(e){return void(g===G&&gStop(e?.name==='NotAllowedError'?micHelp():'麦克风打不开，关掉其他正在用麦克风的 App 再试。'))}
  gDial(g)}
 // 连一次。断线重连也走这里，字幕和麦克风都留着
-async function gDial(g){const id=g.dial=(g.dial||0)+1,ok=()=>g===G&&id===g.dial;g.ready=false;gShow();let pc;
+async function gDial(g){const id=g.dial=(g.dial||0)+1,_=g.dialAt=now(),ok=()=>g===G&&id===g.dial;g.ready=false;gShow();let pc;
  try{pc=g.pc=new RTCPeerConnection();for(const t of mic.getAudioTracks())pc.addTrack(t,mic);
   pc.ontrack=e=>{if(!ok())return;const s=e.streams[0]||new MediaStream([e.track]),A=$('ga');A.srcObject=s;A.play().catch(()=>{});try{g.out?.disconnect();g.out=ctx.createMediaStreamSource(s);g.out.connect(an)}catch(x){log('音量表没接上',x.message)}};
   const dc=g.dc=pc.createDataChannel('oai-events');dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(ok())gOn(g,m);else if(m.type==='session.closed')gBill(g,m.usage?.seconds)};
@@ -966,10 +978,10 @@ async function gDial(g){const id=g.dial=(g.dial||0)+1,ok=()=>g===G&&id===g.dial;
   dc.onopen=()=>{if(ok())gReady(g,'通道')};dc.onclose=()=>{if(ok())gLost(g,'通道断了')};pc.onconnectionstatechange=()=>{const c=pc.connectionState;clearTimeout(g.weak);if(!ok())return;if(c==='failed')gLost(g,'直连失败');else if(c==='disconnected')g.weak=setTimeout(()=>{if(ok())gLost(g,'直连断了')},3500)};
   await pc.setLocalDescription(await pc.createOffer());
   if(pc.iceGatheringState!=='complete')await new Promise(r=>{const k=setTimeout(r,2000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(k);r()}})});
-  if(!ok())return pc.close();const t1=now();let q,j;
+  if(!ok())return pc.close();const t1=now();let q,j;const cut=new AbortController,late=setTimeout(()=>cut.abort(),12e3);
   // 不带自定义请求头，手机就不用先问一次“能不能发”，少一个来回
-  try{q=await fetch(SERVER+'/api/live',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:gCode(),sdp:pc.localDescription.sdp,past:past(),voice:get('fy-gv',''),eager:get('fy-ge','')})});j=await q.json().catch(()=>({}))}
-  catch(e){pc.close();if(ok())gLost(g,'没连上中转站');return}
+  try{q=await fetch(SERVER+'/api/live',{method:'POST',signal:cut.signal,headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:gCode(),sdp:pc.localDescription.sdp,past:past(),voice:get('fy-gv',''),eager:get('fy-ge','')})});j=await q.json().catch(()=>({}))}
+  catch(e){pc.close();if(ok()){if(e.name==='AbortError')g.tries++;gLost(g,'没连上中转站')}return}finally{clearTimeout(late)}
   if(!ok())return pc.close();if(!q.ok||!j.sdp){pc.close();return gFail(g,q.status,j.error||{})}
   g.id=j.id;g.told=0;g.toldAt=now();if(j.used>=0){put('fy-gsec',{d:gDay(),s:j.used});const i=gInfo();if(i&&j.exp)put('fy-info',{...i,exp:j.exp})}
   log('会话',j.id+' '+j.model+' '+(j.notes||[]).join(' ')+' '+Math.round(now()-t1)+'ms');await pc.setRemoteDescription({type:'answer',sdp:j.sdp});
@@ -978,8 +990,9 @@ async function gDial(g){const id=g.dial=(g.dial||0)+1,ok=()=>g===G&&id===g.dial;
 // 中转站或 OpenAI 说不行：重试也没用的，马上换线路
 function gFail(g,s,e){const m=String(e.message||''),c=String(e.code||''),all=c+' '+m;log('GPT 开不了',s+' '+all.slice(0,200));
  if(s===402&&/used/.test(m)){put('fy-gsec',{d:gDay(),s:(gInfo()?.mins||0)*60});return gSwap('今天的 GPT 时间用完了',0)}
+ if(s===402&&/free full/.test(m)){gStop('');return gFreeEnd('今天的免费名额发完了，明天再来。想现在用，请填邀请码。')}
  if(s===402){gOver();gStop('');payUi();return payOpen('开通码到期了，续一下就能接着用。')}
- if(s===401){put('fy-info',{c:gHash(gCode()),vip:false,lines:['gemini'],mins:0,at:Date.now()});if(gQueue.length)return gSwap('',0);gStop('');return gAskCode('邀请码不对，再检查一下。')}
+ if(s===401){put('fy-info',{c:gHash(gCode()),vip:false,lines:['gemini'],mins:0,at:Date.now()});if(gQueue.length)return gSwap('',0);gStop('');return gAskCode(gIsFree()?'':'邀请码不对，再检查一下。')}
  if(/OPENAI_API_KEY|LIVE_CODE/.test(m))return gSwap('中转站还没填好 '+(/LIVE/.test(m)?'LIVE_CODE':'OPENAI_API_KEY'),6e5);
  if(/rate_limit|concurren/i.test(c))return gLost(g,'GPT 这会儿太忙');
  if(/quota|billing|credit|balance/i.test(all))return gSwap('GPT 的余额用完了',6e5);
@@ -992,11 +1005,11 @@ function gLost(g,why){if(g!==G)return;log('断开',why);if(gCut(g))g.miss=true;g
  if(++g.tries>2)return navigator.onLine===false?gStop('现在没有网络，连上以后再点圆球。'):gSwap(/没连上|直连|没开始/.test(why)?'GPT 线路连不上':why,6e4);
  g.again=true;gShow();setTimeout(()=>{if(g===G)gDial(g)},[300,1500][g.tries-1])}
 // GPT 走不下去了：有下一条就换过去接着聊，没有才停。麦克风先不关，iPhone 才肯让新线路直接出声
-function gSwap(why,ms){const miss=gCut(G)||G.miss;gRest.gpt=now()+ms;if(!gQueue.length)return gStop(why+'。点圆球再试。');gQuit(true);
+function gSwap(why,ms){const miss=gCut(G)||G.miss;gRest.gpt=now()+ms;if(gIsFree()&&/时间用完/.test(why)){gStop('');return gFreeEnd()}if(!gQueue.length)return gStop(why+'。点圆球再试。');gQuit(true);
  gNext(why&&(gOwner()||/时间用完/.test(why)?why:'GPT 暂时用不了')+'，已换到 '+LINES[gQueue[0]].n+(miss?'。刚才那句没翻完，请再说一遍。':'，接着说就行。'))}
 function gBill(g,s,est){if(!est&&!g.real){if(!(s>=0))return;put('fy-gsec',{d:gDay(),s:Math.max(0,gSpent()-g.sec)});g.sec=0;g.real=true}if(!(s>g.sec))return;const d=s-g.sec;g.sec=s;put('fy-gsec',{d:gDay(),s:gSpent()+d});gMeter();gTell(g,g!==G)}
 // 付费的码由后台记时间：开着的时候每 20 秒报一次，停下时再报最后一次。清掉浏览器、换手机都不会重新算
-function gTell(g,end){const t=now(),s=Math.ceil(g.sec);if(!g.id||!gInfo()?.paid||s<=(g.told||0)||!end&&t-g.toldAt<2e4)return;g.told=s;g.toldAt=t;const id=g.id,body=JSON.stringify({code:gCode(),id,s});
+function gTell(g,end){const t=now(),s=Math.ceil(g.sec);if(!g.id||!gInfo()?.paid&&!gIsFree()||s<=(g.told||0)||!end&&t-g.toldAt<2e4)return;g.told=s;g.toldAt=t;const id=g.id,body=JSON.stringify({code:gCode(),id,s});
  if(end)try{if(navigator.sendBeacon(SERVER+'/api/meter',new Blob([body],{type:'text/plain'})))return}catch(e){}
  fetch(SERVER+'/api/meter',{method:'POST',headers:{'Content-Type':'text/plain'},body,keepalive:true}).then(q=>q.json()).then(j=>{if(j.used>=0&&g===G&&g.id===id){put('fy-gsec',{d:gDay(),s:j.used+Math.max(0,g.sec-s)});gMeter()}}).catch(()=>{})}
 function gReady(g,by){if(g.ready)return;g.ready=true;g.readyAt=g.estAt=now();g.real=false;g.again=false;g.lastT=now();g.cur=g.burst=null;for(const p of g.pairs)p.old=true;log('可以说了',Math.round(now()-g.t0)+'ms '+by);if(!g.dinged){g.dinged=true;gDing()}if(g.note||g.miss)say(g.note||'刚才断了一下，没翻完的那句请再说一遍。');g.note='';g.miss=false;gShow()}
@@ -1034,7 +1047,7 @@ function gKeep(p){const src=p.src.trim(),o=p.out.trim();clearTimeout(p.t);if(!o|
  gPut(p,false)}
 function gPaint(p){gPut(p,!!G&&!p.kept);if(p.echo)return;document.body.classList.toggle('v',p.k==='vi');$('co').classList.remove('raw');$('co').lang=p.k==='vi'?'zh-CN':'vi';if($('cs').textContent!==p.src.trim())$('cs').textContent=p.src.trim();if($('co').textContent!==p.out.trim())$('co').textContent=p.out.trim();gShow()}
 function gShow(){const g=G;if(!g)return;const p=g.front;let t,c;
- if(!g.ready){t=g.again?'断了，正在重连':'正在连接，稍等';c='think'}
+ if(!g.ready){t=now()-g.dialAt>6e3?'网络有点慢，还在连':g.again?'断了，正在重连':'正在连接，稍等';c='think'}
  else if(g.loud&&!g.hush){t=p?.k==='vi'?'正在念中文':'正在念越南语';c='talk'}
  else if(p&&!p.out&&!p.echo&&!p.cut&&p.src){const fresh=now()-g.hearT<1100;t=fresh?p.k==='vi'?'正在听对方说\nĐang nghe':'正在听你说':'正在翻译 · Đang dịch';c=fresh?'hear':'think'}
  else{t='谁先说都行，点球暂停\nAi nói trước cũng được';c='hear'}
