@@ -46,7 +46,8 @@ async function main(hook) {
     note('| | 原话 | 听写 | 译文 | 开口 |\n|---|---|---|---|---|');
     const cell = (x) => String(x || '（没有）').replace(/\|/g, '/').replace(/\s+/g, ' ');
     for (const r of all.rep) note(`| ${r.lost ? '没测成' : r.ok ? '对' : '**错**'} | ${cell(r.text)} | ${cell(r.src)} | ${cell(r.out)} | ${sec(r.ms)} |`);
-    for (const r of all.rep) if (!r.ok || r.lost) console.log('\n—— ' + r.id + '\n' + r.log.join('\n'));
+    // 过程记录每句都留，翻对但开口慢的也查得到
+    for (const r of all.rep) console.log('\n—— ' + r.id + '\n' + r.log.join('\n'));
     // 翻错不算任务失败，跑不完才算
     if (all.err) throw Error('没跑完：' + all.err);
     return all;
