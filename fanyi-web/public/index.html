@@ -618,6 +618,9 @@ const HELLO=['手机在帮我听和翻译。','Điện thoại này nghe và d�
 const HRULE=`A Chinese traveller sits at a table in Tuy Hòa, Vietnam, and wants to answer in Vietnamese himself. A local has just spoken. Give him up to two different short replies he could plausibly say next.
 - "vi": natural spoken southern Vietnamese, at most 8 words, easy to pronounce, polite. Call himself "mình" by default; use "con" or "em" only when the conversation shows it. "zh": the same meaning in short everyday Chinese.
 - You do not know his wishes or facts. Never make up a number, price, name, place, reason, promise or health fact. For a yes-or-no question give one yes and one no. For an open question about him, give replies that need no made-up fact, or a natural question back.
+- "mình" always means himself, never the listener. When unsure how to address the listener, leave the address out and soften with dạ, ạ, nha. Do not use "bạn", "Vâng", "nhé" or "đắt": say "Dạ", "nha", "mắc".
+- Good lines: "Dạ được, mình đợi nha." "Mắc quá, bớt chút được không ạ?" "Mình gửi tiền nha." (he hands over money) "Mình chuyển khoản được không ạ?" "Có món nào ngon không ạ?" "Dạ thôi, mình cảm ơn nha."
+- "zh" and "vi" must say exactly the same thing, with no extra words in either. Do not state an amount or a weight he wants.
 - Each reply must move this conversation on. Never ask for something the local has just told him, and never offer what the local has just ruled out.
 - If a list of Vietnamese he already knows is given, reuse a line from it only when it fits exactly.
 - A question to him, a price, or news about his order always gets replies. Only when the locals are clearly talking among themselves return an empty list.`,
@@ -637,7 +640,7 @@ async function hintFor(src){const n=++hintNo,t0=now(),talk=(get('fy-hist',[]).fi
  // 先问一个，1.8 秒没回来再问一个，谁先答用谁
  const o=await new Promise(ok=>{const P=[2,3,1,0].map(i=>MODELS[i]).filter(m=>!off(m[0])).slice(0,3);let left=P.length,done=false;const end=v=>{if(!done){done=true;ok(v)}};if(!left)end(null);
   P.forEach((m,i)=>setTimeout(()=>{if(done||n!==hintNo)return end(null);once(m,body,7000,o=>Array.isArray(o.replies)).then(a=>{if(a.o)return end(a.o);log('提示没回来',m[0]+' '+a.why);if(!--left)end(null)},()=>{if(!--left)end(null)})},i*1800))});
- const a=(o?.replies||[]).map(r=>[String(r.zh||'').trim(),String(r.vi||'').trim()]).filter(r=>r[0]&&r[1]&&words(r[1]).length<=12&&!/[一-鿿]/.test(r[1])).slice(0,2);if(n!==hintNo)return;
+ const a=(o?.replies||[]).map(r=>[String(r.zh||'').trim(),String(r.vi||'').trim()]).filter(r=>r[0]&&r[1]&&words(r[1]).length<=12&&!/[一-鿿]/.test(r[1])&&!/không mình(?!\p{L})|gửi mình|(?<!\p{L})(mày|tao)(?!\p{L})/iu.test(r[1])&&!check2('vi',r[0],r[1])).slice(0,2);if(n!==hintNo)return;
  log('提示',o?Math.round(now()-t0)+'ms '+a.map(x=>x[1]).join(' / '):'没有');await wait(Math.max(0,HWAIT-(now()-t0)));if(n===hintNo&&table)hintPut(a)}
 // 桌上的耳朵：只把越南语听写成字，整句再交给文字模型翻。直接听声音出中文的线路常把越南语原样写出来，不用它
 function deskLine(me,n=0){const x={desk:true,i:0,bare:0,ready:false,dead:false,inT:'',outT:'',next:'',fin:'',int:'',cut:'',t0:0,lastIn:0};L=x;const at=earAt,mo=earM,w=x.w=new Line;let ok1=false;
