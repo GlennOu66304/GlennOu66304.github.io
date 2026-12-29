@@ -404,7 +404,7 @@ const amounts=(k,t)=>{t=t.replace(/\d{8,}/g,' ');const a=[...new Set((k==='vi'?n
 // 都对不上，就指着对不上的地方再问一遍；还是不行，宁可请他再说一次，也不念。solo：人还在说，先翻个大概给他看，只问一个
 const check2=(k,src,out,lit)=>{const d=check(k,src,out);return d&&k==='vi'&&lit&&!/数字|数量级|否定|忌口/.test(d)&&!check(k,lit,out)?'':d};
 let noWhy='',via=[];const FAST=[1,2,3,0,4].map(i=>MODELS[i]),flying={},poor=()=>FAST.every(m=>off(m[0]));
-async function duet(k,src,lit,solo,alive=()=>true){const past=(get('fy-hist',[]).find(h=>h.id===conv)?.turns||[]).slice(-8).map(h=>(h.k==='zh'?'Traveller: ':'Local: ')+h.src+' => '+h.out).join('\n'),
+async function duet(k,src,lit,solo,alive=()=>true,near){const past=(get('fy-hist',[]).find(h=>h.id===conv)?.turns||[]).slice(-8).map(h=>(h.k==='zh'?'Traveller: ':'Local: ')+h.src+' => '+h.out).join('\n'),
   body=hint=>prep(MANNERS+PLACE,[{text:(past?'Conversation so far, context only:\n'+past+'\n\n':'')+(hint?hint+'\n\n':'')+JSON.stringify({direction:k==='vi'?'Chinese to Vietnamese':'Vietnamese to Chinese',said:src,...amounts(k,src),...(lit?{other_ear:lit}:{}),answer_in:k==='zh'?'Simplified Chinese':'Vietnamese',...pointing()})}],MSCH),
   fine=o=>typeof o.out==='string'&&(o.out.trim()?/[\u4e00-\u9fff]/.test(o.out)===(k==='zh'):o.clear===false),can=FAST.filter(m=>!off(m[0])).map((m,i)=>[m,(flying[m[0]]||0)*10+i]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]),pool=[...can,...can.slice(0,2)],bad=[];let dim=0;noWhy='';
  const soft=d=>!/数字|否定|忌口|左|右|天/.test(d),one=await new Promise(ok=>{let n=0,over=false,late=0,fixed=0,two=0;const b=body(''),end=v=>{if(over)return;if(!v&&!solo&&!n&&!two&&alive()&&pool.length){clearTimeout(late);two=1;go();if(n)return}over=true;clearTimeout(late);ok(v)},
@@ -412,7 +412,7 @@ async function duet(k,src,lit,solo,alive=()=>true){const past=(get('fy-hist',[])
     if(a.o){const out=a.o.clear===false?'':k==='zh'?noDa(src,a.o.out.trim()):a.o.out.trim(),d=out?check2(k,src,out,lit):'',by=a.o.$;if(!out)dim++;else if(!d)return end({src,out,by});else{log('对不上',tag+a.o.$.split(' ')[0]+' '+d+' | '+out);
       // 两份译文彼此一致，又不是差在数量级上：多半是写法特别，核对程序不认得，照用
       const twin=bad.some(x=>sig(k,x.out)===sig(k,out)&&(tag||soft(x.d)));if(twin&&(tag||soft(d))&&!/数量级/.test(d))return end({src,out,by});
-      bad.push({out,d});if(!solo&&!fixed&&!soft(d)&&alive()){fixed=1;const f=FAST.find(m=>!off(m[0]));if(f)ask1(f,body('A second check. An earlier version did not match "said": '+JSON.stringify(out)+' ('+d+'). Go through every number and its unit, every "not", every food restriction, day, time of day and direction in "said" once more, then give the right version. 一点 and 一下 are not numbers.'),'重问 ')}}}
+      bad.push({out,d});if(soft(d))near?.(out);if(!solo&&!fixed&&!soft(d)&&alive()){fixed=1;const f=FAST.find(m=>!off(m[0]));if(f)ask1(f,body('A second check. An earlier version did not match "said": '+JSON.stringify(out)+' ('+d+'). Go through every number and its unit, every "not", every food restriction, day, time of day and direction in "said" once more, then give the right version. 一点 and 一下 are not numbers.'),'重问 ')}}}
     else{noWhy=a.why;log('没回来',m[0]+' '+a.why);if(!bad.length&&alive())go()}
     if(!n)end(null)},e=>{noWhy=e.message;end(null)})},
    go=()=>{let m=pool.shift();while(m&&off(m[0]))m=pool.shift();if(m&&!over)ask1(m,b,'')};
@@ -616,9 +616,10 @@ $('desk').onclick=()=>hasKey()?$('tb').onclick():gAskCode('放桌上要填邀请
 // 你可以说的话：对方说完就去想，至少等 3 秒再亮，先让你自己开口
 const HELLO=['手机在帮我听和翻译。','Điện thoại này nghe và dịch giúp mình nha.','先跟大家说一声：手机在帮我听和翻译'],HWAIT=2400;let hints=[],hintAt=0,hintNo=0;
 const HRULE=`A Chinese traveller sits at a table in Tuy Hòa, Vietnam, and wants to answer in Vietnamese himself. A local has just spoken. Give him up to two different short replies he could plausibly say next.
-- "vi": natural spoken southern Vietnamese, at most 8 words, easy to pronounce, polite. Call himself "mình", or "con" / "em" if the conversation shows the listener is clearly older / a little older. "zh": the same meaning in short everyday Chinese.
+- "vi": natural spoken southern Vietnamese, at most 8 words, easy to pronounce, polite. Call himself "mình" by default; use "con" or "em" only when the conversation shows it. "zh": the same meaning in short everyday Chinese.
 - You do not know his wishes or facts. Never make up a number, price, name, place, reason, promise or health fact. For a yes-or-no question give one yes and one no. For an open question about him, give replies that need no made-up fact, or a natural question back.
-- Prefer words he already knows, but only when they fit what was just said.
+- Each reply must move this conversation on. Never ask for something the local has just told him, and never offer what the local has just ruled out.
+- If a list of Vietnamese he already knows is given, reuse a line from it only when it fits exactly.
 - A question to him, a price, or news about his order always gets replies. Only when the locals are clearly talking among themselves return an empty list.`,
  HSCH={type:'OBJECT',properties:{replies:{type:'ARRAY',items:{type:'OBJECT',properties:{zh:{type:'STRING'},vi:{type:'STRING'}},required:['zh','vi']}}},required:['replies']};
 const TMARK={'\u0300':'M5 12Q20 14 41 24','\u0301':'M5 22Q24 20 41 4','\u0309':'M5 8Q20 34 41 10','\u0303':'M5 17Q12 23 18 20M28 14L41 3','\u0323':'M14 9Q22 13 25 25'};
@@ -631,10 +632,10 @@ const hintSwap=()=>{if(hints.length>1){hintAt=(hintAt+1)%hints.length;hintDraw()
 const words=t=>low(t).match(/[\p{L}\d]+/gu)||[];
 const hintMine=t=>{const W=words(t);return hints.find(h=>{const V=words(h[1]);return V.length>1&&V.filter(w=>W.includes(w)).length>=V.length*.6&&W.length<=V.length*1.8})};
 async function hintFor(src){const n=++hintNo,t0=now(),talk=(get('fy-hist',[]).find(h=>h.id===conv)?.turns||[]).slice(-6).map(h=>(h.k==='zh'?'Traveller: '+h.out+' ('+h.src:'Local: '+h.src+' ('+h.out)+')').join('\n');hintPut([]);
- const known=[...new Set([...mySaid().map(x=>x[1]),...PH.flatMap(p=>p[1].map(x=>x[1]))])].slice(0,40).join('\n'),
-  body=prep(HRULE,[{text:(talk?'Conversation so far:\n'+talk+'\n\n':'')+'Vietnamese he already knows:\n'+known+'\n\nThe local just said: '+src}],HSCH);
+ const known=mySaid().slice(0,20).map(x=>x[1]).join('\n'),
+  body=prep(HRULE,[{text:(talk?'Conversation so far:\n'+talk+'\n\n':'')+(known?'Vietnamese he already knows:\n'+known+'\n\n':'')+'The local just said: '+src}],HSCH);
  // 先问一个，1.8 秒没回来再问一个，谁先答用谁
- const o=await new Promise(ok=>{const P=FAST.filter(m=>!off(m[0])).slice(0,3);let left=P.length,done=false;const end=v=>{if(!done){done=true;ok(v)}};if(!left)end(null);
+ const o=await new Promise(ok=>{const P=[2,3,1,0].map(i=>MODELS[i]).filter(m=>!off(m[0])).slice(0,3);let left=P.length,done=false;const end=v=>{if(!done){done=true;ok(v)}};if(!left)end(null);
   P.forEach((m,i)=>setTimeout(()=>{if(done||n!==hintNo)return end(null);once(m,body,7000,o=>Array.isArray(o.replies)).then(a=>{if(a.o)return end(a.o);log('提示没回来',m[0]+' '+a.why);if(!--left)end(null)},()=>{if(!--left)end(null)})},i*1800))});
  const a=(o?.replies||[]).map(r=>[String(r.zh||'').trim(),String(r.vi||'').trim()]).filter(r=>r[0]&&r[1]&&words(r[1]).length<=12&&!/[一-鿿]/.test(r[1])).slice(0,2);if(n!==hintNo)return;
  log('提示',o?Math.round(now()-t0)+'ms '+a.map(x=>x[1]).join(' / '):'没有');await wait(Math.max(0,HWAIT-(now()-t0)));if(n===hintNo&&table)hintPut(a)}
@@ -656,7 +657,7 @@ function deskLine(me,n=0){const x={desk:true,i:0,bare:0,ready:false,dead:false,i
   if(x.bye&&!s&&t-lastLoud>700){x.dead=true;x.w.close();deskLine(me)}}}
 async function deskTurn(src){const t0=now(),own=hintMine(src);if(own){hintNo++;hintPut([]);record('zh',own[0],own[1]);return void roll('zh','我：'+own[0])}
  if(tongue(src)==='zh'||!words(src).length)return;const me=run,line=roll('vi','…');hintFor(src);
- const o=await duet('zh',src,'',false,()=>me===run&&table).catch(e=>{log('桌上没翻成',e.message);return null}),out=o?.out?.trim();if(me!==run)return line.remove();
+ const o=await duet('zh',src,'',false,()=>me===run&&table,t=>{if(me===run&&line.textContent==='…'){line.textContent=t;$('roll').scrollTop=$('roll').scrollHeight}}).catch(e=>{log('桌上没翻成',e.message);return null}),out=o?.out?.trim();if(me!==run)return line.remove();
  if(!out){line.textContent='（这句没听清）';return}line.textContent=out;$('roll').scrollTop=$('roll').scrollHeight;log('桌上一句',Math.round(now()-t0)+'ms '+src+' → '+out);record('vi',src,out)}
 {let sx=null,moved=false;const h=$('hint');h.onpointerdown=e=>{sx=e.clientX;moved=false};h.onpointerup=e=>{if(sx!==null&&Math.abs(e.clientX-sx)>40){moved=true;hintSwap()}sx=null};h.onpointercancel=()=>{sx=null};$('hn').onclick=()=>{if(!moved)hintSwap();moved=false};
  $('hv').onclick=()=>{if(moved){moved=false;return}const v=hints[hintAt]?.[1];if(!v)return;$('big').textContent=card(v);$('big').lang='vi';$('big').style.background='#c8102e';$('big').classList.add('flip');$('big').hidden=false}}

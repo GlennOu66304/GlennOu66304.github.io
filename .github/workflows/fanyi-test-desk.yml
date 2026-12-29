@@ -3,7 +3,7 @@ name: 录音测试（放桌上）
 on:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/fanyi-test-desk.yml', 'fanyi/desk-test.js']
+    paths: ['.github/workflows/fanyi-test-desk.yml', 'fanyi/desk-test.js', 'fanyi-web/public/index.html']
   workflow_dispatch:
 permissions:
   contents: read
