@@ -1,0 +1,35 @@
+# 电视字幕网页（fanyi-web/public/tv.html）的录音测试：真的谷歌听写，翻译用假的，不占文字模型次数，也不用 GPT
+# 只在改了这个测试时自动跑，平时可以手动跑。用的是仓库 Secrets 里的 FANYI_TEST_CODE
+name: 录音测试（电视字幕）
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/tv-test.yml', 'fanyi-web/test-tv/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tv-test
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        vol: [normal, phone]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 装 Playwright（用机器自带的 Chrome）
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.63.0
+      - name: 跑录音测试
+        run: node fanyi-web/test-tv/run.js
+        env:
+          CHROME_CHANNEL: chrome
+          TV_VOLS: ${{ matrix.vol }}
+          TV_SETS: vi,zh,both,none
+          FANYI_TEST_CODE: ${{ secrets.FANYI_TEST_CODE }}
