@@ -32,4 +32,5 @@ jobs:
           CHROME_CHANNEL: chrome
           TV_VOLS: ${{ matrix.vol }}
           TV_SETS: page,none
+          TV_VAD: high,manual
           FANYI_TEST_CODE: ${{ secrets.FANYI_TEST_CODE }}
