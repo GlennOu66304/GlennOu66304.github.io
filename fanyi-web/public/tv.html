@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>电视字幕</title><meta name="apple-mobile-web-app-title" content="电视字幕"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0d1514">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; connect-src https://fanyi-server.vercel.app wss://generativelanguage.googleapis.com https://generativelanguage.googleapis.com; img-src 'self' data:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:dark;--bg:#0d1514;--ink:#f3f6f1;--mut:#a9b8b2;--panel:#17221f;--line:#2b3a35;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;white-space:nowrap}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#ls{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top,0px)) calc(18px + var(--r)) 10px calc(18px + var(--l))}
+.l{padding:9px 0}.z{font-size:25px;line-height:1.42;font-weight:600;overflow-wrap:anywhere}.v{font-size:15px;color:var(--mut);overflow-wrap:anywhere}.d{opacity:.6}.w{font-size:14px;color:#ffd58a}
+.big .z{font-size:36px;line-height:1.35}.big .v{font-size:18px}.n{padding:8px 0;font-size:14px;color:var(--mut)}
+#tip{min-height:100%;display:flex;flex-direction:column;justify-content:center;font-size:20px;line-height:1.6}#tip p{margin:0 0 12px}#tip .m{font-size:15px;color:var(--mut)}
+footer{border-top:1px solid var(--line);padding:10px calc(18px + var(--r)) calc(12px + var(--b)) calc(18px + var(--l))}
+#st{min-height:24px;font-size:15px;color:var(--mut);margin:0 0 8px;display:flex;align-items:center;gap:10px}
+#lv{flex:none;width:54px;height:6px;border-radius:3px;background:var(--panel);overflow:hidden}#lv i{display:block;height:100%;background:#7fd6bd;transform:scaleX(0);transform-origin:left}
+#go{width:100%;min-height:54px;border-radius:27px;background:#fff;color:#111;font-weight:600;font-size:18px}#go.on{background:#25332e;color:#fff}
+#op{display:flex;gap:8px;margin-top:8px}#op button{flex:1;min-height:44px;border-radius:22px;background:var(--panel);font-size:15px;padding:0 8px}
+#iv input{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:17px;margin:0 0 8px}
+@media (orientation:landscape) and (max-height:520px){footer{display:flex;align-items:center;gap:10px;padding-top:6px;padding-bottom:calc(6px + var(--b))}#st{flex:1;margin:0}#go{width:auto;min-height:44px;padding:0 24px;font-size:16px}#op{margin:0}#op button{flex:none;padding:0 14px}#iv input{width:180px;height:44px;margin:0}}
+</style></head><body>
+<main id="ls"><div id="tip"><p>手机放在电视旁边，点“开始”。<br>越南语会变成中文字幕，不出声。</p><p class="m">声音会发给谷歌识别和翻译，免费额度下谷歌可能拿去改进产品。旁边有人聊天的话，先跟他们说一声。</p></div></main>
+<footer>
+<p id="st"><span id="lv" hidden><i></i></span><span id="sx" role="status"></span></p>
+<form id="iv" hidden><input id="ic" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="邀请码或邀请链接" aria-label="邀请码或邀请链接"></form>
+<button id="go" type="button">开始</button>
+<div id="op"><button id="bg" type="button"></button><button id="far" type="button"></button><button id="cp" type="button">复制记录</button></div>
+</footer>
+<script>
+{
+const VER='第 1 版（12 月 29 日）',SERVER='https://fanyi-server.vercel.app',GOOG='generativelanguage.googleapis.com',T=globalThis.TV_TEST||{};
+const $=i=>document.getElementById(i),now=()=>performance.now(),el=(c,t)=>{const e=document.createElement('div');e.className=c;if(t)e.textContent=t;return e},say=t=>{if($('sx').textContent!==(t||''))$('sx').textContent=t||''};
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const LOG=[],log=(a,b)=>{LOG.push(new Date().toTimeString().slice(0,8)+' '+a+(b?' '+b:''));if(LOG.length>600)LOG.shift()};
+// 邀请码：这一页填过的先用，没填过就用翻译页里存着的。翻译页存的东西只读不改
+const pick=s=>(/[?#&]t=([\w-]{4,60})/.exec(s)||[])[1]||'';{const c=pick(location.search+location.hash);if(c)put('fy-tv-code',c)}
+const own=()=>get('fy-tv-code','')?'':get('fy-key',''),code=()=>get('fy-tv-code','')||(own()?'':get('fy-gcode','')||get('fy-inv',''));
+class Stop extends Error{}const BAD=()=>own()?'谷歌没接受翻译页里存的密钥。填一个邀请码也能用。':'邀请码不对，或者到期了。';
+
+/* —— 数字：越南语里十以上的数，译文里要有同一个数 —— */
+const ZH={零:0,〇:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},ZU={十:10,百:100,千:1e3},BIG={万:1e4,亿:1e8},VI={không:0,một:1,mốt:1,hai:2,ba:3,bốn:4,tư:4,năm:5,lăm:5,sáu:6,bảy:7,bẩy:7,tám:8,chín:9},VS={nghìn:1e3,ngàn:1e3,k:1e3,triệu:1e6,tr:1e6,tỷ:1e9,tỉ:1e9,vạn:1e4};
+const plain=s=>/^\d{1,3}([.,]\d{3})+$/.test(s)?+s.replace(/[.,]/g,''):+s.replace(',','.');
+function zhV(run){let all=0,part=0,d=0,last=0;for(const c of run.match(/\d[\d.,]*\d|\d|./g)){if(/\d/.test(c))d=plain(c);else if(c in ZH)d=ZH[c];else if(c in ZU){part+=(d||1)*ZU[c];last=ZU[c];d=0}else{all=(all+part+d)*BIG[c];last=BIG[c];part=d=0}}if(d<10&&last>=100&&!/零/.test(run))d*=last/10;return all+part+d}
+function viV(ws){let all=0,part=0,d=0,has=false,last=1;for(const[i,w]of ws.entries()){if(w==='năm'&&['mười','mươi'].includes(ws[i-1]))break;if(w in VI){d=VI[w];has=true}else if(w==='mười'){part+=10;d=0;has=false}else if(w==='mươi'){part+=d*10;d=0;has=false}else if(w==='trăm'){part+=(has?d:1)*100;d=0;has=false;last=100}else if(w==='rưỡi'){if(last===100)part+=50;else all+=last/2}else if(w in VS){all+=(part+d||1)*VS[w];part=d=0;has=false;last=VS[w]}}return all+part+d}
+const ZR=/(?<![几数\d零〇一二两三四五六七八九十百千万亿])(?:\d[\d.,]*\d|[\d零〇一二两三四五六七八九十百千万亿])+/g,VD=/(\d[\d.,]*\d|\d)(?:\s*(nghìn|ngàn|triệu|tr|tỷ|tỉ|vạn|k)(?:\s+(tỷ|tỉ))?(?!\p{L})(\s+rưỡi)?)?/gu,W='không|một|mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín|mười|mươi|trăm|nghìn|ngàn|triệu|tỷ|tỉ|linh|lẻ|rưỡi',VW=RegExp(`(?<!\\p{L})(?:${W})(?:\\s+(?:${W}))+(?!\\p{L})`,'gu');
+const viN=t=>{const a=[];let s=t.toLowerCase().normalize('NFC').replace(/tháng\s+(?:\d+|\p{L}+)/gu,' ');s=s.replace(VD,(_,n,u,b,h)=>{a.push(plain(n)*(VS[u]??1)*(b?1e9:1)+(h?VS[u]/2:0));return' | '});for(const[r]of s.matchAll(VW))if(/mười|mươi|trăm|nghìn|ngàn|triệu|tỷ|tỉ/.test(r))a.push(viV(r.split(/\s+/)));return a.filter(v=>v>=10)};
+const zhN=t=>{const a=[];const s=t.replace(/[\d一二三四五六七八九十]+\s*月/g,' ').replace(/(?<=[\d一二两三四五六七八九十百千])\s*[多来几]?\s*(?=[百千万亿])/g,'').replace(/(?<=万)\s*(?=亿)/g,'');for(const[r]of s.matchAll(ZR))if(/\d/.test(r)||r.length>1&&/[十百千万亿]/.test(r))a.push(zhV(r));return a};
+const cut4=n=>String(+n.toFixed(4)),zhA=v=>v>=1e12?cut4(v/1e12)+'万亿':v>=1e8?cut4(v/1e8)+'亿':v>=1e4?cut4(v/1e4)+'万':String(v),lost=(vi,zh)=>{const h=zhN(zh);return viN(vi).filter(n=>!h.some(m=>Math.abs(m-n)<=n*1e-6))};
+
+/* —— 字幕 —— */
+const LS=$('ls');let rows=[],draft=null;
+const near=()=>LS.scrollHeight-LS.scrollTop-LS.clientHeight<140,down=y=>{if(y)LS.scrollTop=LS.scrollHeight};// 往上翻着看的时候不拽他下来
+function addRow(vi){const y=near(),d=el('l'),z=el('z d','…'),v=el('v',vi);v.lang='vi';d.append(z,v);draft?draft.before(d):LS.append(d);const r={vi,zh:'',d,z,at:now(),tries:0,st:0};rows.push(r);while(LS.children.length>240)LS.firstChild.remove();if(rows.length>400)rows=rows.slice(-300);down(y);return r}
+// zh 是空的：这句没什么意思，或者没翻出来。两种都留着越南语，不悄悄删掉
+function setRow(r,zh,tip){if(r.st===2)return;const y=near();r.st=2;r.zh=zh||'';if(zh){r.z.className='z';r.z.textContent=zh}else r.z.remove();if(tip)r.d.append(el('w',tip));down(y)}
+function setDraft(t){const y=near();if(!t){draft?.remove();draft=null;return}if(!draft){draft=el('l');draft.append(el('v d'));draft.firstChild.lang='vi';LS.append(draft)}draft.firstChild.textContent=t;down(y)}
+const note=t=>{const y=near();draft?draft.before(el('n',t)):LS.append(el('n',t));down(y)};
+// 一段听写里有好几句就拆开，太短的并到前一句
+const split=t=>t.trim().split(/(?<=[.?!…])\s+/).reduce((a,s)=>{if(a.length&&(a.at(-1).length<18||s.length<6))a[a.length-1]+=' '+s;else if(s)a.push(s);return a},[]);
+
+/* —— 翻译：把攒下的几句一起问，前面几句当上下文 —— */
+const MODELS=[['gemini-3.5-flash-lite',''],['gemini-3.1-flash-lite',''],['gemini-3.6-flash','MINIMAL'],['gemini-flash-latest','']],rest={},used={},CAP=T.cap||285;
+const RULE=`You write Simplified Chinese subtitles for Vietnamese television, and for people talking near the phone. You get "lines": a live speech transcript, in order. It can contain recognition mistakes, missing punctuation, and sentences split over two lines.
+Return JSON {"zh":[...]}: exactly one subtitle for each line, same count, same order.
+- "lines" is the only source. Never add, explain, summarise or answer anything. If a line is cut off, translate only what is there.
+- Use "before" and the neighbouring lines to understand names, who is speaking and wrong homophones. Do not translate "before" again.
+- Keep every number, price, date, name and every "not" exact. nghìn = 千, triệu = 百万, tỷ = 十亿. "amounts", if given, are already converted correctly: use exactly those.
+- Short, natural spoken Chinese, the way TV subtitles read. Use the usual Chinese names of well-known places and people; keep the Vietnamese spelling for others.
+- If a line is not meaningful speech, return "" for it.`;
+let queue=[],asking=false,nextAt=0,full=0,run=0;
+// 后台规定一个邀请码每个整点小时最多问 300 次。剩得多就问得勤，剩得少就多攒几句再问，好撑到整点
+const hour=()=>Math.floor(Date.now()/36e5),spent=()=>{const u=get('fy-tv-n',{});return u.h===hour()?u.n:0},spend=n=>put('fy-tv-n',{h:hour(),n:n??spent()+1});
+function pace(){if(own())return 2200;const left=Math.max(1,CAP-spent()),even=(36e5-Date.now()%36e5)/left;return Math.min(25e3,Math.max(2200,even*(left>CAP*.75?.33:left>CAP*.6?.6:1)))}
+async function post(path,body){const a=new AbortController,k=setTimeout(()=>a.abort(),9000),o={method:'POST',signal:a.signal,body:JSON.stringify(body)},h={'Content-Type':'application/json'};try{const q=own()?await fetch('https://'+GOOG+'/v1beta/'+path,{...o,headers:{...h,'x-goog-api-key':own()}}):await fetch(SERVER+'/api/g?p='+encodeURIComponent(path),{...o,headers:{...h,'x-invite':encodeURIComponent(code())}});return{s:q.status,j:await q.json().catch(()=>({}))}}catch(e){return{s:0,j:{}}}finally{clearTimeout(k)}}
+const wrong=z=>!/[\u4e00-\u9fff]/.test(z)&&/[ăâđêôơư\u1ea0-\u1ef9]/i.test(z);// 没翻，原样还回来了
+async function ask(list){const before=rows.filter(r=>r.zh&&r.at<list[0].at).slice(-6).map(r=>r.vi+' => '+r.zh),amounts=[...new Set(list.flatMap(r=>viN(r.vi)).filter(v=>v>=1e3&&v%1===0))].map(v=>v.toLocaleString('de-DE')+' = '+zhA(v));let why='',spare='';
+ const can=MODELS.filter(([m])=>!(rest[m]>now())).map(x=>[x,(used[x[0]]=(used[x[0]]||[]).filter(t=>now()-t<6e4)).length>12?1:0]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+ for(const[[m,lv]]of can){spend();used[m].push(now());const r=await post('models/'+m+':generateContent',{systemInstruction:{parts:[{text:RULE}]},contents:[{role:'user',parts:[{text:JSON.stringify({...(before.length?{before}:{}),...(amounts.length?{amounts}:{}),lines:list.map(r=>r.vi)})}]}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{zh:{type:'ARRAY',items:{type:'STRING'}}},required:['zh']},...(lv?{thinkingConfig:{thinkingLevel:lv}}:{})}});
+  if(r.s===200){try{const z=JSON.parse((r.j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('')).zh.map(x=>String(x).trim());if(!z.some(wrong)){if(z.length===list.length)return z;spare=z.join(' ').trim()}}catch(e){}why=m+' 译文不完整';continue}
+  const d=String(r.j.error?.message||'');why=m+' '+(r.s||'网络')+' '+d.slice(0,80);if(r.s===401||r.s===403||/api.?key/i.test(d))throw new Stop(BAD());if(/hourly limit/.test(d)){spend(CAP);full=(hour()+1)*36e5;throw Error('hour')}if(!r.s)break;
+  const w=/retry in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)s)?/.exec(d);rest[m]=now()+(r.s===429?(w?((+w[1]||0)*60+(+w[2]||0))*6e4+(+w[3]||0)*1e3+500:6e4):r.s>=500?2e4:36e5)}
+ if(spare)return list.map((r,i)=>i===list.length-1?spare:'');throw Error(why||'几个模型都在歇')}
+const dry=()=>'这个码这一小时的翻译次数用完了，'+new Date(full).toTimeString().slice(0,5)+' 恢复中文。';
+const place=(list,z)=>list.forEach((r,i)=>setRow(r,z[i],z[i]&&lost(r.vi,z[i]).length?'数字以越南语原文为准':''));
+async function pump(me){if(full){if(Date.now()<full){while(queue.length)setRow(queue.shift(),'');return}full=0;say('正在听')}
+ if(asking||!queue.length||now()<nextAt)return;const tail=queue.at(-1);if(!/[.?!…。？！]\s*$/.test(tail.vi)&&now()-tail.at<700&&queue.length<3)return;// 最后是半句，稍等一下看后面还有没有
+ asking=true;const list=queue.splice(0,queue.length>10?16:8),t0=now();nextAt=t0+pace();for(const r of list)r.st=1;
+ try{place(list,await ask(list));log('译好',list.length+' 句，模型用了 '+Math.round(now()-t0)+' 毫秒，最早一句等了 '+Math.round(now()-list[0].at)+' 毫秒')}
+ catch(e){log('没翻成',e.message);if(e instanceof Stop){for(const r of list)setRow(r,'');if(me===run)stop(e.message,true);return}
+  if(e.message==='hour'){for(const r of list)setRow(r,'');say(dry())}
+  else{nextAt=now()+1500;for(const r of list.reverse())if(++r.tries<4&&me===run){r.st=0;queue.unshift(r)}else setRow(r,'','这句没翻出来')}}
+ finally{if(me===run)asking=false}}
+
+/* —— 听写：谷歌一条连接最长 10 分钟，到点前先接好下一条，趁没人说话时换过去 —— */
+const PASS=['v1beta.GenerativeService.BidiGenerateContentConstrained','v1alpha.GenerativeService.BidiGenerateContentConstrained','v1beta.GenerativeService.BidiGenerateContent'],SETS=[{languageCodes:['vi-VN']},{languageCodes:[]},{}],ROT=T.rot||8.5*6e4,END='{"realtimeInput":{"audioStreamEnd":true}}';
+let setAt=0,cur=null,next=null,nextTry=0,tape=[],taped=0,cutAt=0,fails=0,dulls=0,heard='',heardAt=0,endAt=0,lastText=0;// tape：上一句定稿之后的录音，换线、断线时补发给新连接
+async function pass(){const q=await fetch(SERVER+'/api/token',{method:'POST',headers:{'Content-Type':'application/json','x-invite':encodeURIComponent(code())},body:'{}'}),j=await q.json().catch(()=>({}));if(q.status===401)throw new Stop(BAD());if(!q.ok)throw Error(q.status+' '+String(j.error?.message||''));return j.token}
+function ear(me){const e={ok:false,dead:false,old:false,t0:0,w:null},over=y=>{if(e.dead)return;e.ok=false;e.dead=true;log('听写断线',y);if(me===run)drop(e,y,me)};
+ const dial=(url,again)=>{if(e.dead)return;let up=false;const w=e.w=new WebSocket(url),slow=setTimeout(()=>{if(!e.ok){try{w.close()}catch(x){}over('一直没回应')}},9000);w.binaryType='arraybuffer';
+  w.onopen=()=>{up=true;w.send(JSON.stringify({setup:{model:'models/gemini-3.5-transcribe-live',generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:SETS[setAt]}}))};
+  w.onmessage=m=>{if(me!==run||e.dead)return;let d;try{d=JSON.parse(typeof m.data==='string'?m.data:new TextDecoder().decode(m.data))}catch(z){return}
+   if(d.setupComplete){clearTimeout(slow);e.ok=true;e.t0=now();if(e===cur)ready();return}if(d.goAway)e.old=true;const f=d.serverContent?.inputTranscription?.text,i=d.serverContent?.interimInputTranscription?.text;
+   if(f||i)dulls=0;if(f)settle(e,f);else if(i&&e===cur){lastText=now();if(!heard)heardAt=now();heard=i.trim();setDraft(heard)}};
+  w.onclose=x=>{if(me!==run||e.dead)return clearTimeout(slow);if(!up&&again){clearTimeout(slow);return again()}clearTimeout(slow);if(!e.t0&&x.code===1007&&setAt+1<SETS.length)setAt++;over(x.code+' '+String(x.reason||'').slice(0,120))}};
+ (async()=>{try{if(own())return dial('wss://'+GOOG+'/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(own()));const t=await pass(),hop=n=>dial('wss://'+GOOG+'/ws/google.ai.generativelanguage.'+PASS[n]+'?access_token='+encodeURIComponent(t),n+1<PASS.length?()=>hop(n+1):null);hop(0)}
+  catch(x){if(x instanceof Stop&&me===run)return stop(x.message,true);over('没拿到通行证 '+x.message)}})();return e}
+const send=(e,o)=>{if(e?.w?.readyState===1)e.w.send(o)},blank=()=>{heard='';heardAt=endAt=0;setDraft('')};
+function ready(){for(const b of tape)send(cur,b);log('听写接上','补发 '+(tape.length*.13).toFixed(1)+' 秒');say(full>Date.now()?dry():'正在听')}
+// 断的是备用那条就过会儿再接；断的是正在用的那条，有备用的马上顶上
+function drop(e,y,me){if(e===next){next=null;nextTry=now()+15e3;return}if(e!==cur)return;blank();if(next){cur=next;next=null;if(cur.ok)ready();return}
+ if(/api.?key/i.test(y)&&!/tier/i.test(y))return stop(BAD(),true);if(++fails>8)return stop(/quota|limit/i.test(y)?'这会儿连得太多，谷歌让歇一下。过几分钟再点开始。':'一直接不上，看一下网络再点开始。');
+ say('断了一下，正在接回');setTimeout(()=>{if(me===run&&cur===e)cur=ear(me)},/quota|limit/i.test(y)?8000:Math.min(6000,250*2**(fails-1)))}
+function settle(e,t){lastText=now();fails=0;if(e===cur){blank();tape=tape.slice(-(cutAt?Math.max(1,taped-cutAt):4));cutAt=0}for(const s of split(t)){const r=addRow(s);full?setRow(r,''):queue.push(r)}log('听到',t)}
+// 有声音却一直没字幕，也可能是连接卡死了，换一条试试；放音乐时也会这样，所以越换越慢
+function swap(me){if(!cur?.ok)return;const t=now(),dull=t-Math.max(lastText,cur.t0)>2e4*2**dulls&&Math.max(0,...lv)>.0015;if(!next&&t>nextTry&&(cur.old||dull||t-cur.t0>ROT)){next=ear(me);log('准备换线',dull?'一直没字幕':'')}
+ if(!next?.ok||heard&&!dull&&t-next.t0<15e3)return;if(dull)dulls=Math.min(dulls+1,4);cur.dead=true;try{cur.w.close()}catch(e){}cur=next;next=null;blank();log('换线');ready()}
+
+/* —— 收音 —— */
+let mic=null,ctx=null,src=null,node=null,tick=0,wake=null,on=false,fixing=false,lastFeed=0,redo=0,acc=[],accN=0,lv=[],hush=0,thr=0,gain=1;
+const far=()=>get('fy-tv-far',true);
+function feed(f){const st=ctx.sampleRate/16000,n=Math.floor(f.length/st),o=new Float32Array(n);let q=0;for(let i=0;i<n;i++){const a=Math.floor(i*st),b=Math.max(a+1,Math.floor((i+1)*st));let t=0;for(let j=a;j<b;j++)t+=f[j]||0;o[i]=t/(b-a);q+=o[i]*o[i]}
+ // 全是零，就是麦克风被电话或别的 App 拿走了，不算收到声音
+ if(q>0){lastFeed=now();redo=0}const r=Math.sqrt(q/n);lv.push(r);if(lv.length>100)lv.shift();if(lv.length%10===0||lv.length===100){const s=[...lv].sort((a,b)=>a-b),lo=s[s.length*.12|0],hi=s[s.length*.95|0];thr=lo+(hi-lo)*.22;
+  // 关掉系统的回声消除后，远处的声音录下来很小，先放大再送。太安静时少放一点，免得把底噪当成人话
+  gain+=(Math.max(1,Math.min(hi<.002?4:16,.1/Math.max(hi,1e-4)))-gain)*(lv.length<100?.4:.1)}
+ hush=r<thr?hush+f.length/ctx.sampleRate*1000:0;$('lv').firstChild.style.transform='scaleX('+Math.min(1,Math.sqrt(r*gain*4)).toFixed(2)+')';
+ acc.push(o);accN+=n;if(accN<1600)return;const p=new Int16Array(accN);let k=0;for(const a of acc)for(const v of a)p[k++]=Math.tanh(v*gain)*32767;acc=[];accN=0;
+ const u=new Uint8Array(p.buffer);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));const m='{"realtimeInput":{"audio":{"data":"'+btoa(b)+'","mimeType":"audio/pcm;rate=16000"}}}';tape.push(m);taped++;if(tape.length>150)tape.shift();if(cur?.ok)send(cur,m)}
+function hang(){mic?.getTracks().forEach(t=>t.stop());mic=null;try{src?.disconnect();node?.disconnect()}catch(e){}src=node=null}
+// 远处：不要系统的人声处理，它会把电视当成杂音压掉。近处：跟翻译页一样
+async function open(me){hang();const e=!far(),s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:e,noiseSuppression:e,autoGainControl:e}});if(me!==run)return s.getTracks().forEach(t=>t.stop());mic=s;{const a=s.getAudioTracks()[0];log('收音',(e?'近处':'远处')+'，回声消除 '+a.getSettings().echoCancellation+'，'+ctx.sampleRate+'，'+a.label)}
+ if(!ctx.wk){const u=URL.createObjectURL(new Blob(["registerProcessor('m',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}process(i){const c=i[0][0];if(c)for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===2048){this.port.postMessage(this.b.slice());this.n=0}}return true}})"],{type:'text/javascript'}));await ctx.audioWorklet.addModule(u);URL.revokeObjectURL(u);ctx.wk=true}
+ if(me!==run)return;node=new AudioWorkletNode(ctx,'m');src=ctx.createMediaStreamSource(mic);src.connect(node);node.port.onmessage=x=>{if(on&&me===run)feed(x.data)};lastFeed=now();lv=[];gain=1}
+async function care(me){if(me!==run)return;const t=now();if(ctx.state!=='running'&&t-(ctx.woke||0)>1000){ctx.woke=t;ctx.resume().catch(()=>{})}
+ // 一停嘴就请它把这句定下来；一直不停的，满七秒后找个小停顿，满十二秒就直接断
+ if(heard&&cur?.ok&&t>endAt&&(hush>420||t-heardAt>7000&&hush>130||t-heardAt>12e3)){send(cur,END);endAt=t+3000;cutAt=taped}
+ swap(me);pump(me);if(me!==run)return;
+ if(!fixing&&t-lastFeed>2500*2**redo){fixing=true;redo=Math.min(redo+1,4);log('收音停了，重开');try{await open(me)}catch(e){if(me===run)stop('麦克风被别的 App 占用了，关掉它再点开始。')}fixing=false;return}
+ if(t-lastText>(T.idle||10*6e4))return stop('十分钟没听到越南语，先停下了。');
+ if(!cur?.ok||full)return;if(t-lastText>12e3&&t-cur.t0>12e3)say(lv.length>20&&Math.max(...lv)<.0015?'声音太小，靠近电视一点':'没听到越南语，还在听');else if(/^(没听到|声音太小)/.test($('sx').textContent))say('正在听')}
+async function start(){if(!own()&&!code())return need('先填邀请码，跟翻译页用同一个。');if(!navigator.mediaDevices?.getUserMedia)return say('这个浏览器用不了麦克风。请用 Safari 打开。');
+ const me=++run;on=true;$('tip')?.remove();$('iv').hidden=true;$('go').textContent='停止';$('go').classList.add('on');$('lv').hidden=false;say('正在连接');tape=[];taped=cutAt=0;queue=[];acc=[];accN=0;fails=nextAt=nextTry=redo=dulls=0;asking=fixing=false;cur=next=null;lastText=now();blank();
+ try{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}ctx=new(window.AudioContext||webkitAudioContext);ctx.resume().catch(()=>{});await open(me);if(me!==run)return;cur=ear(me);tick=setInterval(()=>care(me),100);const w=await navigator.wakeLock?.request('screen').catch(()=>null);if(me===run)wake=w;else w?.release()}
+ catch(e){log('开不了',e?.name+' '+e?.message);if(me===run)stop(e?.name==='NotAllowedError'?'麦克风没有允许。在 Safari 的“网站设置”里把麦克风改成“允许”，再点开始。':'麦克风打不开，关掉其他正在用麦克风的 App 再试。')}}
+function stop(t,again){const last=heard;run++;on=false;clearInterval(tick);for(const e of[cur,next])if(e){e.dead=true;try{e.w?.close()}catch(x){}}cur=next=null;hang();try{ctx?.close()}catch(e){}ctx=null;try{wake?.release()}catch(e){}wake=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}
+ blank();if(last)queue.push(addRow(last));$('go').textContent='开始';$('go').classList.remove('on');$('lv').hidden=true;say(t);log('停止',t);
+ const left=queue.splice(0);if(again||full)for(const r of left)setRow(r,'');else if(left.length){for(const r of left)r.st=1;ask(left).then(z=>place(left,z)).catch(()=>{for(const r of left)setRow(r,'','这句没翻出来')})}// 停下时还没翻的几句，翻完它
+ if(again)need(t)}
+function need(t){put('fy-tv-code','');$('iv').hidden=false;$('ic').value='';$('ic').focus();say(t)}
+$('go').onclick=()=>{if(on)return stop('');if(!$('iv').hidden){const v=$('ic').value.trim();if(!v)return $('ic').focus();put('fy-tv-code',pick(v)||v)}start()};
+$('iv').onsubmit=e=>{e.preventDefault();$('go').click()};
+const ui=()=>{const b=get('fy-tv-big',false);LS.classList.toggle('big',b);$('bg').textContent=b?'小字':'大字';$('far').textContent=far()?'收音：远处':'收音：近处'};
+$('bg').onclick=()=>{const y=near();put('fy-tv-big',!get('fy-tv-big',false));ui();down(y)};
+$('far').onclick=()=>{put('fy-tv-far',!far());ui();if(on)open(run).then(()=>note(far()?'换成收远处的声音':'换成收近处的声音')).catch(()=>{})};
+$('cp').onclick=async()=>{const b=$('cp');try{await navigator.clipboard.writeText('电视字幕 '+VER+'\n'+navigator.userAgent+'\n'+LOG.join('\n')+'\n\n'+rows.map(r=>r.vi+'\n'+(r.zh||'（没有译文）')).join('\n\n'));b.textContent='已复制'}catch(e){b.textContent='没复制成'}setTimeout(()=>b.textContent='复制记录',2000)};
+addEventListener('online',()=>{if(cur){cur.old=true;nextTry=0}});// 换了网络，旧连接多半已经不通
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop('离开页面后已停下，点开始接着看。')});
+ui();if(T.on)Object.assign(T.on,{viN,zhN,lost,zhA,pace,split,LOG,rows:()=>rows.map(r=>({vi:r.vi,zh:r.zh,st:r.st})),peek:()=>({gain,hush,thr,hi:Math.max(0,...lv),fails,full,queue:queue.length,cur:cur?.ok,next:!!next,spent:spent()})});
+}
+</script></body></html>
