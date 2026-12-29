@@ -28,7 +28,7 @@ footer{border-top:1px solid var(--line);padding:10px calc(18px + var(--r)) calc(
 </footer>
 <script>
 {
-const VER='第 1 版（12 月 29 日）',SERVER='https://fanyi-server.vercel.app',GOOG='generativelanguage.googleapis.com',T=globalThis.TV_TEST||{};
+const VER='第 2 版（12 月 29 日）',SERVER='https://fanyi-server.vercel.app',GOOG='generativelanguage.googleapis.com',T=globalThis.TV_TEST||{};
 const $=i=>document.getElementById(i),now=()=>performance.now(),el=(c,t)=>{const e=document.createElement('div');e.className=c;if(t)e.textContent=t;return e},say=t=>{if($('sx').textContent!==(t||''))$('sx').textContent=t||''};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const LOG=[],log=(a,b)=>{LOG.push(new Date().toTimeString().slice(0,8)+' '+a+(b?' '+b:''));if(LOG.length>600)LOG.shift()};
@@ -93,19 +93,23 @@ async function pump(me){if(full){if(Date.now()<full){while(queue.length)setRow(q
 
 /* —— 听写：谷歌一条连接最长 10 分钟，到点前先接好下一条，趁没人说话时换过去 —— */
 const PASS=['v1beta.GenerativeService.BidiGenerateContentConstrained','v1alpha.GenerativeService.BidiGenerateContentConstrained','v1beta.GenerativeService.BidiGenerateContent'],SETS=[{languageCodes:['vi-VN']},{languageCodes:[]},{}],ROT=T.rot||8.5*6e4,END='{"realtimeInput":{"audioStreamEnd":true}}';
+// 先用谷歌 12 月 10 日出的新一代听写，连不上就自动退回上一代
+const EARM=['gemini-transcribe-live-1','gemini-3.5-transcribe-live'];let earM=0;
 let setAt=0,cur=null,next=null,nextTry=0,tape=[],taped=0,cutAt=0,fails=0,dulls=0,heard='',heardAt=0,endAt=0,lastText=0;// tape：上一句定稿之后的录音，换线、断线时补发给新连接
 async function pass(){const q=await fetch(SERVER+'/api/token',{method:'POST',headers:{'Content-Type':'application/json','x-invite':encodeURIComponent(code())},body:'{}'}),j=await q.json().catch(()=>({}));if(q.status===401)throw new Stop(BAD());if(!q.ok)throw Error(q.status+' '+String(j.error?.message||''));return j.token}
-function ear(me){const e={ok:false,dead:false,old:false,t0:0,w:null},over=y=>{if(e.dead)return;e.ok=false;e.dead=true;log('听写断线',y);if(me===run)drop(e,y,me)};
- const dial=(url,again)=>{if(e.dead)return;let up=false;const w=e.w=new WebSocket(url),slow=setTimeout(()=>{if(!e.ok){try{w.close()}catch(x){}over('一直没回应')}},9000);w.binaryType='arraybuffer';
-  w.onopen=()=>{up=true;w.send(JSON.stringify({setup:{model:'models/gemini-3.5-transcribe-live',generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:SETS[setAt]}}))};
+// 新一代的草稿有时先带着上一句的最后几个词，光是这几个词就不当成新话
+const bare=t=>t.toLowerCase().normalize('NFC').replace(/[^\p{L}\d]+/gu,' ').trim(),echo=t=>bare(rows.at(-1)?.vi||'').endsWith(bare(t));
+function ear(me){const mo=earM,at=setAt,e={ok:false,dead:false,old:false,t0:0,w:null,mo},older=()=>{if(mo===earM&&mo+1<EARM.length){earM++;setAt=0;fails=0;log('听写换回',EARM[earM])}},over=y=>{if(e.dead)return;e.ok=false;e.dead=true;log('听写断线',y);if(me===run)drop(e,y,me)};
+ const dial=(url,again)=>{if(e.dead)return;let up=false;const w=e.w=new WebSocket(url),slow=setTimeout(()=>{if(!e.ok&&!e.dead){try{w.close()}catch(x){}if(up)older();over('一直没回应')}},9000);w.binaryType='arraybuffer';
+  w.onopen=()=>{up=true;w.send(JSON.stringify({setup:{model:'models/'+EARM[mo],generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:SETS[at]}}))};
   w.onmessage=m=>{if(me!==run||e.dead)return;let d;try{d=JSON.parse(typeof m.data==='string'?m.data:new TextDecoder().decode(m.data))}catch(z){return}
    if(d.setupComplete){clearTimeout(slow);e.ok=true;e.t0=now();if(e===cur)ready();return}if(d.goAway)e.old=true;const f=d.serverContent?.inputTranscription?.text,i=d.serverContent?.interimInputTranscription?.text;
-   if(f||i)dulls=0;if(f)settle(e,f);else if(i&&e===cur){lastText=now();if(!heard)heardAt=now();heard=i.trim();setDraft(heard)}};
-  w.onclose=x=>{if(me!==run||e.dead)return clearTimeout(slow);if(!up&&again){clearTimeout(slow);return again()}clearTimeout(slow);if(!e.t0&&x.code===1007&&setAt+1<SETS.length)setAt++;over(x.code+' '+String(x.reason||'').slice(0,120))}};
+   if(f||i)dulls=0;if(f)settle(e,f);else if(i&&e===cur&&!echo(i)){lastText=now();if(!heard)heardAt=now();heard=i.trim();setDraft(heard)}};
+  w.onclose=x=>{if(me!==run||e.dead)return clearTimeout(slow);if(!up&&again){clearTimeout(slow);return again()}clearTimeout(slow);const y=String(x.reason||'');if(!e.t0&&mo===earM&&at===setAt&&!/api.?key|quota/i.test(y)){if(x.code===1007&&!/not found/i.test(y)&&at+1<SETS.length)setAt++;else if(x.code===1007||x.code===1008||/not found|not supported|permission|model/i.test(y))older()}over(x.code+' '+String(x.reason||'').slice(0,120))}};
  (async()=>{try{if(own())return dial('wss://'+GOOG+'/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(own()));const t=await pass(),hop=n=>dial('wss://'+GOOG+'/ws/google.ai.generativelanguage.'+PASS[n]+'?access_token='+encodeURIComponent(t),n+1<PASS.length?()=>hop(n+1):null);hop(0)}
   catch(x){if(x instanceof Stop&&me===run)return stop(x.message,true);over('没拿到通行证 '+x.message)}})();return e}
 const send=(e,o)=>{if(e?.w?.readyState===1)e.w.send(o)},blank=()=>{heard='';heardAt=endAt=0;setDraft('')};
-function ready(){for(const b of tape)send(cur,b);log('听写接上','补发 '+(tape.length*.13).toFixed(1)+' 秒');say(full>Date.now()?dry():'正在听')}
+function ready(){for(const b of tape)send(cur,b);log('听写接上',EARM[cur.mo]+'，补发 '+(tape.length*.13).toFixed(1)+' 秒');say(full>Date.now()?dry():'正在听')}
 // 断的是备用那条就过会儿再接；断的是正在用的那条，有备用的马上顶上
 function drop(e,y,me){if(e===next){next=null;nextTry=now()+15e3;return}if(e!==cur)return;blank();if(next){cur=next;next=null;if(cur.ok)ready();return}
  if(/api.?key/i.test(y)&&!/tier/i.test(y))return stop(BAD(),true);if(++fails>8)return stop(/quota|limit/i.test(y)?'这会儿连得太多，谷歌让歇一下。过几分钟再点开始。':'一直接不上，看一下网络再点开始。');
@@ -134,6 +138,7 @@ async function open(me){hang();const e=!far(),s=await navigator.mediaDevices.get
 async function care(me){if(me!==run)return;const t=now();if(ctx.state!=='running'&&t-(ctx.woke||0)>1000){ctx.woke=t;ctx.resume().catch(()=>{})}
  // 一停嘴就请它把这句定下来；一直不停的，满七秒后找个小停顿，满十二秒就直接断
  if(heard&&cur?.ok&&t>endAt&&(hush>420||t-heardAt>7000&&hush>130||t-heardAt>12e3)){send(cur,END);endAt=t+3000;cutAt=taped}
+ if(heard&&hush>3000&&t-lastText>4000)blank();// 安静了还没定稿，草稿就擦掉
  swap(me);pump(me);if(me!==run)return;
  if(!fixing&&t-lastFeed>2500*2**redo){fixing=true;redo=Math.min(redo+1,4);log('收音停了，重开');try{await open(me)}catch(e){if(me===run)stop('麦克风被别的 App 占用了，关掉它再点开始。')}fixing=false;return}
  if(t-lastText>(T.idle||10*6e4))return stop('十分钟没听到越南语，先停下了。');
