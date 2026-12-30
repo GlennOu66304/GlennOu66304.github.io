@@ -1191,7 +1191,7 @@ $('lcf').onsubmit=e=>{e.preventDefault();const v=($('lci').value.match(/t=([\w-]
 for(const i of['aid','two','tf'])$(i).addEventListener('pointerdown',()=>{if(G)gStop('')},true);
 const gPick=(box,key,list,def)=>{const B=$(box),draw=()=>{B.textContent='';for(const[v,n]of list){const b=el('button',(get(key,'')||def)===v?'on':'',n);b.onclick=()=>{put(key,v);gRest={};draw();if(on)stop('已换，点圆球继续。')};B.append(b)}};draw()};
 gPick('gls','fy-line',[['','自动'],...Object.entries(LINES).map(([k,x])=>[k,x.n])],'');gPick('gvs','fy-gv',[['','默认'],['bailin','白林·中文'],['tanyang','潭阳·中文'],['vesper','Vesper'],['willow','Willow'],['stone','Stone']],'');gPick('ges','fy-ge',[['low','慢一点'],['medium','正常'],['high','快一点']],'medium');
-$('lcx').onclick=()=>{$('set').hidden=true;gAskCode('')};if(/[?#&]t=[\w-]{8,60}/.test(location.search+location.hash))put('fy-gcode','');gAsk().then(gPrep);gMeter();globalThis.FY.live=()=>G;globalThis.FY.check=check;
+$('lcx').onclick=()=>{$('set').hidden=true;gAskCode('')};if(/[?#&]t=[\w-]{8,60}/.test(location.search+location.hash))put('fy-gcode','');gAsk().then(gPrep);gMeter();globalThis.FY.live=()=>G;globalThis.FY.pre=gPreOk;globalThis.FY.check=check;
 // —— 开通：有哪些套餐、怎么收款都由后台给（fanyi-server/api/pay.js）。后台没配好，这里什么都不显示
 let PAY=null,payPick='',payBusy=false;
 const payApi=async o=>{const q=await fetch(SERVER+'/api/pay',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}),j=await q.json().catch(()=>({}));if(!q.ok)throw Object.assign(Error(String(j.error?.message||q.status)),{s:q.status});return j},

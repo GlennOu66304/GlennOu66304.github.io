@@ -45,6 +45,8 @@ async function main(hook) {
     console.log('试跑 1 句通了，' + sec(one.rep[0].ms) + '，' + one.rep[0].out);
     const all = await go('#all', GEM ? 45 : 25), s = all.score;
     note(`## 录音测试（${NAME}）\n\n**错 ${s.bad} 句，共 ${s.n} 句。** 说完到开口：一半在 ${sec(s.mid)} 内，九成在 ${sec(s.p90)} 内。`);
+    const con = [...new Map(all.rep.filter((r) => r.conn).map((r) => [r.id, r.conn])).values()], ms = con.map((c) => c.ms).sort((a, b) => a - b);
+    if (ms.length) note(`点球到能说话：一半在 ${sec(ms[ms.length >> 1])} 内，最慢 ${sec(ms.at(-1))}。${con.length} 次连线里 ${con.filter((c) => c.quick).length} 次用上了提前连好。\n`);
     note(`没出声 ${s.mute} 句，没等说完就开口 ${s.early} 句，掉线没测成 ${s.lost} 句。\n`);
     note('| | 原话 | 听写 | 译文 | 开口 |\n|---|---|---|---|---|');
     const cell = (x) => String(x || '（没有）').replace(/\|/g, '/').replace(/\s+/g, ' ');
