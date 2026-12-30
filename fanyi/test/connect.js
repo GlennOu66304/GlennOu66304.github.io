@@ -34,5 +34,21 @@ const SITE = 'https://glennou66304.github.io', code = (process.env.FANYI_TEST_CO
     return { 提前准备: t1 - t0 | 0, 票还剩几秒: left, 麦克风接上: t2 - t | 0, 一共: Math.max(x.w.open, t2) - t | 0, 会话开始: x.w.started - t | 0, id: String(x.w.id).slice(0, 8), 方向: x.pc.getTransceivers?.()[0]?.currentDirection, model: j.model, notes: j.notes, 用量: x.w.closed?.usage, ev: x.ev, err: x.w.error };
   }, i)));
   if (spare) { let n = 0, e = ''; for (let i = 0; i < spare; i++) { const r = await run(async () => { const x = await make(); await api({ pre: 1, sdp: x.pc.localDescription.sdp }); x.pc.close(); return 1; }); if (r === 1) n++; else e = r.err; } console.log('领了不用的票', n, e, new Date().toISOString()); }
+  // 真的翻译网页：等它提前连好，再点球。填了码的、没填码的（免费）各一次，每次点两回
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../../fanyi-web/public/index.html'), 'utf8');
+  for (const [name, store] of [['有码', { 'fy-inv': JSON.stringify(code) }], ['免费', {}]]) {
+    const c = await b.newContext({ permissions: ['microphone'], serviceWorkers: 'block' });
+    await c.route(SITE + '/**', (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
+    await c.addInitScript((s) => { for (const k in s) localStorage.setItem(k, s[k]); }, { 'fy-hi': '1', ...store });
+    const q = await c.newPage(); q.on('pageerror', (e) => console.log('网页报错', e.message)); await q.goto(SITE + '/y');
+    for (let i = 0; i < 2; i++) try {
+      await q.waitForFunction((n) => FY.LOG.filter((l) => /提前连好|没能提前连/.test(l)).length > n, i, { timeout: 15000 });
+      const ms = await q.evaluate(async () => { const t = performance.now(); document.getElementById('live').click(); while (!FY.live()?.ready && performance.now() - t < 15000) await new Promise((r) => setTimeout(r, 10)); return performance.now() - t | 0; });
+      await q.waitForTimeout(3000); const y = await q.evaluate(() => ({ on: !!FY.live()?.ready, msg: document.getElementById('msg').textContent, lcr: document.getElementById('lcr').textContent, gm: document.getElementById('gm').textContent }));
+      console.log('网页 ' + name + ' 第' + (i + 1) + '次', ms + 'ms', JSON.stringify(y)); await q.evaluate(() => document.getElementById('live').click()); await q.waitForTimeout(500);
+    } catch (e) { console.log('网页 ' + name + ' rror', e.message.slice(0, 200)); }
+    console.log((await q.evaluate(() => FY.LOG.join('\n'))).split('\n').filter((l) => !/线路/.test(l)).map((l) => '  网页日志 ' + l.slice(0, 160)).join('\n').split(code).join('***'));
+    await c.close();
+  }
   await b.close();
 })().catch((e) => { console.error(e.message); process.exit(1); });
