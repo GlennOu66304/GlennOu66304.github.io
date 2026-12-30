@@ -3,12 +3,14 @@ import { RULES } from '../live-rules.js';
 import { vip, basic, vips, tired, miss } from '../codes.js';
 import { hasDb } from '../db.js';
 import { look, opened, isFree } from '../cards.js';
-import { peek, enter, leave } from '../free.js';
+import { peek, enter, leave, tickets } from '../free.js';
 // 开一次 GPT-Live 会话：浏览器给连接信息（SDP），中转站带上密钥和口译规则，替它向 OpenAI 换回应。
 // 声音走浏览器和 OpenAI 之间的直连，不经过这里。
 // 环境变量：OPENAI_API_KEY 是密钥；LIVE_CODE 是高级邀请码，只有填了高级码的手机才能用（按分钟花钱），见 codes.js。
 // 付费的开通码也能用，到期和每天的分钟数由后台管，见 cards.js。没有码的手机每天送几分钟，见 free.js。
-const API = (process.env.OBASE || 'https://api.openai.com') + '/v1/live/sessions';
+// 提前连好（pre）：页面一打开先来领一张“连接票”，点球时直接用，不用再等中转站。票没用掉就作废。
+// 用上了，页面马上来报到（began），那时才占免费名额、才开始记时间。
+const API = (process.env.OBASE || 'https://api.openai.com') + '/v1/live/';
 export const OPTIONS = (req) => new Response(null, { status: 204, headers: cors(req) });
 export async function POST(req) {
   if (!cors(req)['Access-Control-Allow-Origin']) return fail(req, 403, 'origin');
@@ -25,8 +27,19 @@ export async function POST(req) {
     if (!c.free && !c.ok) return fail(req, 402, 'expired');
     if (c.used >= c.v.m * 60) return fail(req, 402, 'used up');
   }
+  if (b.began) {
+    if (!/^[\w-]{4,120}$/.test(String(b.began))) return fail(req, 400, 'id');
+    try {
+      const no = c?.free ? await enter(req, c) : '';
+      if (no) return fail(req, 402, no);
+      if (c) await opened(c, b.began);
+    } catch (e) { return fail(req, 503, 'db'); }
+    return new Response(JSON.stringify(c ? { used: c.used, ...(c.free ? {} : { exp: c.v.exp }) } : {}), { headers: { ...cors(req), 'Content-Type': 'application/json' } });
+  }
   if (typeof b.sdp !== 'string' || !b.sdp.startsWith('v=0') || b.sdp.length > 65536) return fail(req, 400, 'sdp');
-  if (c?.free) {
+  const pre = !!b.pre;
+  if (pre && c) try { if (!(await tickets(c))) return fail(req, 429, 'tickets'); } catch (e) { return fail(req, 503, 'db'); }
+  if (c?.free && !pre) {
     let no;
     try { no = await enter(req, c); } catch (e) { return fail(req, 503, 'db'); }
     if (no) return fail(req, 402, no);
@@ -46,7 +59,7 @@ export async function POST(req) {
   for (let n = 0; n < 6; n++) {
     let r, j;
     try {
-      r = await fetch(API, {
+      r = await fetch(API + (pre ? 'connections' : 'sessions'), {
         method: 'POST',
         signal: AbortSignal.timeout(20000),
         headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
@@ -58,6 +71,7 @@ export async function POST(req) {
       return fail(req, 504, 'openai ' + (e.name === 'TimeoutError' ? 'timeout' : 'network'));
     }
     if (r.ok && j.transport?.sdp) {
+      if (pre) return new Response(JSON.stringify({ sdp: j.transport.sdp, exp: j.expires_at, model: session.model, notes }), { headers: { ...cors(req), 'Content-Type': 'application/json' } });
       const id = j.session?.id || (c ? 'x' + crypto.randomUUID() : '');
       // 会话已经开了（也开始收钱了），这时数据库出错就先让他用
       if (c) try { await opened(c, id); } catch (e) { console.error('opened', e.message); }

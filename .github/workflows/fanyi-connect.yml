@@ -1,0 +1,24 @@
+# 量“点球到能说话”要多久。只在改了量法时自动跑，每次几分钱
+name: 连接速度
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['fanyi/test/connect.js', '.github/workflows/fanyi-connect.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 装 Playwright（用机器自带的 Chrome）
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.63.0
+      - name: 量
+        run: node fanyi/test/connect.js
+        env:
+          CHROME_CHANNEL: chrome
+          FANYI_TEST_CODE: ${{ secrets.FANYI_TEST_CODE }}
