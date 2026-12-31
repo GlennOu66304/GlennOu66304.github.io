@@ -1040,13 +1040,32 @@ async function gStart(){
   // 以前允许过麦克风、又已经提前连好：开麦克风和接通同时做
   if(get('fy-mic',0)&&gPreOk())gDial(g);
   const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  if(g!==G)return st.getTracks().forEach(t=>t.stop());mic=st;put('fy-mic',1);st.getAudioTracks()[0].onended=()=>{if(g===G)gStop('麦克风被别的 App 占用了，点圆球继续。')};
-  g.mi=ctx.createAnalyser();g.mi.fftSize=1024;ctx.createMediaStreamSource(st).connect(g.mi);
+  if(g!==G)return st.getTracks().forEach(t=>t.stop());mic=st;put('fy-mic',1);log('开麦',Math.round(now()-g.t0)+'ms');st.getAudioTracks()[0].onended=()=>{if(g===G)gStop('麦克风被别的 App 占用了，点圆球继续。')};
+  g.mi=ctx.createAnalyser();g.mi.fftSize=1024;{const m=ctx.createMediaStreamSource(st);m.connect(g.mi);gTape(g,m)}
   g.tick=setInterval(()=>gCare(g),60);navigator.wakeLock?.request('screen').then(w=>{if(g===G)wake=w;else w.release()}).catch(()=>{});
  }catch(e){put('fy-mic',0);return void(g===G&&gStop(e?.name==='NotAllowedError'?micHelp():'麦克风打不开，关掉其他正在用麦克风的 App 再试。'))}
- g.miced=true;if(!g.dial||g.wait)return gDial(g);
- if(g.sender)try{await g.sender.replaceTrack(mic.getAudioTracks()[0])}catch(e){if(g===G&&g.sender){log('麦克风没接上',e.message);g.sender=null;gDial(g)}return}
+ g.miced=true;if(g.tape&&!g.dinged){g.dinged=true;gDing()}gShow();if(!g.dial||g.wait)return gDial(g);
+ if(g.sender)try{await g.sender.replaceTrack(gTrack(g))}catch(e){if(g===G&&g.sender){log('麦克风没接上',e.message);g.sender=null;gDial(g)}return}
  if(g===G&&g.open)gReady(g,g.open)}
+// 先录后补：麦克风一开就能说。还没接通时声音先存在一段“延时”里，接通后从开口那一刻放给 GPT 听，
+// 稍微放快一点（1.2 倍），追上以后换回麦克风原声。只管每次点球后的头一次接通，中途断线重连还是老办法
+const GTAPE=15,GFAST=.2,GQUIET=.004,gTrack=g=>g.tape?.track||mic.getAudioTracks()[0];
+function gTape(g,m){try{const d=ctx.createDelay(GTAPE),v=ctx.createGain(),o=ctx.createMediaStreamDestination();v.gain.value=0;m.connect(d);d.connect(v);v.connect(o);g.tape={m,d,v,o,track:o.stream.getAudioTracks()[0],at:ctx.currentTime,from:null,top:0,loud:0,on:false,lag:0}}catch(e){g.tape=null;log('先录没开成',e.message)}}
+// 换回麦克风原声，把延时拆掉
+function gTapeEnd(g){const t=g.tape;if(!t)return;g.tape=null;if(g===G&&mic)try{g.sender?.replaceTrack(mic.getAudioTracks()[0])?.catch?.(e=>log('麦克风没换回来',e.message))}catch(e){}
+ setTimeout(()=>{try{t.m.disconnect(t.d);t.d.disconnect();t.v.disconnect();t.track.stop()}catch(e){}},300)}
+// 接通了：从开口前一点点放起
+function gReplay(g){const t=g.tape;if(!t||t.on||g!==G||!g.ready)return;const n=ctx.currentTime,all=n-t.at;
+ // 音量一直是零，说明这台手机的网页录不到声音：别冒险，直接用麦克风
+ if(ctx.state!=='running'||all>.5&&!t.top){log('补发','没录到，直接用麦克风');return gTapeEnd(g)}
+ const want=t.from===null?.35:n-t.from+.35;t.lag=Math.min(all,want,GTAPE-.1);if(want>GTAPE)say('刚才连得太慢，前面几个字没录上，请再说一遍。');
+ t.on=true;t.t0=n;t.d.delayTime.setValueAtTime(t.lag,n);t.d.delayTime.linearRampToValueAtTime(0,n+t.lag/GFAST);t.v.gain.setValueAtTime(1,n);log('补发',t.lag.toFixed(1)+' 秒'+(t.from===null?'（还没开口）':''))}
+// 每一拍看一眼：什么时候开的口；补发时追上了没有
+function gTapeCare(g,i){const t=g.tape;if(!t)return;const n=ctx.currentTime;t.top=Math.max(t.top,i);if(i>GQUIET){t.loud=n;if(t.from===null)t.from=n}if(!t.on)return;
+ const left=Math.max(0,t.lag-(n-t.t0)*GFAST),calm=n-Math.max(t.loud,t.at);
+ // 存着的只剩安静了，就不用慢慢追
+ if(left&&calm>left+.3){t.d.delayTime.cancelScheduledValues(n);t.d.delayTime.setValueAtTime(0,n);t.lag=0;return}
+ if(!left&&(calm>.3||n-t.t0>t.lag/GFAST+8)){log('补发','追上了');gTapeEnd(g)}}
 // 提前连好：页面一打开就领一张连接票（中转站向 OpenAI 要的），点球时拿它直接连，不用再等中转站。
 // 没领到、过期、连不上，都走 gDial 里的老办法。票有数量限制，所以没人碰页面就不一直续
 let gPre=null,gPreBusy=false,gPreN=0,gPreOff=0,gPreT=0;
@@ -1070,12 +1089,12 @@ const gUsed=j=>{if(j.used>=0){put('fy-gsec',{d:gDay(),s:j.used});const i=gInfo()
 async function gBegan(g,id){if(g.id||!id)return;g.id=id;g.told=0;g.toldAt=now();log('会话',id);if(!gInfo()?.paid&&!gIsFree())return;
  try{const q=await fetch(SERVER+'/api/live',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:gCode(),began:id})}),j=await q.json().catch(()=>({}));if(g!==G||g.id!==id)return;if(!q.ok&&q.status<500)return gFail(g,q.status,j.error||{});if(q.ok)gUsed(j)}catch(e){log('没报到',e.message)}}
 // 连一次。断线重连也走这里，字幕和麦克风都留着
-async function gDial(g){const id=g.dial=(g.dial||0)+1,_=g.dialAt=now(),ok=()=>g===G&&id===g.dial;g.ready=false;g.open='';g.sender=null;g.id='';gShow();let pc;
+async function gDial(g){const id=g.dial=(g.dial||0)+1,_=g.dialAt=now(),ok=()=>g===G&&id===g.dial;g.ready=false;g.open='';g.begun=false;g.sender=null;g.id='';gShow();let pc;
  if(!g.pre&&gPreOk()){g.pre=true;const x=gPre;gPre=null;clearTimeout(gPreT);const slow=why=>{if(!ok()||g.open)return;clearTimeout(k);log('票没用上',why);try{x.pc.close()}catch(e){}g.sender=null;if(g.miced)gDial(g);else{g.dial++;g.wait=true}},k=setTimeout(slow,3500,'太慢');
   g.pc=x.pc;g.sender=x.sender;gWire(g,x.pc,x.dc,ok);
-  try{if(g.miced)await x.sender.replaceTrack(mic.getAudioTracks()[0]);await x.pc.setRemoteDescription({type:'answer',sdp:x.sdp})}catch(e){slow(e.message)}
+  try{if(g.miced)await x.sender.replaceTrack(gTrack(g));await x.pc.setRemoteDescription({type:'answer',sdp:x.sdp})}catch(e){slow(e.message)}
   setTimeout(()=>{if(ok()&&!g.id&&(gInfo()?.paid||gIsFree()))gLost(g,'连上了但没开始')},9000);return}
- try{pc=g.pc=new RTCPeerConnection();for(const t of mic.getAudioTracks())pc.addTrack(t,mic);gWire(g,pc,pc.createDataChannel('oai-events'),ok);
+ try{pc=g.pc=new RTCPeerConnection();g.sender=pc.addTrack(gTrack(g),mic);gWire(g,pc,pc.createDataChannel('oai-events'),ok);
   await pc.setLocalDescription(await pc.createOffer());await gIce(pc);
   if(!ok())return pc.close();const t1=now();let q,j;const cut=new AbortController,late=setTimeout(()=>cut.abort(),12e3);
   // 不带自定义请求头，手机就不用先问一次“能不能发”，少一个来回
@@ -1106,20 +1125,22 @@ function gFail(g,s,e){const m=String(e.message||''),c=String(e.code||''),all=c+'
  gSwap('GPT 没开成（'+(m||c||s).slice(0,80)+'）',6e5)}
 // 断的时候还没译完的那句不能悄悄丢掉：字幕里标出来，也请人再说一遍
 const gCut=g=>{let n=0;for(const p of g.pairs){gKeep(p);if(p.echo||p.old||p.cut)continue;const half=p.out.trim()&&g.burst?.p===p&&now()-(g.outT||0)<900&&!/[.?!。？！…]\s*$/.test(p.out);if(half||!p.out.trim()&&p.src.trim().length>1){p.cut=true;p.bad=half?'断在半路，没翻完':'断了，这句没翻';gPut(p,false);n++}}return n};
-function gLost(g,why){if(g!==G)return;log('断开',why);if(gCut(g))g.miss=true;g.dial++;gTell(g,true);if(g.sec){g.base+=g.sec;g.sec=0}try{g.pc?.close()}catch(e){}g.ready=false;
+function gLost(g,why){if(g!==G)return;log('断开',why);if(gCut(g))g.miss=true;if(g.tape?.on){if(g.tape.from!==null&&g.tape.lag)g.miss=true;gTapeEnd(g)}g.dial++;gTell(g,true);if(g.sec){g.base+=g.sec;g.sec=0}try{g.pc?.close()}catch(e){}g.ready=false;
  if(++g.tries>2)return navigator.onLine===false?gStop('现在没有网络，连上以后再点圆球。'):gSwap(/没连上|直连|没开始/.test(why)?'GPT 线路连不上':why,6e4);
  g.again=true;gShow();setTimeout(()=>{if(g===G)gDial(g)},[300,1500][g.tries-1])}
 // GPT 走不下去了：有下一条就换过去接着聊，没有才停。麦克风先不关，iPhone 才肯让新线路直接出声
-function gSwap(why,ms){const miss=gCut(G)||G.miss;gRest.gpt=now()+ms;if(gIsFree()&&/时间用完/.test(why)){gStop('');return gFreeEnd()}if(!gQueue.length)return gStop(why+'。点圆球再试。');gQuit(true);
+function gSwap(why,ms){const miss=gCut(G)||G.miss||G.tape?.from>0;gRest.gpt=now()+ms;if(gIsFree()&&/时间用完/.test(why)){gStop('');return gFreeEnd()}if(!gQueue.length)return gStop(why+'。点圆球再试。');gQuit(true);
  gNext(why&&(gOwner()||/时间用完/.test(why)?why:'GPT 暂时用不了')+'，已换到 '+LINES[gQueue[0]].n+(miss?'。刚才那句没翻完，请再说一遍。':'，接着说就行。'))}
 function gBill(g,s,est){if(!est&&!g.real){if(!(s>=0))return;put('fy-gsec',{d:gDay(),s:Math.max(0,gSpent()-g.sec)});g.sec=0;g.real=true}if(!(s>g.sec))return;const d=s-g.sec;g.sec=s;put('fy-gsec',{d:gDay(),s:gSpent()+d});gMeter();gTell(g,g!==G)}
 // 付费的码由后台记时间：开着的时候每 20 秒报一次，停下时再报最后一次。清掉浏览器、换手机都不会重新算
 function gTell(g,end){const t=now(),s=Math.ceil(g.sec);if(!g.id||!gInfo()?.paid&&!gIsFree()||s<=(g.told||0)||!end&&t-g.toldAt<2e4)return;g.told=s;g.toldAt=t;const id=g.id,body=JSON.stringify({code:gCode(),id,s});
  if(end)try{if(navigator.sendBeacon(SERVER+'/api/meter',new Blob([body],{type:'text/plain'})))return}catch(e){}
  fetch(SERVER+'/api/meter',{method:'POST',headers:{'Content-Type':'text/plain'},body,keepalive:true}).then(q=>q.json()).then(j=>{if(j.used>=0&&g===G&&g.id===id){put('fy-gsec',{d:gDay(),s:j.used+Math.max(0,g.sec-s)});gMeter()}}).catch(()=>{})}
-function gReady(g,by){if(g.ready||!g.miced)return;g.ready=true;g.readyAt=g.estAt=now();g.real=false;g.again=false;g.lastT=now();g.cur=g.burst=null;for(const p of g.pairs)p.old=true;log('可以说了',Math.round(now()-g.t0)+'ms '+by);if(!g.dinged){g.dinged=true;gDing()}if(g.note||g.miss)say(g.note||'刚才断了一下，没翻完的那句请再说一遍。');g.note='';g.miss=false;gShow()}
+function gReady(g,by){if(g.ready||!g.miced)return;g.ready=true;g.readyAt=g.estAt=now();g.real=false;g.again=false;g.lastT=now();g.cur=g.burst=null;for(const p of g.pairs)p.old=true;log('可以说了',Math.round(now()-g.t0)+'ms '+by);if(!g.dinged){g.dinged=true;gDing()}if(g.note||g.miss)say(g.note||'刚才断了一下，没翻完的那句请再说一遍。');g.note='';g.miss=false;gShow();
+ // 等它说会话开始了再放，免得头几个字被丢掉；一直不说就不等了
+ if(g.begun)gReplay(g);else setTimeout(()=>gReplay(g),1200)}
 function gOn(g,m){const t=m.type;
- if(t==='session.started'){g.open=g.open||'会话';gBegan(g,m.session?.id);gReady(g,'会话')}
+ if(t==='session.started'){g.open=g.open||'会话';g.begun=true;gBegan(g,m.session?.id);gReady(g,'会话');gReplay(g)}
  else if(t==='session.input_transcript.delta')gIn(g,m);
  else if(t==='session.output_transcript.delta')gOut(g,m);
  else if(t==='session.usage.updated')gBill(g,m.usage?.seconds);
@@ -1152,7 +1173,8 @@ function gKeep(p){const src=p.src.trim(),o=p.out.trim();clearTimeout(p.t);if(!o|
  gPut(p,false)}
 function gPaint(p){gPut(p,!!G&&!p.kept);if(p.echo)return;document.body.classList.toggle('v',p.k==='vi');$('co').classList.remove('raw');$('co').lang=p.k==='vi'?'zh-CN':'vi';if($('cs').textContent!==p.src.trim())$('cs').textContent=p.src.trim();if($('co').textContent!==p.out.trim())$('co').textContent=p.out.trim();gShow()}
 function gShow(){const g=G;if(!g)return;const p=g.front;let t,c;
- if(!g.ready){t=now()-g.dialAt>6e3?'网络有点慢，还在连':g.again?'断了，正在重连':'正在连接，稍等';c='think'}
+ if(!g.ready&&g.tape&&g.miced){t=now()-g.t0>6e3?'网络有点慢，先说，连上就翻':'直接说，在听了\nCứ nói đi';c='hear'}
+ else if(!g.ready){t=!g.miced&&!g.again?'正在开麦克风':now()-g.dialAt>6e3?'网络有点慢，还在连':g.again?'断了，正在重连':'正在连接，稍等';c='think'}
  else if(g.loud&&!g.hush){t=p?.k==='vi'?'正在念中文':'正在念越南语';c='talk'}
  else if(p&&!p.out&&!p.echo&&!p.cut&&p.src){const fresh=now()-g.hearT<1100;t=fresh?p.k==='vi'?'正在听对方说\nĐang nghe':'正在听你说':'正在翻译 · Đang dịch';c=fresh?'hear':'think'}
  else{t='谁先说都行，点球暂停\nAi nói trước cũng được';c='hear'}
@@ -1161,14 +1183,14 @@ const gLoud=(a,w)=>{a.getFloatTimeDomainData(w);let q=0;for(const v of w)q+=v*v;
 function gCare(g){if(g!==G)return;const t=now();if(ctx.state!=='running')ctx.resume().catch(()=>{});
  // iPhone 上音量表有时读不到对方的声音，再看一眼接收端自己报的音量
  let o=gLoud(an,gBuf);const i=gLoud(g.mi,gBuf);if(o<.006)try{o=Math.max(o,(g.pc?.getReceivers?.()[0]?.getSynchronizationSources?.()[0]?.audioLevel||0)*.7)}catch(e){}if(o>.006)g.loudAt=t;const l=t-g.loudAt<420;if(!l&&g.hush&&t-(g.outT||0)>500){g.hush=false;$('ga').muted=false}if(l!==g.loud){g.loud=l;talking=l&&!g.hush}
- ball(g.loud&&!g.hush?o*2.4:i*1.6);gShow();if(g.loud)g.lastT=t;
+ gTapeCare(g,i);ball(g.loud&&!g.hush?o*2.4:i*1.6);gShow();if(g.loud)g.lastT=t;
  if(g.ready&&!g.real&&t-g.readyAt>45e3&&t-g.estAt>5e3){g.estAt=t;gBill(g,(t-g.readyAt)/1000,true)}
  // 今天的分钟数用完了，等它念完这句再换
  if(g.ready&&!g.loud&&gUsedUp()&&t-(g.outT||0)>900)return gSwap('今天的 GPT 时间用完了',0);
  if(t-g.lastT>GIDLE&&g.ready)gStop('三分钟没人说话，先停了，不再计费。点圆球继续。');else if(t-g.t0>24e5)gStop('已经连着开了 40 分钟，先停一下，免得忘了关。点圆球继续。')}
 function gDing(){try{const o=ctx.createOscillator(),a=ctx.createGain(),t=ctx.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1175,t+.09);a.gain.setValueAtTime(.16,t);a.gain.exponentialRampToValueAtTime(.001,t+.26);o.connect(a);a.connect(ctx.destination);o.start(t);o.stop(t+.27)}catch(e){}}
 // 收线：先告诉 OpenAI 关掉会话（少算钱），再断开
-function gQuit(keepMic){const g=G;if(!g)return;for(const p of g.pairs)gKeep(p);G=null;run++;on=false;talking=false;clearInterval(g.tick);const{pc,dc}=g,A=$('ga');A.muted=true;gTell(g,true);
+function gQuit(keepMic){const g=G;if(!g)return;for(const p of g.pairs)gKeep(p);G=null;gTapeEnd(g);run++;on=false;talking=false;clearInterval(g.tick);const{pc,dc}=g,A=$('ga');A.muted=true;gTell(g,true);
  let sent=false;try{if(dc?.readyState==='open'){dc.send(JSON.stringify({type:'session.close',event_id:'bye'}));sent=true}}catch(e){}
  setTimeout(()=>{try{pc?.close()}catch(e){}if(!G)A.srcObject=null},sent?3500:0);if(!keepMic){mic?.getTracks().forEach(x=>{x.onended=null;x.stop()});mic=null;try{ctx?.close()}catch(e){}ctx=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}
  try{wake?.release()}catch(e){}wake=null;for(const x of document.querySelectorAll('.now'))x.classList.remove('now')}
