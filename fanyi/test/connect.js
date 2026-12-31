@@ -43,7 +43,7 @@ const SITE = 'https://glennou66304.github.io', code = (process.env.FANYI_TEST_CO
     const q = await c.newPage(); q.on('pageerror', (e) => console.log('网页报错', e.message)); await q.goto(SITE + '/y');
     for (let i = 0; i < 2; i++) try {
       await q.waitForFunction((n) => FY.LOG.filter((l) => /提前连好|没能提前连/.test(l)).length > n, i, { timeout: 15000 });
-      const ms = await q.evaluate(async () => { const t = performance.now(); document.getElementById('live').click(); while (!FY.live()?.ready && performance.now() - t < 15000) await new Promise((r) => setTimeout(r, 10)); return performance.now() - t | 0; });
+      const ms = await q.evaluate(async () => { const t = performance.now(); document.getElementById('live').click(); let say = 0; while (!FY.live()?.ready && performance.now() - t < 15000) { if (!say && FY.live()?.miced) say = performance.now() - t | 0; await new Promise((r) => setTimeout(r, 10)); } return '能开口 ' + (say || performance.now() - t | 0) + 'ms，接通 ' + (performance.now() - t | 0); });
       await q.waitForTimeout(3000); const y = await q.evaluate(() => ({ on: !!FY.live()?.ready, msg: document.getElementById('msg').textContent, lcr: document.getElementById('lcr').textContent, gm: document.getElementById('gm').textContent }));
       console.log('网页 ' + name + ' 第' + (i + 1) + '次', ms + 'ms', JSON.stringify(y)); await q.evaluate(() => document.getElementById('live').click()); await q.waitForTimeout(500);
     } catch (e) { console.log('网页 ' + name + ' rror', e.message.slice(0, 200)); }
